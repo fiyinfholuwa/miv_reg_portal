@@ -40,6 +40,18 @@ class PushService
         $this->dispatch(new SendPushNotification([$user->id], $this->payload($title, $body, $url, $tag)));
     }
 
+    /**
+     * The same push to many users (e.g. a follow-up to an event's delegates).
+     *
+     * @param  list<int>  $userIds
+     */
+    public function toUsers(array $userIds, string $title, string $body, ?string $url, string $tag): void
+    {
+        foreach (array_chunk(array_values(array_unique($userIds)), 1000) as $chunk) {
+            $this->dispatch(new SendPushNotification($chunk, $this->payload($title, $body, $url, $tag)));
+        }
+    }
+
     /** Push a visible broadcast to every subscribed browser, once. */
     public function broadcast(Broadcast $broadcast): void
     {

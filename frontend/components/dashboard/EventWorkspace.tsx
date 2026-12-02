@@ -207,13 +207,17 @@ function AttendanceForm({ registration, onSaved }: { registration: EventRegistra
   const [mode, setMode] = useState(registration.attendance_mode ?? event.attendance_options[0] ?? '');
   const [days, setDays] = useState<string[]>(registration.attendance_days.length ? registration.attendance_days : event.day_options);
   const [accommodation, setAccommodation] = useState(registration.needs_accommodation);
+  const [accommodationType, setAccommodationType] = useState<'free' | 'paid' | null>(registration.accommodation_type ?? null);
+  const [isMember, setIsMember] = useState<boolean | null>(registration.is_miv_member ?? null);
   const [saving, setSaving] = useState(false);
+  const wantsRoom = event.offers_accommodation && accommodation && !/online/i.test(mode);
 
   const save = async (formEvent: FormEvent<HTMLFormElement>) => {
     formEvent.preventDefault();
+    if (wantsRoom && !accommodationType) { toast.error('Choose free or paid accommodation.'); return; }
     setSaving(true);
     try {
-      const result = await registerForEvent(event.slug, { attendance_mode: mode || null, attendance_days: event.day_options.length ? days : undefined, needs_accommodation: accommodation });
+      const result = await registerForEvent(event.slug, { attendance_mode: mode || null, attendance_days: event.day_options.length ? days : undefined, needs_accommodation: wantsRoom, accommodation_type: wantsRoom ? accommodationType : null, ...(isMember === null ? {} : { is_miv_member: isMember }) });
       onSaved(result.registration);
       toast.success('Your attendance was updated.');
     } catch (saveError) {
@@ -229,6 +233,8 @@ function AttendanceForm({ registration, onSaved }: { registration: EventRegistra
       {event.attendance_options.length > 1 && <div className="mt-5 flex flex-wrap gap-2">{event.attendance_options.map((option) => <button key={option} type="button" aria-pressed={mode === option} onClick={() => setMode(option)} className={`rounded-full px-4 py-2.5 text-sm font-bold ${mode === option ? 'bg-[#1469a9] text-white' : 'border-2 border-ink/15 text-ink/65'}`}>{option}</button>)}</div>}
       {event.day_options.length > 0 && <><p className="mt-5 text-xs font-bold uppercase tracking-[.12em] text-ink/50">Days</p><div className="mt-2 flex flex-wrap gap-2">{event.day_options.map((day) => <button key={day} type="button" aria-pressed={days.includes(day)} onClick={() => setDays((current) => current.includes(day) ? current.filter((item) => item !== day) : [...current, day])} className={`rounded-full px-4 py-2.5 text-xs font-bold ${days.includes(day) ? 'bg-ink text-white' : 'border-2 border-ink/15 text-ink/60'}`}>{day}</button>)}</div></>}
       {event.offers_accommodation && !/online/i.test(mode) && <label className="mt-5 flex items-center gap-3 text-sm font-semibold"><input type="checkbox" checked={accommodation} onChange={(changeEvent) => setAccommodation(changeEvent.target.checked)} className="h-5 w-5" /> I need accommodation</label>}
+      {wantsRoom && <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Accommodation type">{(['free', 'paid'] as const).map((type) => <button key={type} type="button" role="radio" aria-checked={accommodationType === type} onClick={() => setAccommodationType(type)} className={`rounded-full px-4 py-2.5 text-sm font-bold ${accommodationType === type ? 'bg-[#1469a9] text-white' : 'border-2 border-ink/15 text-ink/65'}`}>{type === 'free' ? 'Free (shared hostel)' : 'Paid (hotel)'}</button>)}</div>}
+      <label className="mt-5 flex items-center gap-3 text-sm font-semibold"><input type="checkbox" checked={isMember === true} onChange={(changeEvent) => setIsMember(changeEvent.target.checked)} className="h-5 w-5" /> I’m an MIV member</label>
       <button type="submit" disabled={saving} className="mt-6 rounded-full bg-[#1469a9] px-6 py-3 text-sm font-bold text-white disabled:opacity-60">{saving ? 'Saving…' : 'Save changes'}</button>
     </form>
   );

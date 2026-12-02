@@ -3,12 +3,12 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { errorMessage, toast } from '../../lib/toast';
 import { api } from './adminApi';
-import { Field, card, input } from './adminUi';
+import { Field, PasswordInput, card, input } from './adminUi';
 import { Badge, DataTable, Modal, Pagination, StatusBadge, StatusTabs, TableToolbar, dangerButton, formatDate, primaryButton, secondaryButton, useClientTable, type Column } from './table';
 
 type EventOption = { id?: number; slug: string; short_name: string };
-type RegistrantEvent = { registration_id: number; slug: string; short_name: string; ticket_code: string; attendance_mode: string | null; needs_accommodation?: boolean; team: string | null; checked_in_at: string | null };
-type Registrant = { id: number; name: string; email: string; phone: string | null; role: string | null; church: string | null; state_country: string | null; approval_status: string; verified: boolean; verified_at: string | null; created_at: string | null; events: RegistrantEvent[] };
+type RegistrantEvent = { registration_id: number; slug: string; short_name: string; ticket_code: string; attendance_mode: string | null; needs_accommodation?: boolean; accommodation_type?: 'free' | 'paid' | null; is_miv_member?: boolean | null; team: string | null; checked_in_at: string | null };
+type Registrant = { id: number; name: string; email: string; phone: string | null; role: string | null; church: string | null; state_country: string | null; is_miv_member: boolean | null; approval_status: string; verified: boolean; verified_at: string | null; created_at: string | null; events: RegistrantEvent[] };
 type Meta = { page: number; last_page: number; per_page: number; total: number };
 
 const ROLES = ['Delegate', 'Minister', 'Leader', 'International delegate', 'Guest'];
@@ -26,15 +26,41 @@ function EmailBadge({ verified }: { verified: boolean }) {
   return verified ? <Badge tone="green">✓ Email verified</Badge> : <Badge tone="amber">Email not verified</Badge>;
 }
 
-function RegistrantDetail({ person, onClose, onReview, onResend, readOnly = false }: { person: Registrant; onClose: () => void; onReview: (ids: number[], status: string) => Promise<void>; onResend: (person: Registrant) => Promise<void>; readOnly?: boolean }) {
+/** Permanent delete: the admin re-enters their own password to confirm. */
+function DeleteRegistrants({ people, onClose, onDeleted }: { people: { id: number; name: string }[]; onClose: () => void; onDeleted: () => Promise<void> }) {
+  const [password, setPassword] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setDeleting(true);
+    try {
+      const data = await api('/admin/registrants/delete', { method: 'POST', body: JSON.stringify({ ids: people.map((person) => person.id), password }) });
+      toast.success(data.message);
+      await onDeleted();
+      onClose();
+    } catch (error) { toast.error(errorMessage(error, 'Could not delete.')); } finally { setDeleting(false); }
+  };
+  const who = people.length === 1 ? people[0].name : `${people.length} registrants`;
+  return (
+    <Modal title={`Delete ${who}?`} subtitle="This cannot be undone." onClose={onClose} size="sm" footer={<><button type="button" onClick={onClose} className={secondaryButton}>Cancel</button><button type="submit" form="delete-registrants" disabled={deleting || !password} className="rounded-full bg-coral px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{deleting ? 'Deleting…' : 'Delete permanently'}</button></>}>
+      <form id="delete-registrants" onSubmit={submit} className="grid gap-4">
+        <p className="text-sm leading-6 text-ink/70">Their account, event registrations, tickets, attendance, team places, orders and testimonies are removed for good.{people.length > 1 && <> <strong>{people.slice(0, 5).map((person) => person.name).join(', ')}{people.length > 5 ? ` and ${people.length - 5} more` : ''}</strong>.</>}</p>
+        <Field title="Your admin password"><PasswordInput required autoFocus autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></Field>
+      </form>
+    </Modal>
+  );
+}
+
+function RegistrantDetail({ person, onClose, onReview, onResend, onDelete, readOnly = false }: { person: Registrant; onClose: () => void; onReview: (ids: number[], status: string) => Promise<void>; onResend: (person: Registrant) => Promise<void>; onDelete?: () => void; readOnly?: boolean }) {
   const [sending, setSending] = useState(false);
   return (
     <Modal title={person.name} subtitle={person.email} onClose={onClose} size="lg" footer={readOnly ? undefined : <>
+      {onDelete && <button type="button" onClick={onDelete} className="mr-auto text-sm font-bold text-coral">Delete registrant</button>}
       {person.approval_status !== 'rejected' && <button type="button" onClick={() => void onReview([person.id], 'rejected').then(onClose)} className={dangerButton}>Reject</button>}
       {person.approval_status !== 'approved' && <button type="button" onClick={() => void onReview([person.id], 'approved').then(onClose)} className={primaryButton}>Approve</button>}
     </>}>
       <dl className="grid gap-3 sm:grid-cols-2">
-        {[['Status', <StatusBadge key="s" status={person.approval_status} />], ['Phone', person.phone ?? '—'], ['Attends as', person.role ?? '—'], ['Church / ministry', person.church ?? '—'], ['State / country', person.state_country ?? '—'], ['Registered', formatDate(person.created_at, true)]].map(([label, value]) => <div key={String(label)} className="rounded-xl bg-white p-3"><dt className="text-[11px] font-bold uppercase tracking-[.08em] text-ink/45">{label}</dt><dd className="m-0 mt-1 text-sm font-semibold">{value}</dd></div>)}
+        {[['Status', <StatusBadge key="s" status={person.approval_status} />], ['Phone', person.phone ?? '—'], ['Attends as', person.role ?? '—'], ['Church / ministry', person.church ?? '—'], ['State / country', person.state_country ?? '—'], ['MIV member', person.is_miv_member === null ? '—' : person.is_miv_member ? 'Yes' : 'No'], ['Registered', formatDate(person.created_at, true)]].map(([label, value]) => <div key={String(label)} className="rounded-xl bg-white p-3"><dt className="text-[11px] font-bold uppercase tracking-[.08em] text-ink/45">{label}</dt><dd className="m-0 mt-1 text-sm font-semibold">{value}</dd></div>)}
       </dl>
       <div className={`mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl p-3 ${person.verified ? 'bg-[#eef8f1]' : 'bg-[#fff8e6]'}`}>
         <div><EmailBadge verified={person.verified} /><p className="mt-1 text-xs text-ink/60">{person.verified ? `Confirmed ${formatDate(person.verified_at, true)}` : 'They have not entered the code or clicked the link we emailed. They cannot sign in until they do.'}</p></div>
@@ -43,7 +69,7 @@ function RegistrantDetail({ person, onClose, onReview, onResend, readOnly = fals
       <h3 className="mt-5 text-sm font-bold">Events</h3>
       <div className="mt-2 grid gap-2">
         {person.events.length === 0 && <p className="text-sm text-ink/55">Not registered for any event yet.</p>}
-        {person.events.map((event) => <div key={event.registration_id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3 text-sm"><span><strong>{event.short_name}</strong> <span className="font-mono text-xs text-ink/55">{event.ticket_code}</span></span><span className="flex flex-wrap gap-1.5">{event.attendance_mode && <Badge>{event.attendance_mode}</Badge>}{event.needs_accommodation && <Badge tone="amber">Needs accommodation</Badge>}{event.team && <Badge tone="blue">{event.team}</Badge>}{event.checked_in_at ? <Badge tone="green">Checked in</Badge> : <Badge>Not checked in</Badge>}</span></div>)}
+        {person.events.map((event) => <div key={event.registration_id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3 text-sm"><span><strong>{event.short_name}</strong> <span className="font-mono text-xs text-ink/55">{event.ticket_code}</span></span><span className="flex flex-wrap gap-1.5">{event.attendance_mode && <Badge>{event.attendance_mode}</Badge>}{event.needs_accommodation && <Badge tone="amber">Needs accommodation{event.accommodation_type ? ` · ${event.accommodation_type}` : ''}</Badge>}{event.team && <Badge tone="blue">{event.team}</Badge>}{event.checked_in_at ? <Badge tone="green">Checked in</Badge> : <Badge>Not checked in</Badge>}</span></div>)}
       </div>
     </Modal>
   );
@@ -53,7 +79,7 @@ function RegistrantDetail({ person, onClose, onReview, onResend, readOnly = fals
  * Registrants list. `accommodation` mode is the read-only list for the
  * accommodation team: only people who asked for a room, no approvals.
  */
-export function RegistrantsView({ accommodation = false }: { accommodation?: boolean }) {
+export function RegistrantsView({ accommodation = false, canDelete = false }: { accommodation?: boolean; canDelete?: boolean }) {
   const events = useEventOptions();
   const [rows, setRows] = useState<Registrant[]>([]);
   const [meta, setMeta] = useState<Meta>({ page: 1, last_page: 1, per_page: 15, total: 0 });
@@ -68,6 +94,7 @@ export function RegistrantsView({ accommodation = false }: { accommodation?: boo
   const [perPage, setPerPage] = useState(15);
   const [selected, setSelected] = useState<number[]>([]);
   const [viewing, setViewing] = useState<Registrant | null>(null);
+  const [deleting, setDeleting] = useState<{ id: number; name: string }[] | null>(null);
 
   useEffect(() => { const timer = window.setTimeout(() => setDebounced(query), 300); return () => window.clearTimeout(timer); }, [query]);
   useEffect(() => { setPage(1); setSelected([]); }, [debounced, filters, range, perPage]);
@@ -107,6 +134,7 @@ export function RegistrantsView({ accommodation = false }: { accommodation?: boo
     { key: 'phone', header: 'Phone', cell: (row) => row.phone ? <a href={`tel:${row.phone}`} onClick={(event) => event.stopPropagation()} className="text-[#1469a9]">{row.phone}</a> : <span className="text-ink/40">—</span> },
     { key: 'from', header: 'From', cell: (row) => <span className="text-ink/70">{row.state_country ?? '—'}</span> },
     { key: 'events', header: 'Room needed for', cell: (row) => <div className="flex flex-wrap justify-end gap-1 md:justify-start">{roomEvents(row).map((event) => <Badge key={event.registration_id} tone="blue">{event.short_name}</Badge>)}</div> },
+    { key: 'type', header: 'Free / paid', cell: (row) => <div className="flex flex-wrap justify-end gap-1 md:justify-start">{[...new Set(roomEvents(row).map((event) => event.accommodation_type ?? 'not chosen'))].map((type) => <Badge key={type} tone={type === 'paid' ? 'navy' : type === 'free' ? 'green' : 'grey'}>{type}</Badge>)}</div> },
     { key: 'checked', header: 'Arrived', cell: (row) => roomEvents(row).some((event) => event.checked_in_at) ? <Badge tone="green">Checked in</Badge> : <Badge>Not yet</Badge> },
   ];
   const columns: Column<Registrant>[] = accommodation ? accommodationColumns : [
@@ -142,12 +170,13 @@ export function RegistrantsView({ accommodation = false }: { accommodation?: boo
       {selected.length > 0 && !accommodation && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#03284a] px-4 py-2.5 text-sm text-white">
           <span>{selected.length} selected</span>
-          <div className="flex gap-2"><button type="button" onClick={() => void review(selected, 'approved')} className="rounded-full bg-white px-4 py-1.5 text-xs font-bold text-[#03284a]">Approve selected</button><button type="button" onClick={() => void review(selected, 'rejected')} className="rounded-full bg-white/15 px-4 py-1.5 text-xs font-bold">Reject selected</button><button type="button" onClick={() => setSelected([])} className="px-2 text-xs font-bold text-white/70">Clear</button></div>
+          <div className="flex gap-2"><button type="button" onClick={() => void review(selected, 'approved')} className="rounded-full bg-white px-4 py-1.5 text-xs font-bold text-[#03284a]">Approve selected</button><button type="button" onClick={() => void review(selected, 'rejected')} className="rounded-full bg-white/15 px-4 py-1.5 text-xs font-bold">Reject selected</button>{canDelete && <button type="button" onClick={() => setDeleting(rows.filter((row) => selected.includes(row.id)).map((row) => ({ id: row.id, name: row.name })))} className="rounded-full bg-coral px-4 py-1.5 text-xs font-bold">Delete selected</button>}<button type="button" onClick={() => setSelected([])} className="px-2 text-xs font-bold text-white/70">Clear</button></div>
         </div>
       )}
       <DataTable columns={columns} rows={rows} rowKey={(row) => row.id} loading={loading && rows.length === 0} onRowClick={setViewing} empty={accommodation ? 'No one has asked for accommodation yet.' : 'No registrants match.'} />
       <Pagination page={meta.page} pages={meta.last_page} total={meta.total} pageSize={meta.per_page} onPage={setPage} onPageSize={setPerPage} />
-      {viewing && <RegistrantDetail person={viewing} onClose={() => setViewing(null)} onReview={review} onResend={resend} readOnly={accommodation} />}
+      {viewing && <RegistrantDetail person={viewing} onClose={() => setViewing(null)} onReview={review} onResend={resend} readOnly={accommodation} onDelete={canDelete ? () => setDeleting([{ id: viewing.id, name: viewing.name }]) : undefined} />}
+      {deleting && <DeleteRegistrants people={deleting} onClose={() => setDeleting(null)} onDeleted={async () => { setViewing(null); setSelected([]); await load(); }} />}
     </div>
   );
 }

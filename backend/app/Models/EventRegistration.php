@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'attendance_mode',
     'attendance_days',
     'needs_accommodation',
+    'is_miv_member',
+    'accommodation_type',
     'ticket_code',
     'team_id',
     'checked_in_at',
@@ -20,11 +22,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class EventRegistration extends Model
 {
+    public const ACCOMMODATION_TYPES = ['free', 'paid'];
+
     protected function casts(): array
     {
         return [
             'attendance_days' => 'array',
             'needs_accommodation' => 'boolean',
+            'is_miv_member' => 'boolean',
             'checked_in_at' => 'datetime',
         ];
     }
@@ -42,6 +47,11 @@ class EventRegistration extends Model
     public function team(): BelongsTo
     {
         return $this->belongsTo(Team::class);
+    }
+
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(EventAttendance::class);
     }
 
     public function meals(): HasMany

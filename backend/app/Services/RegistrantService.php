@@ -6,6 +6,10 @@ use App\Models\EventRegistration;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Admin list of delegates: server-side search, filters and pagination, with
@@ -38,6 +42,34 @@ class RegistrantService
     public function review(array $ids, string $status): int
     {
         return User::query()->where('is_admin', false)->whereIn('id', $ids)->update(['approval_status' => $status]);
+    }
+
+    /**
+     * Permanently delete registrants and everything tied to them (event
+     * registrations, attendance, orders, testimonies...). The admin must
+     * re-enter their own password first.
+     *
+     * @param  list<int>  $ids
+     */
+    public function delete(User $admin, array $ids, string $password): int
+    {
+        if (! Hash::check($password, $admin->password)) {
+            throw ValidationException::withMessages(['password' => ['That password is not correct.']]);
+        }
+
+        $registrants = User::query()->where('is_admin', false)->whereIn('id', $ids)->get();
+
+        DB::transaction(function () use ($registrants): void {
+            foreach ($registrants as $registrant) {
+                $registrant->tokens()->delete();
+                $registrant->notifications()->delete();
+                $registrant->delete();
+            }
+        });
+
+        Log::notice('Registrants deleted by admin', ['admin_id' => $admin->id, 'ids' => $registrants->pluck('id')->all(), 'emails' => $registrants->pluck('email')->all()]);
+
+        return $registrants->count();
     }
 
     /**
@@ -104,6 +136,7 @@ class RegistrantService
             'role' => $user->role,
             'church' => $user->church,
             'state_country' => $user->state_country,
+            'is_miv_member' => $user->is_miv_member,
             'approval_status' => $user->approval_status,
             'verified' => $user->email_verified_at !== null,
             'verified_at' => $user->email_verified_at?->toIso8601String(),
@@ -115,6 +148,8 @@ class RegistrantService
                 'ticket_code' => $registration->ticket_code,
                 'attendance_mode' => $registration->attendance_mode,
                 'needs_accommodation' => (bool) $registration->needs_accommodation,
+                'accommodation_type' => $registration->accommodation_type,
+                'is_miv_member' => $registration->is_miv_member,
                 'team' => $registration->team?->name,
                 'checked_in_at' => $registration->checked_in_at?->toIso8601String(),
             ])->values()->all(),

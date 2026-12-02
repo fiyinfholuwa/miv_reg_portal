@@ -86,3 +86,12 @@ textarea {
   outline: 3px solid rgba(29, 114, 186, .55);
   outline-offset: 2px;
 }
+
+/* Registration celebration: milestone badges pop in one after another. */
+@keyframes miv-milestone-pop {
+  0% { opacity: 0; transform: translateY(6px) scale(.92); }
+  70% { opacity: 1; transform: translateY(0) scale(1.04); }
+  100% { opacity: 1; transform: none; }
+}
+.miv-milestone { animation: miv-milestone-pop .45s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .miv-milestone { animation: none; } }

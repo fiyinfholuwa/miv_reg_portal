@@ -24,6 +24,7 @@ import {
   RegistrationSection,
 } from './conference/RegistrationSections';
 import RegistrationModal from './conference/RegistrationModal';
+import EventPartners from './landing/EventPartners';
 
 export default function ConferencePage() {
   const [showDetails, setShowDetails] = useState<boolean | null>(null);
@@ -57,6 +58,7 @@ export default function ConferencePage() {
         <GallerySection />
         <FAQSection />
         <RegistrationSection />
+        <EventPartners slug="imlc" className="container-shell" />
         <PartnershipSection />
         <FooterSection />
       </>}

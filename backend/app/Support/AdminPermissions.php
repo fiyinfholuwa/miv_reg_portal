@@ -7,7 +7,7 @@ namespace App\Support;
  */
 final class AdminPermissions
 {
-    public const ALL = ['people', 'events', 'media', 'check_in', 'meals', 'accommodation', 'merch', 'finance'];
+    public const ALL = ['people', 'delete_people', 'events', 'partners', 'follow_ups', 'media', 'check_in', 'meals', 'accommodation', 'merch', 'finance'];
 
     /**
      * Normalise a submitted list: null (full access) stays null, unknown keys are dropped.

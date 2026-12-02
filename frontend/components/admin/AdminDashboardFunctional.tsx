@@ -11,6 +11,7 @@ import EventContentManager from './EventContentManager';
 import EventsManager from './EventsManager';
 import LandingContentManager from './LandingContentManager';
 import { RegistrantsView, TeamsView, useEventOptions } from './PeopleViews';
+import { FollowUpsView, PartnersView } from './EngagementViews';
 import { BroadcastsView, CheckInView, PartnerEnquiriesView, TestimoniesView } from './OperationsViews';
 import { AdminOrdersView, ShopProductsView } from './ShopAdminViews';
 import { SettingsView } from './SettingsView';
@@ -18,16 +19,16 @@ import { AdminIcon, type AdminIconName } from './AdminIcons';
 import { hasPermission, permissionSummary, type AdminPermission, type AdminPermissions } from './adminPermissions';
 
 
-type AdminPage = 'Overview' | 'Registrants' | 'Teams' | 'Accommodation' | 'Events' | 'Event content' | 'Broadcasts' | 'Testimonies' | 'Check-in' | 'Meals' | 'Landing page' | 'Partner enquiries' | 'Shop products' | 'Store orders' | 'Settings';
+type AdminPage = 'Overview' | 'Registrants' | 'Teams' | 'Accommodation' | 'Events' | 'Event content' | 'Broadcasts' | 'Testimonies' | 'Check-in' | 'Meals' | 'Landing page' | 'Partners' | 'Partner enquiries' | 'Follow-ups' | 'Shop products' | 'Store orders' | 'Settings';
 type Overview = { event: { slug: string; short_name: string } | null; registered: number; onsite: number; online: number; checked_in: number; accommodation: number; daily: { label: string; value: number }[]; capacity: { label: string; value: number }[] };
 
 /** Each page and the permission(s) that unlock it. `null` = every admin. */
 const navigation: { group: string; items: { label: AdminPage; icon: AdminIconName; permission: AdminPermission | AdminPermission[] | null }[] }[] = [
   { group: '', items: [{ label: 'Overview', icon: 'home', permission: null }] },
   { group: 'People', items: [{ label: 'Registrants', icon: 'users', permission: 'people' }, { label: 'Teams', icon: 'team', permission: 'people' }, { label: 'Accommodation', icon: 'bed', permission: 'accommodation' }] },
-  { group: 'Events', items: [{ label: 'Events', icon: 'calendar', permission: 'events' }, { label: 'Event content', icon: 'layers', permission: 'events' }] },
+  { group: 'Events', items: [{ label: 'Events', icon: 'calendar', permission: 'events' }, { label: 'Event content', icon: 'layers', permission: 'events' }, { label: 'Partners', icon: 'handshake', permission: 'partners' }, { label: 'Follow-ups', icon: 'send', permission: 'follow_ups' }] },
   { group: 'Event day', items: [{ label: 'Check-in', icon: 'scan', permission: 'check_in' }, { label: 'Meals', icon: 'meal', permission: 'meals' }] },
-  { group: 'Media', items: [{ label: 'Broadcasts', icon: 'megaphone', permission: 'media' }, { label: 'Testimonies', icon: 'heart', permission: 'media' }, { label: 'Landing page', icon: 'globe', permission: 'media' }, { label: 'Partner enquiries', icon: 'mail', permission: 'media' }] },
+  { group: 'Media', items: [{ label: 'Broadcasts', icon: 'megaphone', permission: 'media' }, { label: 'Testimonies', icon: 'heart', permission: 'media' }, { label: 'Landing page', icon: 'globe', permission: 'media' }, { label: 'Partner enquiries', icon: 'mail', permission: ['media', 'partners'] }] },
   { group: 'Shop', items: [{ label: 'Shop products', icon: 'tag', permission: 'merch' }, { label: 'Store orders', icon: 'bag', permission: ['finance', 'merch'] }] },
   { group: '', items: [{ label: 'Settings', icon: 'settings', permission: null }] },
 ];
@@ -38,7 +39,7 @@ const canOpen = (permissions: AdminPermissions, page: AdminPage) => PAGE_PERMISS
 const PAGE_SLUGS: Record<AdminPage, string> = {
   Overview: '', Registrants: 'registrants', Teams: 'teams', Accommodation: 'accommodation',
   Events: 'events', 'Event content': 'event-content', Broadcasts: 'broadcasts', Testimonies: 'testimonies', 'Check-in': 'check-in', Meals: 'meals',
-  'Landing page': 'landing-page', 'Partner enquiries': 'partner-enquiries',
+  'Landing page': 'landing-page', Partners: 'partners', 'Partner enquiries': 'partner-enquiries', 'Follow-ups': 'follow-ups',
   'Shop products': 'shop-products', 'Store orders': 'store-orders', Settings: 'settings',
 };
 const pageHref = (page: AdminPage) => `/admin${PAGE_SLUGS[page] ? `/${PAGE_SLUGS[page]}` : ''}`;
@@ -52,7 +53,9 @@ const PAGE_HINTS: Partial<Record<AdminPage, string>> = {
   'Event content': 'Programme, livestream, publicity kit and hotels for each event dashboard.',
   'Landing page': 'Everything on the public home page.',
   Broadcasts: 'Announcements appear on every delegate’s dashboard.',
-  'Check-in': 'Welcome desk: scan tickets as delegates arrive.',
+  'Check-in': 'Welcome desk: scan passes with the camera as delegates arrive each day.',
+  Partners: 'Partners and sponsors shown on each event page.',
+  'Follow-ups': 'Email and push follow-ups to an event’s participants.',
   Meals: 'Meal points: scan tickets to serve breakfast, lunch or dinner.',
   Accommodation: 'Delegates who asked for a room, by event.',
   'Store orders': 'Paid orders and what to hand over at the store.',
@@ -139,7 +142,7 @@ export default function AdminDashboardFunctional() {
           <section className="p-3 sm:p-6 lg:p-8"><div key={`${active}-${refreshKey}`}>
             {allowed && <>
               {active === 'Overview' && <OverviewView permissions={permissions} select={select} />}
-              {active === 'Registrants' && <RegistrantsView />}
+              {active === 'Registrants' && <RegistrantsView canDelete={hasPermission(permissions, 'delete_people')} />}
               {active === 'Teams' && <TeamsView />}
               {active === 'Accommodation' && <RegistrantsView accommodation />}
               {active === 'Events' && <EventsManager onManageContent={() => select('Event content')} />}
@@ -149,7 +152,9 @@ export default function AdminDashboardFunctional() {
               {active === 'Check-in' && <CheckInView desk="check-in" />}
               {active === 'Meals' && <CheckInView desk="meals" />}
               {active === 'Landing page' && <LandingContentManager />}
-              {active === 'Partner enquiries' && <PartnerEnquiriesView />}
+              {active === 'Partners' && <PartnersView />}
+              {active === 'Partner enquiries' && <PartnerEnquiriesView canAddPartner={hasPermission(permissions, 'partners')} />}
+              {active === 'Follow-ups' && <FollowUpsView />}
               {active === 'Shop products' && <ShopProductsView />}
               {active === 'Store orders' && <AdminOrdersView />}
               {active === 'Settings' && <SettingsView onProfileChange={(profile) => setAccount((current) => current ? { ...current, name: profile.name, email: profile.email } : current)} />}

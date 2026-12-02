@@ -228,6 +228,7 @@ class RegistrationService
             'role' => $user->role,
             'church' => $user->church,
             'state_country' => $user->state_country,
+            'is_miv_member' => $user->is_miv_member,
             'attendance_mode' => $user->attendance_mode,
             'attendance_days' => $user->attendance_days,
             'needs_accommodation' => $user->needs_accommodation,

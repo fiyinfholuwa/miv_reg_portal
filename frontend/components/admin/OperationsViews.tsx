@@ -5,6 +5,8 @@ import { errorMessage, toast } from '../../lib/toast';
 import { api } from './adminApi';
 import { Field, card, input } from './adminUi';
 import { useEventOptions } from './PeopleViews';
+import QrScanner from './QrScanner';
+import { PartnerForm } from './EngagementViews';
 import { Badge, DataTable, Modal, Pagination, StatusBadge, StatusTabs, TableToolbar, dangerButton, formatDate, primaryButton, secondaryButton, useClientTable, type Column } from './table';
 
 const MEALS = ['Breakfast', 'Lunch', 'Dinner'] as const;
@@ -13,17 +15,22 @@ const MEALS = ['Breakfast', 'Lunch', 'Dinner'] as const;
 
 type DeskRegistration = {
   id: number; ticket_code: string; name: string; email: string; phone: string | null; role: string | null; church: string | null; approval_status: string;
-  event: { slug: string; short_name: string }; attendance_mode: string | null; attendance_days: string[]; needs_accommodation: boolean; team: string | null;
-  checked_in_at: string | null; meals_today: Record<string, string | null>;
+  event: { slug: string; short_name: string }; attendance_mode: string | null; attendance_days: string[]; needs_accommodation: boolean; accommodation_type: 'free' | 'paid' | null; is_miv_member: boolean | null; team: string | null;
+  checked_in_at: string | null; checked_in_today_at: string | null; days_attended: string[]; meals_today: Record<string, string | null>;
 };
+type AttendanceReport = { date: string; registered: number; days: { date: string; present: number }[]; present: { registration_id: number; name: string; email: string; phone: string | null; church: string | null; team: string | null; ticket_code: string; checked_in_at: string }[] };
 type DeskStats = { date: string; registered: number; checked_in: number; checked_in_today: number; meals_today: Record<string, number>; recent: { type: string; name: string; ticket_code: string; at: string }[] };
 
 const time = (iso: string | null) => iso ? new Date(iso).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' }) : '';
 
+const dayLabel = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' });
+
 /**
- * Welcome desk (`desk="check-in"`) or a meal point (`desk="meals"`). A QR
- * scanner types the ticket code and presses Enter, so the code box stays
- * focused and ready for the next scan.
+ * Welcome desk (`desk="check-in"`) or a meal point (`desk="meals"`). Staff
+ * scan the pass QR code with the device camera ("Scan with camera"), or a
+ * USB scanner types the code and presses Enter, so the code box stays
+ * focused and ready for the next scan. Check-in is daily attendance: each
+ * delegate is checked in once per day.
  */
 export function CheckInView({ desk = 'check-in' }: { desk?: 'check-in' | 'meals' }) {
   const isMeals = desk === 'meals';
@@ -36,6 +43,7 @@ export function CheckInView({ desk = 'check-in' }: { desk?: 'check-in' | 'meals'
   const [stats, setStats] = useState<DeskStats | null>(null);
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState<'ok' | 'error' | null>(null);
+  const [scanning, setScanning] = useState(false);
   const codeInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => { if (!eventSlug && events[0]) setEventSlug(events[0].slug); }, [events, eventSlug]);
@@ -58,28 +66,32 @@ export function CheckInView({ desk = 'check-in' }: { desk?: 'check-in' | 'meals'
       toast.success(data.message);
       signal('ok');
       void loadStats();
-    } catch (error) { toast.error(errorMessage(error, 'Could not record that.')); signal('error'); } finally { setBusy(false); codeInput.current?.focus(); }
+    } catch (error) { toast.error(errorMessage(error, 'Could not record that.')); signal('error'); } finally { setBusy(false); if (!scanning) codeInput.current?.focus(); }
   };
 
   const lookup = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const value = code.trim();
-    if (!value) return;
+    await lookupCode(code);
+  };
+
+  const lookupCode = async (raw: string) => {
+    const value = raw.trim();
+    if (!value || busy) return;
     setBusy(true);
     try {
       const data = await api(`/admin/check-in/lookup?code=${encodeURIComponent(value)}&event=${encodeURIComponent(eventSlug)}`);
       setCurrent(data.registration);
       setCode('');
       setBusy(false);
-      const already = mode === 'checkin' ? data.registration.checked_in_at : data.registration.meals_today[mode];
+      const already = mode === 'checkin' ? data.registration.checked_in_today_at : data.registration.meals_today[mode];
       if (autoAction && !already) await act(data.registration, mode);
-      else if (already) { toast.warning(mode === 'checkin' ? `Already checked in at ${time(already)}.` : `${mode} already served at ${time(already)}.`, { title: data.registration.name }); signal('error'); }
+      else if (already) { toast.warning(mode === 'checkin' ? `Already checked in today at ${time(already)}.` : `${mode} already served at ${time(already)}.`, { title: data.registration.name }); signal('error'); }
     } catch (error) { setCurrent(null); toast.error(errorMessage(error, 'Ticket not found.')); signal('error'); setBusy(false); }
-    codeInput.current?.focus();
+    if (!scanning) codeInput.current?.focus();
   };
 
   const undo = async () => {
-    if (!current || !window.confirm(`Undo check-in for ${current.name}?`)) return;
+    if (!current || !window.confirm(`Undo today’s check-in for ${current.name}?`)) return;
     try { const data = await api(`/admin/check-in/${current.id}`, { method: 'DELETE' }); setCurrent(data.registration); toast.info(data.message); void loadStats(); } catch (error) { toast.error(errorMessage(error, 'Could not undo.')); }
   };
 
@@ -88,8 +100,8 @@ export function CheckInView({ desk = 'check-in' }: { desk?: 'check-in' | 'meals'
   return (
     <div className="grid gap-5">
       <div className={`grid grid-cols-2 gap-3 ${isMeals ? 'xl:grid-cols-4' : 'xl:grid-cols-3'}`}>
-        <div className={`${card} ${isMeals ? 'hidden' : ''}`}><span className="text-xs font-bold uppercase tracking-[.1em] text-ink/45">Checked in</span><strong className="mt-1 block text-3xl">{stats?.checked_in ?? '—'}<span className="text-base font-semibold text-ink/40"> / {stats?.registered ?? '—'}</span></strong><span className="text-xs text-ink/50">{stats?.checked_in_today ?? 0} today</span></div>
-        {!isMeals && <div className={card}><span className="text-xs font-bold uppercase tracking-[.1em] text-ink/45">Still to arrive</span><strong className="mt-1 block text-3xl">{stats ? Math.max(0, stats.registered - stats.checked_in) : '—'}</strong></div>}
+        <div className={`${card} ${isMeals ? 'hidden' : ''}`}><span className="text-xs font-bold uppercase tracking-[.1em] text-ink/45">Present today</span><strong className="mt-1 block text-3xl">{stats?.checked_in_today ?? '—'}<span className="text-base font-semibold text-ink/40"> / {stats?.registered ?? '—'}</span></strong><span className="text-xs text-ink/50">{stats?.checked_in ?? 0} arrived on any day</span></div>
+        {!isMeals && <div className={card}><span className="text-xs font-bold uppercase tracking-[.1em] text-ink/45">Not in yet today</span><strong className="mt-1 block text-3xl">{stats ? Math.max(0, stats.registered - stats.checked_in_today) : '—'}</strong></div>}
         {isMeals && MEALS.map((meal) => <div key={meal} className={`${card} ${meal === mode ? 'ring-2 ring-[#1469a9]' : ''}`}><span className="text-xs font-bold uppercase tracking-[.1em] text-ink/45">{meal} today</span><strong className="mt-1 block text-3xl">{stats?.meals_today[meal] ?? 0}</strong></div>)}
         <div className={card}><span className="text-xs font-bold uppercase tracking-[.1em] text-ink/45">Desk date</span><strong className="mt-1 block text-lg">{stats ? new Date(`${stats.date}T12:00:00Z`).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }) : '—'}</strong><span className="text-xs text-ink/50">Lagos time · refreshes every 30s</span></div>
       </div>
@@ -102,8 +114,11 @@ export function CheckInView({ desk = 'check-in' }: { desk?: 'check-in' | 'meals'
               ? <Field title="Serving"><select value={mode} onChange={(event) => setMode(event.target.value as typeof mode)} className={input}>{MEALS.map((meal) => <option key={meal} value={meal}>{meal}</option>)}</select></Field>
               : <div className="grid content-end"><span className="rounded-xl bg-[#e7f1fa] px-4 py-3 text-sm font-bold text-[#0b4779]">Welcome desk · check-in</span></div>}
           </div>
+          {scanning
+            ? <QrScanner paused={busy} onDetect={(scanned) => void lookupCode(scanned)} onClose={() => setScanning(false)} />
+            : <button type="button" onClick={() => setScanning(true)} className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-[#03284a] text-base font-bold text-white"><span aria-hidden="true">⌗</span> Scan with camera</button>}
           <form onSubmit={lookup} className="flex gap-2">
-            <input ref={codeInput} autoFocus value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} className="h-14 min-w-0 flex-1 rounded-2xl border-2 border-[#03284a]/20 bg-white px-4 font-mono text-lg font-bold tracking-[.08em] outline-none focus:border-[#1469a9]" placeholder="Scan or type ticket code" aria-label="Ticket code" autoComplete="off" />
+            <input ref={codeInput} autoFocus={!scanning} value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} className="h-14 min-w-0 flex-1 rounded-2xl border-2 border-[#03284a]/20 bg-white px-4 font-mono text-lg font-bold tracking-[.08em] outline-none focus:border-[#1469a9]" placeholder="Scan or type ticket code" aria-label="Ticket code" autoComplete="off" />
             <button type="submit" disabled={busy || !code.trim()} className={`${primaryButton} h-14 px-6`}>{busy ? '…' : 'Find'}</button>
           </form>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={autoAction} onChange={(event) => setAutoAction(event.target.checked)} className="h-4 w-4" />{mode === 'checkin' ? 'Check in automatically after each scan' : `Serve ${mode.toLowerCase()} automatically after each scan`}</label>
@@ -112,20 +127,22 @@ export function CheckInView({ desk = 'check-in' }: { desk?: 'check-in' | 'meals'
             <div className="rounded-2xl border border-ink/10 bg-[#fafaf8] p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0"><strong className="block text-xl">{current.name}</strong><span className="block text-sm text-ink/55">{[current.role, current.church].filter(Boolean).join(' · ')}</span><span className="mt-1 block font-mono text-xs text-ink/50">{current.ticket_code} · {current.event.short_name}</span></div>
-                {current.checked_in_at ? <Badge tone="green">Checked in {time(current.checked_in_at)}</Badge> : <Badge tone="amber">Not checked in</Badge>}
+                {current.checked_in_today_at ? <Badge tone="green">Checked in today {time(current.checked_in_today_at)}</Badge> : <Badge tone="amber">Not checked in today</Badge>}
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {current.approval_status !== 'approved' && <StatusBadge status={current.approval_status} />}
                 {current.attendance_mode && <Badge>{current.attendance_mode}</Badge>}
                 {current.team && <Badge tone="blue">Team: {current.team}</Badge>}
-                {current.needs_accommodation && <Badge tone="blue">Needs accommodation</Badge>}
+                {current.needs_accommodation && <Badge tone="blue">Needs accommodation{current.accommodation_type ? ` (${current.accommodation_type})` : ''}</Badge>}
+                {current.is_miv_member && <Badge tone="navy">MIV member</Badge>}
+                {current.days_attended.length > 0 && <Badge tone="green">Attended {current.days_attended.length} day{current.days_attended.length === 1 ? '' : 's'}</Badge>}
                 {current.attendance_days.length > 0 && <Badge>{current.attendance_days.join(', ')}</Badge>}
               </div>
               <div className={`mt-4 grid gap-2 ${isMeals ? 'sm:grid-cols-3' : ''}`}>
-                {!isMeals && <button type="button" disabled={busy || Boolean(current.checked_in_at)} onClick={() => void act(current, 'checkin')} className={primaryButton}>{current.checked_in_at ? `✓ Checked in ${time(current.checked_in_at)}` : 'Check in'}</button>}
+                {!isMeals && <button type="button" disabled={busy || Boolean(current.checked_in_today_at)} onClick={() => void act(current, 'checkin')} className={primaryButton}>{current.checked_in_today_at ? `✓ Checked in today ${time(current.checked_in_today_at)}` : 'Check in for today'}</button>}
                 {isMeals && MEALS.map((meal) => <button key={meal} type="button" disabled={busy || Boolean(current.meals_today[meal])} onClick={() => void act(current, meal)} className={current.meals_today[meal] ? 'rounded-full bg-[#dff2e5] px-3 py-2.5 text-sm font-bold text-[#2f7d4f]' : secondaryButton}>{current.meals_today[meal] ? `✓ ${meal} ${time(current.meals_today[meal])}` : `Serve ${meal}`}</button>)}
               </div>
-              {!isMeals && current.checked_in_at && <button type="button" onClick={() => void undo()} className="mt-3 text-xs font-bold text-coral">Undo check-in</button>}
+              {!isMeals && current.checked_in_today_at && <button type="button" onClick={() => void undo()} className="mt-3 text-xs font-bold text-coral">Undo today’s check-in</button>}
             </div>
           ) : <p className="rounded-2xl border-2 border-dashed border-ink/10 p-6 text-center text-sm text-ink/50">Scan the ticket QR code from the delegate’s pass (My pass on their dashboard).</p>}
         </section>
@@ -138,7 +155,54 @@ export function CheckInView({ desk = 'check-in' }: { desk?: 'check-in' | 'meals'
           </ul>
         </section>
       </div>
+
+      {!isMeals && eventSlug && <DailyAttendance eventSlug={eventSlug} refreshKey={stats?.checked_in_today ?? 0} />}
     </div>
+  );
+}
+
+/** Who was present each day of an event, with a CSV download per day. */
+function DailyAttendance({ eventSlug, refreshKey }: { eventSlug: string; refreshKey: number }) {
+  const [date, setDate] = useState('');
+  const [report, setReport] = useState<AttendanceReport | null>(null);
+  const [search, setSearch] = useState('');
+
+  useEffect(() => { setDate(''); }, [eventSlug]);
+  useEffect(() => {
+    let cancelled = false;
+    void api(`/admin/check-in/events/${eventSlug}/attendance${date ? `?date=${date}` : ''}`).then((data: AttendanceReport) => { if (!cancelled) setReport(data); }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [eventSlug, date, refreshKey]);
+
+  if (!report) return null;
+  const days = report.days.some((day) => day.date === report.date) ? report.days : [...report.days, { date: report.date, present: 0 }].sort((a, b) => a.date.localeCompare(b.date));
+  const needle = search.trim().toLowerCase();
+  const people = needle ? report.present.filter((person) => `${person.name} ${person.email} ${person.ticket_code} ${person.church ?? ''} ${person.team ?? ''}`.toLowerCase().includes(needle)) : report.present;
+
+  const download = () => {
+    const rows = [['Name', 'Email', 'Phone', 'Church', 'Team', 'Ticket', 'Checked in'], ...report.present.map((person) => [person.name, person.email, person.phone ?? '', person.church ?? '', person.team ?? '', person.ticket_code, time(person.checked_in_at)])];
+    const csv = rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    link.download = `attendance-${eventSlug}-${report.date}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  };
+
+  return (
+    <section className={card}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h3 className="text-sm font-bold">Daily attendance</h3><p className="text-xs text-ink/50">{report.present.length} of {report.registered} registered present on {dayLabel(report.date)}</p></div>
+        <div className="flex gap-2"><input value={search} onChange={(event) => setSearch(event.target.value)} className={`${input} w-48`} placeholder="Search present" aria-label="Search people present" /><button type="button" onClick={download} disabled={report.present.length === 0} className={secondaryButton}>Download CSV</button></div>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Attendance day">
+        {days.map((day) => <button key={day.date} type="button" role="tab" aria-selected={day.date === report.date} onClick={() => setDate(day.date)} className={`rounded-full px-3 py-1.5 text-xs font-bold ${day.date === report.date ? 'bg-[#03284a] text-white' : 'bg-[#f4f5f7] text-ink/70'}`}>{dayLabel(day.date)} · {day.present}</button>)}
+      </div>
+      <ul className="m-0 mt-3 grid max-h-[360px] list-none gap-1 overflow-y-auto p-0">
+        {people.length === 0 && <li className="p-3 text-sm text-ink/50">No one checked in on this day{needle ? ' matches' : ''}.</li>}
+        {people.map((person) => <li key={person.registration_id} className="flex items-center gap-3 rounded-xl bg-[#fafaf8] px-3 py-2 text-sm"><span className="min-w-0 flex-1"><strong className="block truncate">{person.name}</strong><span className="block truncate text-xs text-ink/50">{[person.church, person.team].filter(Boolean).join(' · ') || person.email}</span></span><span className="shrink-0 font-mono text-xs text-ink/50">{person.ticket_code}</span><span className="w-16 shrink-0 text-right text-xs text-ink/60">{time(person.checked_in_at)}</span></li>)}
+      </ul>
+    </section>
   );
 }
 
@@ -278,10 +342,11 @@ export function TestimoniesView() {
 
 type Enquiry = { id: number; name: string; email: string; phone: string | null; organization: string | null; message: string; status: 'new' | 'contacted' | 'closed'; created_at: string | null };
 
-export function PartnerEnquiriesView() {
+export function PartnerEnquiriesView({ canAddPartner = false }: { canAddPartner?: boolean }) {
   const [items, setItems] = useState<Enquiry[]>([]);
   const [loading, setLoading] = useState(true);
   const [reading, setReading] = useState<Enquiry | null>(null);
+  const [converting, setConverting] = useState<Enquiry | null>(null);
 
   const load = useCallback(async () => {
     try { setItems((await api('/admin/partner-inquiries')).inquiries); } catch (error) { toast.error(errorMessage(error, 'Could not load enquiries.')); } finally { setLoading(false); }
@@ -318,12 +383,14 @@ export function PartnerEnquiriesView() {
           {reading.phone && <a href={`https://wa.me/${reading.phone.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer" className={secondaryButton}>WhatsApp</a>}
           {reading.status !== 'contacted' && <button type="button" onClick={() => void setStatus(reading, 'contacted')} className={primaryButton}>Mark contacted</button>}
           {reading.status !== 'closed' && <button type="button" onClick={() => void setStatus(reading, 'closed')} className={secondaryButton}>Close</button>}
+          {canAddPartner && <button type="button" onClick={() => { setConverting(reading); setReading(null); }} className={primaryButton}>Add as partner</button>}
         </>}>
           <div className="flex flex-wrap gap-1.5"><StatusBadge status={reading.status} /><Badge tone="blue">{typeOf(reading)}</Badge></div>
           <p className="mt-4 whitespace-pre-line leading-7 text-ink/80">{reading.message.includes(':') ? reading.message.slice(reading.message.indexOf(':') + 1).trim() : reading.message}</p>
           <p className="mt-4 text-sm text-ink/60">{reading.email}{reading.phone ? ` · ${reading.phone}` : ''}</p>
         </Modal>
       )}
+      {converting && <PartnerForm partner={null} draft={{ name: converting.organization || converting.name, contact_email: converting.email, partner_inquiry_id: converting.id }} onClose={() => setConverting(null)} onSaved={load} />}
     </div>
   );
 }

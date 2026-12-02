@@ -31,7 +31,11 @@ export type MivEvent = {
   hotels: Hotel[];
   is_featured: boolean;
   registration_open: boolean;
+  /** Only on the single-event endpoint. */
+  partners?: EventPartner[];
 };
+
+export type EventPartner = { name: string; tier: string; logo: string | null; website: string | null; description: string | null };
 
 export type EventRegistration = {
   id: number;
@@ -39,6 +43,8 @@ export type EventRegistration = {
   attendance_mode: string | null;
   attendance_days: string[];
   needs_accommodation: boolean;
+  accommodation_type?: 'free' | 'paid' | null;
+  is_miv_member?: boolean | null;
   registered_at: string | null;
   checked_in_at?: string | null;
   team?: DelegateTeam | null;
@@ -55,6 +61,7 @@ export type AccountUser = {
   role: string | null;
   church: string | null;
   state_country: string | null;
+  is_miv_member?: boolean | null;
   registration_completed: boolean;
   registered_events: string[];
   has_photo: boolean;
@@ -119,7 +126,7 @@ export const fetchEvent = (slug: string) => apiRequest<{ event: MivEvent }>(`/ev
 export const fetchMyRegistrations = () => apiRequest<{ registrations: EventRegistration[] }>('/auth/events', { auth: true }).then((data) => data.registrations);
 export const fetchAccount = () => apiRequest<{ user: AccountUser }>('/auth/user', { auth: true }).then((data) => data.user);
 
-export function registerForEvent(slug: string, attendance: { attendance_mode?: string | null; attendance_days?: string[]; needs_accommodation?: boolean }) {
+export function registerForEvent(slug: string, attendance: { attendance_mode?: string | null; attendance_days?: string[]; needs_accommodation?: boolean; accommodation_type?: 'free' | 'paid' | null; is_miv_member?: boolean | null }) {
   return apiRequest<{ status: 'registered' | 'updated'; registration: EventRegistration }>(`/auth/events/${encodeURIComponent(slug)}/register`, { body: attendance, auth: true });
 }
 

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AdminController;
+use App\Http\Controllers\Api\AdminEngagementController;
 use App\Http\Controllers\Api\AdminOperationsController;
 use App\Http\Controllers\Api\AttendingCardController;
 use App\Http\Controllers\Api\DashboardController;
@@ -33,6 +34,7 @@ Route::prefix('auth')->group(function (): void {
         Route::post('/notifications/read', [NotificationController::class, 'markRead']);
         Route::post('/push-subscriptions', [PushSubscriptionController::class, 'store']);
         Route::delete('/push-subscriptions', [PushSubscriptionController::class, 'destroy']);
+        Route::post('/push-subscriptions/errors', [PushSubscriptionController::class, 'clientError'])->middleware('throttle:10,1');
         Route::get('/events', [EventController::class, 'myEvents']);
         Route::get('/photo', [ProfilePhotoController::class, 'show']);
         Route::post('/photo', [ProfilePhotoController::class, 'store']);
@@ -50,6 +52,7 @@ Route::prefix('admin')->group(function (): void {
         Route::get('/overview', [AdminController::class, 'overview']);
         Route::get('/registrants', [AdminOperationsController::class, 'registrants']);
         Route::patch('/registrants/review', [AdminOperationsController::class, 'reviewRegistrants']);
+        Route::post('/registrants/delete', [AdminOperationsController::class, 'deleteRegistrants'])->middleware('throttle:10,1');
         Route::post('/registrants/{registrant}/resend-verification', [AdminOperationsController::class, 'resendVerification']);
         Route::get('/teams', [AdminOperationsController::class, 'teams']);
         Route::post('/teams', [AdminOperationsController::class, 'createTeam']);
@@ -60,6 +63,7 @@ Route::prefix('admin')->group(function (): void {
         Route::delete('/teams/{team}/members/{registration}', [AdminOperationsController::class, 'removeTeamMember']);
         Route::get('/check-in/lookup', [AdminOperationsController::class, 'checkInLookup']);
         Route::get('/check-in/events/{event}', [AdminOperationsController::class, 'checkInStats']);
+        Route::get('/check-in/events/{event}/attendance', [AdminOperationsController::class, 'attendance']);
         Route::post('/check-in/{registration}', [AdminOperationsController::class, 'checkIn']);
         Route::delete('/check-in/{registration}', [AdminOperationsController::class, 'undoCheckIn']);
         Route::post('/check-in/{registration}/meals', [AdminOperationsController::class, 'serveMeal']);
@@ -85,6 +89,17 @@ Route::prefix('admin')->group(function (): void {
         Route::post('/shop/products', [AdminController::class, 'createShopProduct']);
         Route::patch('/shop/products/{product}', [AdminController::class, 'updateShopProduct']);
         Route::delete('/shop/products/{product}', [AdminController::class, 'deleteShopProduct']);
+        Route::get('/partners', [AdminEngagementController::class, 'partners']);
+        Route::post('/partners', [AdminEngagementController::class, 'createPartner']);
+        Route::patch('/partners/{partner}', [AdminEngagementController::class, 'updatePartner']);
+        Route::delete('/partners/{partner}', [AdminEngagementController::class, 'deletePartner']);
+        Route::get('/follow-ups', [AdminEngagementController::class, 'followUps']);
+        Route::get('/follow-ups/audience', [AdminEngagementController::class, 'audienceCount']);
+        Route::post('/follow-ups', [AdminEngagementController::class, 'createFollowUp']);
+        Route::patch('/follow-ups/{followUp}', [AdminEngagementController::class, 'updateFollowUp']);
+        Route::post('/follow-ups/{followUp}/retry', [AdminEngagementController::class, 'retryFollowUp']);
+        Route::delete('/follow-ups/{followUp}', [AdminEngagementController::class, 'deleteFollowUp']);
+        Route::post('/events/{event}/follow-ups/automatic', [AdminEngagementController::class, 'automaticFollowUps']);
         Route::get('/partner-inquiries', [AdminController::class, 'partnerInquiries']);
         Route::patch('/partner-inquiries/{inquiry}/review', [AdminController::class, 'reviewPartnerInquiry']);
         Route::get('/shop/orders', [AdminController::class, 'shopOrders']);

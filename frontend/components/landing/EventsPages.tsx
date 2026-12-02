@@ -5,6 +5,7 @@ import Link from 'next/link';
 import RegistrationModal from '../conference/RegistrationModal';
 import { fetchAccount, readSession } from '../../lib/events';
 import { EventCard } from './EventCard';
+import EventPartners from './EventPartners';
 import { HubFooter, HubNav } from './HubChrome';
 import { nextEventSlug, openRegistration, useHubEvents } from './hub-data';
 
@@ -115,6 +116,7 @@ export function EventDetailPage({ slug }: { slug: string }) {
               </div>
             </div>
           </section>
+          <EventPartners slug={event.slug} />
         </div>
       ) : showDetails ? (
         <>

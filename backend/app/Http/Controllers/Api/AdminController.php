@@ -67,7 +67,7 @@ class AdminController extends Controller
 
     public function upload(AdminUploadRequest $request): JsonResponse
     {
-        $this->adminService->ensureAdmin($request->user(), ['events', 'media', 'merch']);
+        $this->adminService->ensureAdmin($request->user(), ['events', 'media', 'merch', 'partners']);
 
         return response()->json($this->eventContentService->upload($request->file('image')), 201);
     }

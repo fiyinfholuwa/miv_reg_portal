@@ -299,14 +299,14 @@ class AdminService
 
     public function partnerInquiries(User $admin): array
     {
-        $this->ensureAdmin($admin, 'media');
+        $this->ensureAdmin($admin, ['media', 'partners']);
 
         return PartnerInquiry::query()->latest()->limit(1000)->get()->all();
     }
 
     public function reviewPartnerInquiry(User $admin, PartnerInquiry $inquiry, string $status): array
     {
-        $this->ensureAdmin($admin, 'media');
+        $this->ensureAdmin($admin, ['media', 'partners']);
         $inquiry->update(['status' => $status]);
 
         return ['message' => 'Partner enquiry updated.', 'inquiry' => $inquiry->fresh()];

@@ -8,6 +8,7 @@ use App\Http\Requests\AdminPermissionsRequest;
 use App\Http\Requests\AdminProfileRequest;
 use App\Http\Requests\AdminUserRequest;
 use App\Http\Requests\BulkReviewRequest;
+use App\Http\Requests\DeleteRegistrantsRequest;
 use App\Http\Requests\MealRedemptionRequest;
 use App\Http\Requests\PaystackSettingsRequest;
 use App\Http\Requests\PushSettingsRequest;
@@ -63,6 +64,14 @@ class AdminOperationsController extends Controller
         $count = $this->registrantService->review($request->validated('ids'), $request->validated('status'));
 
         return response()->json(['message' => $count === 1 ? '1 registrant updated.' : "{$count} registrants updated.", 'updated' => $count]);
+    }
+
+    public function deleteRegistrants(DeleteRegistrantsRequest $request): JsonResponse
+    {
+        $this->adminService->ensureAdmin($request->user(), 'delete_people');
+        $count = $this->registrantService->delete($request->user(), $request->validated('ids'), $request->validated('password'));
+
+        return response()->json(['message' => $count === 1 ? '1 registrant deleted.' : "{$count} registrants deleted.", 'deleted' => $count]);
     }
 
     public function resendVerification(Request $request, User $registrant, RegistrationService $registration): JsonResponse
@@ -135,6 +144,14 @@ class AdminOperationsController extends Controller
         $this->adminService->ensureAdmin($request->user(), ['check_in', 'meals']);
 
         return response()->json($this->checkInService->stats($event));
+    }
+
+    public function attendance(Request $request, Event $event): JsonResponse
+    {
+        $this->adminService->ensureAdmin($request->user(), ['check_in', 'people']);
+        $request->validate(['date' => ['nullable', 'date_format:Y-m-d']]);
+
+        return response()->json($this->checkInService->attendance($event, $request->string('date')->toString() ?: null));
     }
 
     public function checkIn(Request $request, EventRegistration $registration): JsonResponse

@@ -4,6 +4,8 @@ import { toast } from '../../lib/toast';
 import { FormEvent, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import AttendingCardStudio from '../attending/AttendingCardStudio';
+import RegistrationMilestones from './RegistrationMilestones';
+import { celebrate } from '../../lib/celebrate';
 import {
   AccountUser,
   ApiError,
@@ -13,7 +15,6 @@ import {
   clearSession,
   fetchAccount,
   fetchEvent,
-  needsAttendanceStep,
   readSession,
   registerForEvent,
   saveSession,
@@ -56,6 +57,8 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
   const [mode, setMode] = useState('');
   const [days, setDays] = useState<string[]>([]);
   const [accommodation, setAccommodation] = useState(false);
+  const [accommodationType, setAccommodationType] = useState<'free' | 'paid' | null>(null);
+  const [isMember, setIsMember] = useState<boolean | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -65,6 +68,7 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
     setMode(nextEvent?.attendance_options[0] ?? '');
     setDays(nextEvent?.day_options ?? []);
     setAccommodation(false);
+    setAccommodationType(null);
   };
 
   /** Decide what an authenticated person sees next for the selected event. */
@@ -86,13 +90,9 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
       setStep('already');
       return;
     }
-    if (needsAttendanceStep(selected)) {
-      setStep('attendance');
-      return;
-    }
-    const result = await registerForEvent(selected.slug, { attendance_mode: selected.attendance_options[0] ?? null });
-    setRegistration(result.registration);
-    setStep('done');
+    // Every event asks the membership question, so the attendance step always shows.
+    setIsMember(account.is_miv_member ?? null);
+    setStep('attendance');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -210,6 +210,7 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
     if (!data.token || !data.user) throw new ApiError('Sign-in did not complete. Please try again.', 500);
     saveSession(data.token);
     setUser(data.user);
+    if (step === 'otp') celebrate('small');
     await continueWithEvent(data.user, event);
   };
 
@@ -230,13 +231,18 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
       } else if (step === 'profile') {
         const data = await apiRequest<{ user: AccountUser }>('/auth/profile', { method: 'PUT', auth: true, body: { name, phone, role, church, state_country: stateCountry } });
         setUser(data.user);
+        celebrate('small');
         await continueWithEvent(data.user, event);
       } else if (step === 'attendance' && event) {
         if (event.day_options.length > 0 && days.length === 0) throw new ApiError('Choose at least one day you can attend.', 422);
-        const result = await registerForEvent(event.slug, { attendance_mode: mode || null, attendance_days: event.day_options.length ? days : undefined, needs_accommodation: accommodation });
+        if (isMember === null) throw new ApiError('Let us know whether you are an MIV member.', 422);
+        const wantsRoom = accommodation && event.offers_accommodation && !/online/i.test(mode);
+        if (wantsRoom && !accommodationType) throw new ApiError('Choose free or paid accommodation.', 422);
+        const result = await registerForEvent(event.slug, { attendance_mode: mode || null, attendance_days: event.day_options.length ? days : undefined, needs_accommodation: wantsRoom, accommodation_type: wantsRoom ? accommodationType : null, is_miv_member: isMember });
         setRegistration(result.registration);
-        setUser((current) => current ? { ...current, registered_events: [...current.registered_events, event.slug] } : current);
+        setUser((current) => current ? { ...current, is_miv_member: isMember, registered_events: [...current.registered_events, event.slug] } : current);
         setStep('done');
+        celebrate('big');
       } else if (step === 'done' || step === 'already') {
         finish(event ? `/dashboard/events/${event.slug}${step === 'done' ? '?welcome=1' : ''}` : returnTo);
       }
@@ -280,7 +286,7 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
     login: 'Welcome back',
     otp: 'Check your email',
     profile: 'A little about you',
-    attendance: 'How will you attend?',
+    attendance: 'Your details for this event',
     already: "You're already registered",
     done: "You're in! Share the news",
   };
@@ -377,6 +383,15 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
 
               {step === 'attendance' && event && (
                 <div className="max-w-2xl">
+                  <p className="text-sm font-semibold text-[#22262e]">Are you a member of The Men of Issachar Vision?</p>
+                  <div className="mb-7 mt-3 grid grid-cols-2 gap-3" role="radiogroup" aria-label="MIV membership">
+                    {[{ value: true, label: 'Yes, I’m an MIV member', hint: 'Part of an MIV chapter or network' }, { value: false, label: 'No, not yet', hint: 'Joining as a guest or delegate' }].map((option) => (
+                      <button key={String(option.value)} type="button" role="radio" aria-checked={isMember === option.value} onClick={() => setIsMember(option.value)} className={`rounded-2xl border-2 p-4 text-left transition ${isMember === option.value ? 'border-[#1460a1] bg-[#dceaf5]' : 'border-[#e4e7ec] bg-white'}`}>
+                        <strong className="block">{option.label}</strong>
+                        <span className="mt-1 block text-sm text-[#4d5460]">{option.hint}</span>
+                      </button>
+                    ))}
+                  </div>
                   {event.attendance_options.length > 1 && (
                     <div className="grid gap-3 sm:grid-cols-2">
                       {event.attendance_options.map((option) => (
@@ -403,6 +418,16 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
                       <span className={`h-7 w-12 shrink-0 rounded-full p-1 transition ${accommodation ? 'bg-[#1460a1]' : 'bg-[#c9ced6]'}`}><span className={`block h-5 w-5 rounded-full bg-white transition ${accommodation ? 'translate-x-5' : ''}`} /></span>
                     </button>
                   )}
+                  {event.offers_accommodation && accommodation && !/online/i.test(mode) && (
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Accommodation type">
+                      {[{ value: 'free' as const, label: 'Free accommodation', hint: 'Shared hostel or dormitory provided for delegates. Limited spaces.' }, { value: 'paid' as const, label: 'Paid accommodation', hint: event.hotels.length ? `Hotels near the venue, ${event.hotels.length} option${event.hotels.length === 1 ? '' : 's'} on your dashboard. You pay the hotel.` : 'A hotel or lodge near the venue. You pay the hotel.' }].map((option) => (
+                        <button key={option.value} type="button" role="radio" aria-checked={accommodationType === option.value} onClick={() => setAccommodationType(option.value)} className={`rounded-2xl border-2 p-4 text-left transition ${accommodationType === option.value ? 'border-[#1460a1] bg-[#dceaf5]' : 'border-[#e4e7ec] bg-white'}`}>
+                          <strong className="block">{option.label}</strong>
+                          <span className="mt-1 block text-sm text-[#4d5460]">{option.hint}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -416,6 +441,14 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
                     <p className="text-sm text-[#bcd6ec]">Welcome{user ? `, ${user.name.split(' ')[0]}` : ''}! Your ticket for <strong className="text-white">{event.short_name}</strong></p>
                     {registration && <p className="text-xl font-bold tracking-wide">{registration.ticket_code}</p>}
                   </div>
+                  <div className="mt-4"><RegistrationMilestones milestones={[
+                    { key: 'account', label: 'Account created', done: true },
+                    { key: 'email', label: 'Email verified', done: true },
+                    { key: 'profile', label: 'Profile complete', done: true },
+                    { key: 'registered', label: `Registered for ${event.short_name}`, done: true },
+                    { key: 'photo', label: 'Photo on your card', done: user?.has_photo ?? false, hint: 'Add it below' },
+                    { key: 'membership', label: isMember ? 'MIV member' : 'Membership noted', done: isMember !== null },
+                  ]} /></div>
                   <p className="mb-4 mt-5 text-[#4d5460]">Add your photo to your <strong className="text-[#0c0d10]">I will be attending</strong> card and invite others. You can also do this later from your dashboard.</p>
                   <AttendingCardStudio compact event={event} name={user?.name ?? name} hasSavedPhoto={user?.has_photo ?? false} onPhotoSaved={() => setUser((current) => current ? { ...current, has_photo: true } : current)} />
                 </div>
@@ -447,7 +480,7 @@ function SwitchPrompt({ text, action, onClick }: { text: string; action: string;
 }
 
 function stepList(flow: 'register' | 'login', event: MivEvent | null) {
-  const eventStep = event ? [{ label: needsAttendanceStep(event) ? 'Attendance' : 'Confirm', keys: ['attendance', 'already'] as Step[] }, { label: 'Your card', keys: ['done'] as Step[] }] : [];
+  const eventStep = event ? [{ label: 'Event details', keys: ['attendance', 'already'] as Step[] }, { label: 'Your card', keys: ['done'] as Step[] }] : [];
   if (flow === 'login') {
     return [{ label: 'Your email', keys: ['loading', 'login', 'otp'] as Step[] }, ...eventStep];
   }
