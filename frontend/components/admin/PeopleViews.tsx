@@ -11,7 +11,7 @@ type RegistrantEvent = { registration_id: number; slug: string; short_name: stri
 type Registrant = { id: number; name: string; email: string; phone: string | null; role: string | null; church: string | null; state_country: string | null; is_miv_member: boolean | null; approval_status: string; verified: boolean; verified_at: string | null; created_at: string | null; events: RegistrantEvent[] };
 type Meta = { page: number; last_page: number; per_page: number; total: number };
 
-const ROLES = ['Delegate', 'Minister', 'Leader', 'International delegate', 'Guest'];
+const ROLES = ['Delegate', 'Minister', 'Leader', 'International delegate', 'MIV Member', 'Guest'];
 const STATUSES = [{ value: '', label: 'All' }, { value: 'pending', label: 'Pending' }, { value: 'approved', label: 'Approved' }, { value: 'rejected', label: 'Rejected' }];
 
 export function useEventOptions() {

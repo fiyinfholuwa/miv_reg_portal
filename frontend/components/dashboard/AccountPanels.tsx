@@ -167,7 +167,7 @@ export function OrderHistory() {
   );
 }
 
-const ROLES = ['Delegate', 'Minister', 'Leader', 'International delegate', 'Guest'];
+const ROLES = ['Delegate', 'Minister', 'Leader', 'International delegate', 'MIV Member', 'Guest'];
 
 /** Personal details and the photo reused on every attending card. */
 export function Profile({ profile, onSaved, onLogout }: { profile: AccountUser; onSaved: (profile: AccountUser) => void; onLogout: () => void }) {

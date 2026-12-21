@@ -16,7 +16,7 @@ class CompleteRegistrationRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'phone' => ['required', 'string', 'max:40'],
-            'role' => ['required', 'in:Delegate,International delegate,Minister,Leader,Guest'],
+            'role' => ['required', 'in:Delegate,International delegate,Minister,Leader,MIV Member,Guest'],
             'church' => ['nullable', 'string', 'max:255'],
             'state_country' => ['nullable', 'string', 'max:255'],
             // Legacy Jan Conf form only: when sent, the user is also registered for IMLC.

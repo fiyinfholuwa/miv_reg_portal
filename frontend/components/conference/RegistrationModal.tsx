@@ -34,7 +34,7 @@ type AuthResponse = { status: 'authenticated' | 'otp_required'; token?: string; 
 
 const PENDING_EVENT_KEY = 'miv-pending-event';
 const DEVICE = 'miv-hub-web';
-const ROLES = ['Delegate', 'Minister', 'Leader', 'International delegate', 'Guest'];
+const ROLES = ['Delegate', 'Minister', 'Leader', 'International delegate', 'MIV Member', 'Guest'];
 
 export default function RegistrationModal({ defaultEvent }: { defaultEvent?: string } = {}) {
   const router = useRouter();
