@@ -15,9 +15,11 @@ import {
   clearSession,
   fetchAccount,
   fetchEvent,
+  fetchEvents,
   readSession,
   registerForEvent,
   saveSession,
+  withRetry,
 } from '../../lib/events';
 
 /**
@@ -28,7 +30,7 @@ import {
  *   detail.mode = 'login' opens the email-only sign-in instead of the new-account form.
  * Links to "#register" and "/events/:slug#register" open it too.
  */
-type Step = 'loading' | 'register' | 'login' | 'otp' | 'profile' | 'attendance' | 'already' | 'done';
+type Step = 'loading' | 'register' | 'login' | 'otp' | 'profile' | 'attendance' | 'already' | 'done' | 'unavailable' | 'missing';
 type OpenDetail = { event?: string; mode?: 'login' | 'register'; returnTo?: string; closeTo?: string };
 type AuthResponse = { status: 'authenticated' | 'otp_required'; token?: string; profile_required?: boolean; user?: AccountUser; email?: string };
 
@@ -63,6 +65,10 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
   const [submitting, setSubmitting] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const returnToRef = useRef('/dashboard');
+  const lastDetailRef = useRef<OpenDetail>({});
+  // Each start (or close) gets a new number, so a slower, older load cannot take over.
+  const runRef = useRef(0);
+  const [otherEvents, setOtherEvents] = useState<MivEvent[] | null>(null);
 
   const resetAttendance = (nextEvent: MivEvent | null) => {
     setMode(nextEvent?.attendance_options[0] ?? '');
@@ -97,6 +103,9 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
   }, []);
 
   const start = useCallback(async (detail: OpenDetail) => {
+    const run = ++runRef.current;
+    const isStale = () => run !== runRef.current;
+    lastDetailRef.current = detail;
     setOpen(true);
     setStep('loading');
     setOtp('');
@@ -109,21 +118,39 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
     let selected: MivEvent | null = null;
     try {
       if (detail.event) selected = await fetchEvent(detail.event);
-    } catch {
-      toast.error('We could not load that event. You can still sign in and choose it from your dashboard.');
+    } catch (eventError) {
+      if (isStale()) return;
+      // Stop here: carrying on without the event would look like a completed registration.
+      setEvent(null);
+      if (!(eventError instanceof ApiError && eventError.status === 404)) {
+        setStep('unavailable');
+        return;
+      }
+      setOtherEvents(null);
+      setStep('missing');
+      const events = await fetchEvents().catch(() => []);
+      if (!isStale()) setOtherEvents(events.filter((item) => item.registration_open));
+      return;
     }
+    if (isStale()) return;
     setEvent(selected);
     resetAttendance(selected);
 
     if (readSession()) {
       try {
-        const account = await fetchAccount();
+        const account = await withRetry(fetchAccount);
+        if (isStale()) return;
         setUser(account);
         await continueWithEvent(account, selected);
         return;
       } catch (sessionError) {
-        if (sessionError instanceof ApiError && sessionError.status === 401) clearSession();
-        else if (sessionError instanceof ApiError) toast.error(sessionError.message);
+        if (isStale()) return;
+        if (!(sessionError instanceof ApiError && sessionError.status === 401)) {
+          // Still signed in, so offer a retry rather than a new-account form.
+          setStep('unavailable');
+          return;
+        }
+        clearSession();
       }
     }
     setStep(detail.mode === 'login' ? 'login' : 'register');
@@ -156,7 +183,9 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
       void start(detail);
     };
     const closeOnBack = () => {
-      if (window.location.hash !== '#register') setOpen(false);
+      if (window.location.hash === '#register') return;
+      runRef.current += 1;
+      setOpen(false);
     };
     document.addEventListener('click', openFromLink);
     window.addEventListener('open-registration-modal', openFromEvent);
@@ -183,8 +212,15 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
   }, [open]);
 
   function close() {
+    runRef.current += 1;
     setOpen(false);
-    if (closeTo) router.push(closeTo);
+    if (closeTo) {
+      router.push(closeTo);
+    } else if (window.location.hash === '#register') {
+      // Event pages hide their content while "#register" is in the address, so clear it.
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`);
+      window.dispatchEvent(new Event('hashchange'));
+    }
   }
 
   function finish(path: string) {
@@ -219,6 +255,11 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
 
   const submit = async (formEvent: FormEvent<HTMLFormElement>) => {
     formEvent.preventDefault();
+    if (step === 'missing') return;
+    if (step === 'unavailable') {
+      void start(lastDetailRef.current);
+      return;
+    }
     setSubmitting(true);
     try {
       if (step === 'register') {
@@ -289,6 +330,8 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
     attendance: 'Your details for this event',
     already: "You're already registered",
     done: "You're in! Share the news",
+    unavailable: "We couldn't connect",
+    missing: "We couldn't find that event",
   };
   const submitLabel: Record<Step, string> = {
     loading: 'Please wait…',
@@ -299,6 +342,8 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
     attendance: 'Complete registration',
     already: 'Open my event',
     done: 'Go to my event',
+    unavailable: 'Try again',
+    missing: '',
   };
 
   return (
@@ -334,7 +379,7 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
         <section className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-start justify-between gap-4 px-6 pt-6 sm:px-9 sm:pt-9">
             <div>
-              <p className="text-sm font-semibold text-[#a82e26]">{event ? event.short_name : 'MIV events'}{step !== 'loading' && step !== 'done' && step !== 'already' ? ` · Step ${stepIndex + 1} of ${steps.length}` : ''}</p>
+              <p className="text-sm font-semibold text-[#a82e26]">{event ? event.short_name : 'MIV events'}{!['loading', 'done', 'already', 'unavailable', 'missing'].includes(step) ? ` · Step ${stepIndex + 1} of ${steps.length}` : ''}</p>
               <h2 id="registration-title" className="mt-2 text-[clamp(2rem,4.5vw,2.75rem)] font-semibold leading-[1.05] tracking-[-0.02em] text-[#0c0d10]">{titles[step]}</h2>
             </div>
             <button type="button" onClick={close} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#c9ced6] text-xl text-[#4d5460] transition hover:bg-[#001428] hover:text-white" aria-label="Close registration">×</button>
@@ -343,6 +388,28 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
           <form onSubmit={submit} className="flex flex-1 flex-col px-6 pb-6 pt-6 sm:px-9 sm:pb-9" noValidate={step === 'loading'}>
             <div className="flex-1">
               {step === 'loading' && <p className="text-[#4d5460]">Getting things ready…</p>}
+
+              {step === 'unavailable' && (
+                <p role="alert" className="max-w-xl text-[#4d5460]">This is usually a weak connection. You haven’t lost your place: check your internet, then tap <strong className="text-[#0c0d10]">Try again</strong> to continue.</p>
+              )}
+
+              {step === 'missing' && (
+                <div className="max-w-xl">
+                  <p role="alert" className="text-[#4d5460]">The link may be mistyped or out of date.{otherEvents?.length ? ' Choose the event you want to register for:' : ''}</p>
+                  {otherEvents === null && <p className="mt-5 text-sm text-[#4d5460]">Loading events…</p>}
+                  {otherEvents?.length === 0 && <a href="/events" className="mt-5 inline-block py-2 font-bold text-[#a82e26] hover:underline">See all events →</a>}
+                  {otherEvents && otherEvents.length > 0 && (
+                    <div className="mt-5 grid gap-3">
+                      {otherEvents.map((item) => (
+                        <button key={item.slug} type="button" onClick={() => void start({ ...lastDetailRef.current, event: item.slug })} className="rounded-2xl border-2 border-[#e4e7ec] bg-white p-4 text-left transition hover:border-[#1460a1]">
+                          <span className="block text-sm text-[#4d5460]">{item.date_label}</span>
+                          <strong className="mt-1 block">{item.title}</strong>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {step === 'register' && (
                 <div className="grid max-w-xl gap-5">
@@ -458,9 +525,9 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
 
             <div className="mt-8 flex items-center justify-between gap-4 border-t border-[#e4e7ec] pt-5">
               {step === 'done' || step === 'already' ? <span /> : <button type="button" onClick={goBack} className="px-1 py-3 text-sm font-bold text-[#0c4c8a]">{step === 'otp' ? 'Back' : 'Cancel'}</button>}
-              <button type="submit" disabled={submitting || step === 'loading'} className="rounded-full bg-[#a82e26] px-7 py-3.5 text-[15px] font-bold text-white transition hover:bg-[#8c1f1c] disabled:cursor-wait disabled:opacity-60">
+              {step !== 'missing' && <button type="submit" disabled={submitting || step === 'loading'} className="rounded-full bg-[#a82e26] px-7 py-3.5 text-[15px] font-bold text-white transition hover:bg-[#8c1f1c] disabled:cursor-wait disabled:opacity-60">
                 {submitting ? 'Please wait…' : submitLabel[step]}
-              </button>
+              </button>}
             </div>
           </form>
         </section>

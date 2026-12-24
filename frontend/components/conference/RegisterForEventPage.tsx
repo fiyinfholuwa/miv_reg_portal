@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import RegistrationModal from './RegistrationModal';
-import { MivEvent, fetchEvent } from '../../lib/events';
+import { ApiError, MivEvent, fetchEvent } from '../../lib/events';
 
 /**
  * The page behind shared "register" links. It opens the registration form for
@@ -12,11 +12,15 @@ import { MivEvent, fetchEvent } from '../../lib/events';
 export default function RegisterForEventPage({ slug }: { slug: string }) {
   const [event, setEvent] = useState<MivEvent | null>(null);
   const [missing, setMissing] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const open = () => window.dispatchEvent(new CustomEvent('open-registration-modal', { detail: { event: slug } }));
 
   useEffect(() => {
-    void fetchEvent(slug).then(setEvent).catch(() => setMissing(true));
+    void fetchEvent(slug).then(setEvent).catch((error) => {
+      if (error instanceof ApiError && error.status === 404) setMissing(true);
+      else setFailed(true);
+    });
     // Let the modal attach its listener first.
     const timer = window.setTimeout(open, 50);
     return () => window.clearTimeout(timer);
@@ -37,7 +41,7 @@ export default function RegisterForEventPage({ slug }: { slug: string }) {
         ) : (
           <>
             <p className="mt-6 text-xs font-bold uppercase tracking-[.16em] text-[#f2e22c]">{event?.date_label ?? 'Registration'}</p>
-            <h1 className="mt-2 text-3xl font-bold leading-tight sm:text-4xl">{event?.title ?? 'Loading…'}</h1>
+            <h1 className="mt-2 text-3xl font-bold leading-tight sm:text-4xl">{event?.title ?? (failed ? 'Event registration' : 'Loading…')}</h1>
             {event?.location && <p className="mt-2 text-sm text-white/70">{event.location}</p>}
             <button type="button" onClick={open} className="mt-7 inline-flex min-h-12 items-center rounded-full bg-[#f2e22c] px-8 text-sm font-bold text-[#07124d]">Register free</button>
           </>

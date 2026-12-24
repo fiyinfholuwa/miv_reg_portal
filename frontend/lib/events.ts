@@ -122,7 +122,36 @@ export async function apiRequest<T = Record<string, unknown>>(path: string, opti
   return data as T;
 }
 
-export const fetchEvent = (slug: string) => apiRequest<{ event: MivEvent }>(`/events/${encodeURIComponent(slug)}`).then((data) => data.event);
+const RETRY_DELAYS_MS = [600, 1500];
+const ATTEMPT_TIMEOUT_MS = 12000;
+
+/** True when the server could not be reached or failed, so trying again may work. */
+const isTemporaryFailure = (error: unknown) => error instanceof ApiError && (error.status === 0 || error.status === 408 || error.status === 429 || error.status >= 500);
+
+/** Run a read-only request, trying again after a dropped connection or server error. */
+export async function withRetry<T>(request: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt += 1) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new ApiError('The server took too long to respond. Please try again.', 0)), ATTEMPT_TIMEOUT_MS);
+      });
+      return await Promise.race([request(), timeout]);
+    } catch (error) {
+      if (attempt >= RETRY_DELAYS_MS.length || !isTemporaryFailure(error)) throw error;
+    } finally {
+      clearTimeout(timer);
+    }
+    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
+  }
+}
+
+export const fetchEvent = (slug: string) => withRetry(async () => {
+  const data = await apiRequest<{ event?: MivEvent }>(`/events/${encodeURIComponent(slug)}`);
+  if (!data.event) throw new ApiError('We could not read the event details. Please try again.', 0);
+  return data.event;
+});
+export const fetchEvents = () => withRetry(() => apiRequest<{ events: MivEvent[] }>('/events')).then((data) => data.events ?? []);
 export const fetchMyRegistrations = () => apiRequest<{ registrations: EventRegistration[] }>('/auth/events', { auth: true }).then((data) => data.registrations);
 export const fetchAccount = () => apiRequest<{ user: AccountUser }>('/auth/user', { auth: true }).then((data) => data.user);
 
