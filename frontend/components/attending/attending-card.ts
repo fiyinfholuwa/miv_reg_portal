@@ -425,9 +425,10 @@ export async function renderAttendingCard(details: CardDetails): Promise<Blob> {
     width: 240,
     color: { dark: '#000000', light: '#ffffff' },
   }).catch(() => null);
-  const [photo, logo, qr] = await Promise.all([
+  const [photo, logo, revivalLogo, qr] = await Promise.all([
     details.photoUrl ? loadImage(details.photoUrl) : Promise.resolve(null),
     loadImage('/images/miv-logo.png'),
+    loadImage('/images/revivals-logo.png'),
     qrUrl ? loadImage(qrUrl) : Promise.resolve(null),
   ]);
 
@@ -470,6 +471,13 @@ export async function renderAttendingCard(details: CardDetails): Promise<Blob> {
   context.fillStyle = COLORS.white;
   context.font = font(600, eventLines.size);
   eventLines.lines.forEach((line, index) => context.fillText(line, index === 0 ? tagX + 88 : tagX, 125 + index * (eventLines.size + 2), index === 0 ? WIDTH - 60 - tagX - 88 : WIDTH - 60 - tagX));
+
+  // Revival campaign mark.
+  if (revivalLogo) {
+    const logoWidth = 360;
+    const logoHeight = logoWidth * (revivalLogo.height / revivalLogo.width);
+    context.drawImage(revivalLogo, (WIDTH - logoWidth) / 2, 180, logoWidth, logoHeight);
+  }
 
   // Headline.
   context.textAlign = 'center';
