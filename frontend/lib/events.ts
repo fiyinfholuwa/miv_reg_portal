@@ -1,6 +1,7 @@
 import { apiUrl } from './api';
 
 export const SESSION_KEY = 'jan-conf-session';
+const ACCOUNT_CACHE_KEY = 'jan-conf-account';
 export const PRIMARY_EVENT_SLUG = 'imlc';
 
 /** `start`/`end` are 24h "HH:mm" in Lagos time; `time` is the legacy 12h label. */
@@ -83,16 +84,39 @@ export function readSession() {
   }
 }
 
+/** The last account returned by the API, used only while a temporary profile read fails. */
+export function readCachedAccount(): AccountUser | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const value = window.localStorage.getItem(ACCOUNT_CACHE_KEY);
+    if (!value) return null;
+    const account = JSON.parse(value) as Partial<AccountUser>;
+    return typeof account.id === 'number' && typeof account.email === 'string' ? account as AccountUser : null;
+  } catch {
+    return null;
+  }
+}
+
+export function cacheAccount(account: AccountUser) {
+  try {
+    window.localStorage.setItem(ACCOUNT_CACHE_KEY, JSON.stringify(account));
+  } catch {
+    // Storage can be unavailable in private browsing; the live session still works.
+  }
+}
+
 /** Fired on window when someone signs in on the current page. */
 export const SESSION_CHANGED_EVENT = 'miv-session-changed';
 
-export function saveSession(token: string) {
+export function saveSession(token: string, account?: AccountUser) {
   window.localStorage.setItem(SESSION_KEY, token);
+  if (account) cacheAccount(account);
   window.dispatchEvent(new Event(SESSION_CHANGED_EVENT));
 }
 
 export function clearSession() {
   window.localStorage.removeItem(SESSION_KEY);
+  window.localStorage.removeItem(ACCOUNT_CACHE_KEY);
 }
 
 export async function apiRequest<T = Record<string, unknown>>(path: string, options: { method?: string; body?: unknown; auth?: boolean } = {}): Promise<T> {
@@ -153,7 +177,10 @@ export const fetchEvent = (slug: string) => withRetry(async () => {
 });
 export const fetchEvents = () => withRetry(() => apiRequest<{ events: MivEvent[] }>('/events')).then((data) => data.events ?? []);
 export const fetchMyRegistrations = () => apiRequest<{ registrations: EventRegistration[] }>('/auth/events', { auth: true }).then((data) => data.registrations);
-export const fetchAccount = () => apiRequest<{ user: AccountUser }>('/auth/user', { auth: true }).then((data) => data.user);
+export const fetchAccount = () => apiRequest<{ user: AccountUser }>('/auth/user', { auth: true }).then((data) => {
+  cacheAccount(data.user);
+  return data.user;
+});
 
 export function registerForEvent(slug: string, attendance: { attendance_mode?: string | null; attendance_days?: string[]; needs_accommodation?: boolean; accommodation_type?: 'free' | 'paid' | null; is_miv_member?: boolean | null }) {
   return apiRequest<{ status: 'registered' | 'updated'; registration: EventRegistration }>(`/auth/events/${encodeURIComponent(slug)}/register`, { body: attendance, auth: true });

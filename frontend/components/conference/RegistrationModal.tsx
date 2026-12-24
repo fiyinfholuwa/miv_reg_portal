@@ -12,10 +12,11 @@ import {
   EventRegistration,
   MivEvent,
   apiRequest,
-  clearSession,
+  cacheAccount,
   fetchAccount,
   fetchEvent,
   fetchEvents,
+  readCachedAccount,
   readSession,
   registerForEvent,
   saveSession,
@@ -145,12 +146,23 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
         return;
       } catch (sessionError) {
         if (isStale()) return;
-        if (!(sessionError instanceof ApiError && sessionError.status === 401)) {
-          // Still signed in, so offer a retry rather than a new-account form.
-          setStep('unavailable');
+        const cachedAccount = readCachedAccount();
+        if (!(sessionError instanceof ApiError && sessionError.status === 401) && cachedAccount) {
+          // Keep the token and continue with the last known profile during a temporary
+          // profile-read failure. The registration endpoint remains authoritative.
+          setUser(cachedAccount);
+          await continueWithEvent(cachedAccount, selected);
           return;
         }
-        clearSession();
+        if (sessionError instanceof ApiError && sessionError.status === 401) {
+          // Do not silently log the person out. Let them retry the existing token or
+          // explicitly sign in again if the server has genuinely revoked it.
+          setStep('login');
+          return;
+        }
+        // No cached profile is available, so retain the token and offer a retry.
+        setStep('unavailable');
+        return;
       }
     }
     setStep(detail.mode === 'login' ? 'login' : 'register');
@@ -244,7 +256,7 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
       return;
     }
     if (!data.token || !data.user) throw new ApiError('Sign-in did not complete. Please try again.', 500);
-    saveSession(data.token);
+    saveSession(data.token, data.user);
     setUser(data.user);
     if (step === 'otp') celebrate('small');
     await continueWithEvent(data.user, event);
@@ -271,6 +283,7 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
         await handleAuthResponse(await apiRequest<AuthResponse>('/auth/verify-otp', { body: { email, otp, device_name: DEVICE } }));
       } else if (step === 'profile') {
         const data = await apiRequest<{ user: AccountUser }>('/auth/profile', { method: 'PUT', auth: true, body: { name, phone, role, church, state_country: stateCountry } });
+        cacheAccount(data.user);
         setUser(data.user);
         celebrate('small');
         await continueWithEvent(data.user, event);
