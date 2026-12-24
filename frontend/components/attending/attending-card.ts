@@ -474,9 +474,9 @@ export async function renderAttendingCard(details: CardDetails): Promise<Blob> {
 
   // Revival campaign mark.
   if (revivalLogo) {
-    const logoWidth = 210;
+    const logoWidth = 190;
     const logoHeight = logoWidth * (revivalLogo.height / revivalLogo.width);
-    context.drawImage(revivalLogo, (WIDTH - logoWidth) / 2, 166, logoWidth, logoHeight);
+    context.drawImage(revivalLogo, 390, 104, logoWidth, logoHeight);
   }
 
   // Headline.
