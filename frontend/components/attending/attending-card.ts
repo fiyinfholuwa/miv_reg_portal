@@ -435,7 +435,7 @@ export async function renderAttendingCard(details: CardDetails): Promise<Blob> {
   drawBackground(context);
 
   // Logo badge (top left).
-  const badge = { x: 140, y: 96, width: 214, height: 66 };
+  const badge = { x: 95, y: 96, width: 214, height: 66 };
   context.save();
   context.shadowColor = 'rgba(40,120,255,.6)';
   context.shadowBlur = 24;
@@ -476,7 +476,7 @@ export async function renderAttendingCard(details: CardDetails): Promise<Blob> {
   if (revivalLogo) {
     const logoWidth = 250;
     const logoHeight = logoWidth * (revivalLogo.height / revivalLogo.width);
-    context.drawImage(revivalLogo, 390, 88, logoWidth, logoHeight);
+    context.drawImage(revivalLogo, 390, 64, logoWidth, logoHeight);
   }
 
   // Headline.
