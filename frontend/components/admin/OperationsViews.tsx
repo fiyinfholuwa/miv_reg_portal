@@ -207,7 +207,7 @@ function DailyAttendance({ eventSlug, refreshKey }: { eventSlug: string; refresh
         <div className="flex gap-2"><Input value={search} onChange={(event) => setSearch(event.target.value)} className="w-48" placeholder="Search present" aria-label="Search people present" /><Button type="button" onClick={download} disabled={report.present.length === 0} variant="outline">Download CSV</Button></div>
       </div>
       <Tabs value={report.date} onValueChange={setDate} className="mt-4"><TabsList className="no-scrollbar h-11 max-w-full justify-start overflow-x-auto" aria-label="Attendance day">{days.map((day) => <TabsTrigger key={day.date} value={day.date} className="h-9 gap-1.5">{dayLabel(day.date)}<span className="text-muted-foreground">{day.present}</span></TabsTrigger>)}</TabsList></Tabs>
-      <ul className="m-0 mt-3 grid max-h-[360px] list-none gap-1 overflow-y-auto p-0">
+      <ul className="m-0 mt-3 max-h-[360px] list-none overflow-y-auto p-0">
         {people.length === 0 && <li className="p-3 text-sm text-muted-foreground">No one checked in on this day{needle ? ' matches' : ''}.</li>}
         {people.map((person) => <li key={person.registration_id} className="flex items-center gap-3 border-b py-2.5 text-sm last:border-0"><span className="min-w-0 flex-1"><strong className="font-medium block truncate">{person.name}</strong><span className="block truncate text-[13px] text-muted-foreground">{[person.church, person.team].filter(Boolean).join(', ') || person.email}</span></span><span className="shrink-0 font-mono text-[13px] text-muted-foreground">{person.ticket_code}</span><span className="w-16 shrink-0 text-right text-[13px] text-muted-foreground">{time(person.checked_in_at)}</span></li>)}
       </ul>
