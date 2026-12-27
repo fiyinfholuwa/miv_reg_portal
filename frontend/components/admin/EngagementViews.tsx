@@ -95,7 +95,7 @@ export function PartnersView() {
   ];
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <TableToolbar query={table.query} onQuery={table.setQuery} placeholder="Search partners" filters={[{ key: 'event', label: 'Event', options: [{ value: 'all', label: 'All events (shared)' }, ...events.map((event) => ({ value: event.slug, label: event.short_name }))] }, { key: 'tier', label: 'Tier', options: PARTNER_TIERS.map((tier) => ({ value: tier, label: tier })) }]} values={table.values} onFilter={table.setFilter} dateRange={table.range} onDateRange={table.setRange} dateLabel="Added" onReset={table.reset} actions={<Button type="button" onClick={() => setEditing('new')}><Plus />New partner</Button>} />
       <DataTable columns={columns} rows={table.shown} rowKey={(item) => item.id} loading={loading} onRowClick={setEditing} empty="No partners yet. Add one, or turn a partner enquiry into a partner." />
       <Pagination page={table.page} pages={table.pages} total={table.total} pageSize={table.pageSize} onPage={table.setPage} onPageSize={table.setPageSize} />
@@ -234,7 +234,7 @@ export function FollowUpsView() {
   ];
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <p className="max-w-prose text-[15px] leading-6 text-muted-foreground">Email or push participants of an event: everyone, people who attended, those still to arrive, members… Automatic follow-ups send a reminder the day before and a thank-you after the event.</p>
         <div className="flex shrink-0 gap-2">

@@ -177,7 +177,7 @@ export default function EventsManager({ onManageContent }: { onManageContent: ()
   if (loading) return <Skeleton className="h-64" />;
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <StatusTabs options={[{ value: '', label: 'All' }, { value: 'open', label: 'Registration open' }, { value: 'closed', label: 'Closed' }]} value={table.values.registration ?? ''} onChange={(value) => table.setFilter('registration', value)} counts={{ '': events.length, open: events.filter((event) => event.registration_open).length, closed: events.filter((event) => !event.registration_open).length }} />
       <TableToolbar
         query={table.query} onQuery={table.setQuery} placeholder="Search events"

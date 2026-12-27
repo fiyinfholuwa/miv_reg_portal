@@ -24,6 +24,7 @@ import { ExternalLink, LogOut, Menu, RefreshCw, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { matchLabel } from '@/components/ui/combobox';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -196,13 +197,13 @@ function PageSearch({ open, onOpenChange, permissions, onSelect }: { open: boole
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg overflow-hidden rounded-t-xl sm:mt-[14vh] sm:rounded-xl">
         <DialogTitle className="sr-only">Go to page</DialogTitle>
-        <Command>
+        <Command filter={matchLabel}>
           <CommandInput placeholder="Which page do you need?" className="h-12" />
           <CommandList className="max-h-[min(420px,60dvh)]">
             <CommandEmpty>No page by that name.</CommandEmpty>
             <CommandGroup>
               {navigation.flatMap((section) => section.items).filter((item) => canOpen(permissions, item.label)).map((item) => (
-                <CommandItem key={item.label} value={item.label} keywords={[PAGE_HINTS[item.label] ?? '']} onSelect={() => { onOpenChange(false); onSelect(item.label); }} className="gap-3 py-2.5"><AdminIcon name={item.icon} size={18} />{item.label}</CommandItem>
+                <CommandItem key={item.label} value={item.label} keywords={[item.label, PAGE_HINTS[item.label] ?? '']} onSelect={() => { onOpenChange(false); onSelect(item.label); }} className="gap-3 py-2.5"><AdminIcon name={item.icon} size={18} />{item.label}</CommandItem>
               ))}
             </CommandGroup>
           </CommandList>

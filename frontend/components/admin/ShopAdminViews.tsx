@@ -114,7 +114,7 @@ export function ShopProductsView() {
   ];
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <TableToolbar query={table.query} onQuery={table.setQuery} placeholder="Search products" filters={[{ key: 'event', label: 'Event', options: [{ value: 'general', label: 'General merch' }, ...events.map((event) => ({ value: event.slug, label: event.short_name }))] }, { key: 'visibility', label: 'Visibility', options: [{ value: 'visible', label: 'Visible' }, { value: 'hidden', label: 'Hidden' }] }, { key: 'stock', label: 'Stock', options: [{ value: 'low', label: '10 or fewer left' }, { value: 'out', label: 'Sold out' }] }]} values={table.values} onFilter={table.setFilter} onReset={table.reset} actions={<Button type="button" onClick={() => setEditing('new')}><Plus />New product</Button>} />
       <DataTable columns={columns} rows={table.shown} rowKey={(product) => product.id} loading={loading} onRowClick={setEditing} empty="No products yet." />
       <Pagination page={table.page} pages={table.pages} total={table.total} pageSize={table.pageSize} onPage={table.setPage} onPageSize={table.setPageSize} />
@@ -186,7 +186,7 @@ export function AdminOrdersView() {
   ];
 
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 gap-5">
       <Stats items={[
         { label: 'Revenue (paid)', value: naira(paid.reduce((sum, order) => sum + order.total, 0)) },
         { label: 'Paid orders', value: paid.length },
@@ -220,7 +220,7 @@ export function AdminOrdersView() {
       {viewing && (
         <Modal title={`Order ${viewing.reference}`} subtitle={`${viewing.user.name ?? ''}, ${viewing.user.email ?? ''}`} onClose={() => setViewing(null)} footer={orderState(viewing) === 'paid' && viewing.pickup_code ? <Button type="button" disabled={collecting} onClick={() => void collect(viewing.pickup_code ?? '')}>Hand over order</Button> : undefined}>
           <div className="grid gap-1.5 text-sm">{viewing.items.map((item, index) => <div key={index} className="flex justify-between gap-3"><span>{itemText(item)}</span><span>{naira(item.line_total)}</span></div>)}<div className="mt-2 flex justify-between border-t pt-2 font-semibold"><span>Total</span><span>{naira(viewing.total)}</span></div></div>
-          <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">{[['Status', orderState(viewing)], ['Pickup code', viewing.pickup_code ?? '—'], ['Ordered', formatDate(viewing.created_at, true)], ['Paid', formatDate(viewing.paid_at, true)], ['Collected', formatDate(viewing.collected_at, true)]].map(([label, value]) => <div key={label} className="rounded-md border p-3"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="m-0 mt-0.5 font-semibold capitalize">{value}</dd></div>)}</dl>
+          <dl className="m-0 mt-6 grid gap-4 text-sm sm:grid-cols-2">{[['Status', orderState(viewing)], ['Pickup code', viewing.pickup_code ?? '—'], ['Ordered', formatDate(viewing.created_at, true)], ['Paid', formatDate(viewing.paid_at, true)], ['Collected', formatDate(viewing.collected_at, true)]].map(([label, value]) => <div key={label}><dt className="text-sm text-muted-foreground">{label}</dt><dd className="m-0 mt-0.5 font-semibold capitalize">{value}</dd></div>)}</dl>
         </Modal>
       )}
     </div>

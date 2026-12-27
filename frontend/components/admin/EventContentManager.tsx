@@ -86,7 +86,7 @@ function ProgrammeEditor({ event, onSaved }: { event: AdminEvent; onSaved: (even
   const newSession = (dayIndex: number) => setSessionModal({ dayIndex, index: null, session: { start: days[dayIndex].sessions.at(-1)?.end || '09:00', end: '', title: '', detail: '' } });
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">Delegates see today first, with the current session highlighted (Lagos time).</p>
         <Button type="button" onClick={openNewDay}><Plus />Add day</Button>
@@ -200,7 +200,7 @@ function PublicityEditor({ event, onSaved }: { event: AdminEvent; onSaved: (even
   const remove = async (index: number) => { if (await confirmAction({ title: `Remove ${assets[index].title}?`, action: 'Remove flyer' })) await persist(assets.filter((_, position) => position !== index), caption, 'Flyer removed.'); };
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <Card className="p-5 grid gap-3">
         <Field title="Share caption"><Textarea value={caption} onChange={(change) => setCaption(change.target.value)} maxLength={600} className="min-h-20" placeholder={`Leave empty to use: I'm attending ${event.title}… #MIV`} /></Field>
         <div className="flex items-center justify-between"><span className="text-[11px] text-muted-foreground">{caption.length}/600</span><Button type="button" disabled={saving || caption === (event.publicity.caption ?? '')} onClick={() => void persist(assets, caption, 'Caption saved.')} variant="outline">Save caption</Button></div>
@@ -252,7 +252,7 @@ function HotelsEditor({ event, onSaved }: { event: AdminEvent; onSaved: (event: 
   const set = (patch: Partial<Hotel>) => setModal((current) => current && { ...current, hotel: { ...current.hotel, ...patch } });
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <Card className="p-5"><SwitchRow checked={event.offers_accommodation} disabled={saving} onChange={(offers) => void persist({ offers_accommodation: offers }, offers ? 'Accommodation turned on.' : 'Accommodation turned off.')} label="Offer accommodation" hint="Shows Hotels & travel on the dashboard and lets onsite delegates ask for accommodation." /></Card>
       <div className="flex items-center justify-between gap-3"><h3 className="text-base font-semibold">Hotels ({hotels.length})</h3><Button type="button" onClick={() => setModal({ index: null, hotel: emptyHotel() })}><Plus />Add hotel</Button></div>
       <div className="overflow-hidden rounded-xl border bg-card">
@@ -310,7 +310,7 @@ export default function EventContentManager() {
   if (!event) return <Card className="p-5">No events found.</Card>;
 
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 gap-5">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <label className="flex items-center gap-3">
           <span className="text-sm font-medium">Event</span>

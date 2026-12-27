@@ -108,7 +108,7 @@ export function CheckInView({ desk = 'check-in' }: { desk?: 'check-in' | 'meals'
   const recent = (stats?.recent ?? []).filter((item) => (item.type === 'Check-in') !== isMeals);
 
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 gap-5">
       <Stats items={[
         ...(isMeals
           ? MEALS.map((meal) => ({ label: `${meal} today`, value: stats?.meals_today[meal] ?? 0, active: meal === mode }))
@@ -266,7 +266,7 @@ export function BroadcastsView() {
   ];
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <StatusTabs options={[{ value: '', label: 'All' }, { value: 'sent', label: 'Sent' }, { value: 'scheduled', label: 'Scheduled' }, { value: 'draft', label: 'Drafts' }, { value: 'failed', label: 'Failed' }]} value={table.values.status ?? ''} onChange={(value) => table.setFilter('status', value)} counts={counts} />
       <TableToolbar query={table.query} onQuery={table.setQuery} placeholder="Search title or message" values={table.values} onFilter={table.setFilter} dateRange={table.range} onDateRange={table.setRange} onReset={table.reset} actions={<Button type="button" onClick={() => setComposing(true)}><Plus />New broadcast</Button>} />
       <DataTable columns={columns} rows={table.shown} rowKey={(item) => item.id} loading={loading} onRowClick={setReading} empty="No broadcasts yet." />
@@ -332,7 +332,7 @@ export function TestimoniesView() {
   ];
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <StatusTabs options={[{ value: '', label: 'All' }, { value: 'pending', label: 'Pending' }, { value: 'published', label: 'Published' }, { value: 'rejected', label: 'Declined' }]} value={table.values.status ?? ''} onChange={(value) => table.setFilter('status', value)} counts={counts} />
       <TableToolbar query={table.query} onQuery={table.setQuery} placeholder="Search name, email or words in the testimony" filters={[{ key: 'event', label: 'Event', options: events.map((event) => ({ value: event.slug, label: event.short_name })) }, { key: 'topic', label: 'Topic', options: topics.map((topic) => ({ value: topic, label: topic })) }]} values={table.values} onFilter={table.setFilter} dateRange={table.range} onDateRange={table.setRange} dateLabel="Submitted" onReset={table.reset} />
       <DataTable columns={columns} rows={table.shown} rowKey={(item) => item.id} loading={loading} onRowClick={setReading} empty="No testimonies match." />
@@ -381,7 +381,7 @@ export function PartnerEnquiriesView({ canAddPartner = false }: { canAddPartner?
   ];
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <StatusTabs options={[{ value: '', label: 'All' }, { value: 'new', label: 'New' }, { value: 'contacted', label: 'Contacted' }, { value: 'closed', label: 'Closed' }]} value={table.values.status ?? ''} onChange={(value) => table.setFilter('status', value)} counts={counts} />
       <TableToolbar query={table.query} onQuery={table.setQuery} placeholder="Search name, organisation, email or message" filters={[{ key: 'type', label: 'Partnership type', options: types.map((type) => ({ value: type, label: type })) }]} values={table.values} onFilter={table.setFilter} dateRange={table.range} onDateRange={table.setRange} dateLabel="Received" onReset={table.reset} />
       <DataTable columns={columns} rows={table.shown} rowKey={(item) => item.id} loading={loading} onRowClick={setReading} empty="No enquiries match." />

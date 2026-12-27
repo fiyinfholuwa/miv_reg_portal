@@ -68,8 +68,8 @@ function RegistrantDetail({ person, onClose, onReview, onResend, onDelete, readO
       {person.approval_status !== 'rejected' && <Button type="button" onClick={() => void onReview([person.id], 'rejected').then(onClose)} variant="ghost" className="text-destructive hover:text-destructive">Reject</Button>}
       {person.approval_status !== 'approved' && <Button type="button" onClick={() => void onReview([person.id], 'approved').then(onClose)}>Approve</Button>}
     </>}>
-      <dl className="grid gap-3 sm:grid-cols-2">
-        {[['Status', <StatusBadge key="s" status={person.approval_status} />], ['Phone', person.phone ?? '—'], ['Attends as', person.role ?? '—'], ['Church / ministry', person.church ?? '—'], ['State / country', person.state_country ?? '—'], ['MIV member', person.is_miv_member === null ? '—' : person.is_miv_member ? 'Yes' : 'No'], ['Registered', formatDate(person.created_at, true)]].map(([label, value]) => <div key={String(label)} className="rounded-md border p-3"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="m-0 mt-1 text-sm font-semibold">{value}</dd></div>)}
+      <dl className="m-0 grid gap-5 sm:grid-cols-2">
+        {[['Status', <StatusBadge key="s" status={person.approval_status} />], ['Phone', person.phone ?? '—'], ['Attends as', person.role ?? '—'], ['Church / ministry', person.church ?? '—'], ['State / country', person.state_country ?? '—'], ['MIV member', person.is_miv_member === null ? '—' : person.is_miv_member ? 'Yes' : 'No'], ['Registered', formatDate(person.created_at, true)]].map(([label, value]) => <div key={String(label)}><dt className="text-sm text-muted-foreground">{label}</dt><dd className="m-0 mt-1 text-sm font-semibold">{value}</dd></div>)}
       </dl>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-lg border p-4">
         <div><EmailBadge verified={person.verified} /><p className="mt-1 text-sm text-muted-foreground">{person.verified ? `Confirmed ${formatDate(person.verified_at, true)}` : 'They have not entered the code or clicked the link we emailed. They cannot sign in until they do.'}</p></div>
@@ -160,7 +160,7 @@ export function RegistrantsView({ accommodation = false, canDelete = false }: { 
   ];
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {accommodation
           ? <p className="text-sm text-muted-foreground"><strong className="font-medium  text-foreground">{meta.total}</strong> {meta.total === 1 ? 'person needs' : 'people need'} accommodation{filters.event ? ` for ${events.find((event) => event.slug === filters.event)?.short_name ?? 'this event'}` : ''}.</p>
@@ -196,7 +196,7 @@ type Team = { id: number; name: string; code: string; event: EventOption; leader
 type Member = { registration_id: number; user_id: number; name: string; email: string; phone: string | null; church: string | null; ticket_code: string; attendance_mode: string | null };
 
 function TeamForm({ team, events, eventSlug, onClose, onSaved }: { team: Team | null; events: EventOption[]; eventSlug: string; onClose: () => void; onSaved: () => Promise<void> }) {
-  const [form, setForm] = useState({ event: team?.event.slug ?? eventSlug ?? events[0]?.slug ?? '', name: team?.name ?? '', capacity: team?.capacity ? String(team.capacity) : '', notes: team?.notes ?? '', leader_id: team?.leader?.id ?? null as number | null });
+  const [form, setForm] = useState({ event: team?.event.slug || eventSlug || events[0]?.slug || '', name: team?.name ?? '', capacity: team?.capacity ? String(team.capacity) : '', notes: team?.notes ?? '', leader_id: team?.leader?.id ?? null as number | null });
   const [saving, setSaving] = useState(false);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -300,7 +300,7 @@ export function TeamsView() {
   ];
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-prose text-[15px] leading-6 text-muted-foreground">Group delegates by church, ministry or committee. Delegates can join with a team’s code from their dashboard (My team).</p>
         <Combobox value={eventSlug} onValueChange={(slug) => { setEventSlug(slug); setLoading(true); }} options={[{ value: '', label: 'All events' }, ...events.map((item) => ({ value: item.slug, label: item.short_name }))]} searchPlaceholder="Search events" className={`${input} sm:w-60`} aria-label="Event" />

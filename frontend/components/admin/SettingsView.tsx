@@ -144,8 +144,8 @@ export function SettingsView({ onProfileChange }: { onProfileChange?: (profile: 
   if (!profile) return <Skeleton className="h-64" />;
 
   return (
-    <div className="grid gap-5">
-      <Tabs value={activeTab} onValueChange={(tab) => setActiveTab(tab as SettingsTab)}><TabsList className="no-scrollbar h-11 max-w-full justify-start overflow-x-auto" aria-label="Settings sections">{tabs.map((tab) => <TabsTrigger key={tab.id} value={tab.id} className="h-9">{tab.label}</TabsTrigger>)}</TabsList></Tabs>
+    <div className="grid grid-cols-1 gap-5">
+      <Tabs value={activeTab} onValueChange={(tab) => setActiveTab(tab as SettingsTab)} className="min-w-0"><TabsList className="no-scrollbar h-11 max-w-full justify-start overflow-x-auto" aria-label="Settings sections">{tabs.map((tab) => <TabsTrigger key={tab.id} value={tab.id} className="h-9">{tab.label}</TabsTrigger>)}</TabsList></Tabs>
 
       {activeTab === 'profile' && <Section title="Profile" description="Your name and the email you sign in with.">
         <form onSubmit={saveProfile} className="grid gap-4 sm:grid-cols-2">
