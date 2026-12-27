@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { sectionTitle } from './HubSections';
+import { ScrollTrigger, Words, useSectionMotion } from './motion';
 import type { HubEvent } from './hub-data';
 import type { GalleryItem, SiteContent } from '../../lib/site-content';
 
@@ -19,6 +21,7 @@ function CurveReel({ items, step, tileW, tileH, perspective, compact }: { items:
   const trackRef = useRef<HTMLDivElement>(null);
   const offset = useRef(0);
   const paused = useRef(false);
+  const boost = useRef(0);
 
   const reel = useMemo(() => {
     let list = items.slice();
@@ -37,7 +40,8 @@ function CurveReel({ items, step, tileW, tileH, perspective, compact }: { items:
       const tiles = track.querySelectorAll<HTMLElement>('[data-tile]');
       const count = tiles.length;
       if (!count) return;
-      if (!reduce && !paused.current) offset.current += dt * (step / 7000);
+      if (!reduce && !paused.current) offset.current += dt * (step / 7000) * (1 + boost.current);
+      boost.current *= Math.exp(-dt / 350);
       const width = count * step;
       const half = track.clientWidth / 2 || 1;
       tiles.forEach((tile, index) => {
@@ -55,9 +59,11 @@ function CurveReel({ items, step, tileW, tileH, perspective, compact }: { items:
     };
     layout(0);
     if (!reduce) raf = requestAnimationFrame(frame);
+    // Scrolling past spins the reel faster; it settles back on its own.
+    const spin = reduce ? null : ScrollTrigger.create({ trigger: track, start: 'top bottom', end: 'bottom top', onUpdate: (self) => { boost.current = Math.max(boost.current, Math.min(14, Math.abs(self.getVelocity()) / 160)); } });
     const onResize = () => layout(0);
     window.addEventListener('resize', onResize);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); };
+    return () => { cancelAnimationFrame(raf); spin?.kill(); window.removeEventListener('resize', onResize); };
   }, [reel, step]);
 
   return (
@@ -73,12 +79,12 @@ function CurveReel({ items, step, tileW, tileH, perspective, compact }: { items:
           key={`${item.caption}-${index}`}
           data-tile="1"
           className="absolute left-1/2 top-1/2 m-0 overflow-hidden bg-[#003070] will-change-transform"
-          style={{ width: tileW, height: tileH, marginLeft: -tileW / 2, marginTop: -tileH / 2, borderRadius: compact ? 12 : 14, boxShadow: compact ? '0 20px 50px rgba(0,0,0,.45)' : '0 18px 40px rgba(0,32,63,.22)' }}
+          style={{ width: tileW, height: tileH, marginLeft: -tileW / 2, marginTop: -tileH / 2, boxShadow: compact ? '0 20px 50px rgba(0,0,0,.45)' : '0 18px 40px rgba(0,32,63,.22)' }}
         >
           <img src={item.image} alt={item.caption} className="block h-full w-full object-cover" loading="lazy" />
           {item.video_url && <a href={item.video_url} target="_blank" rel="noopener noreferrer" className="absolute inset-0 z-10" aria-label={`Watch ${item.caption}`} />}
           <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_55%,rgba(0,12,26,.88))]" />
-          {(item.duration || item.video_url) && (
+          {item.video_url && (
             <>
               <div className="absolute left-1/2 top-[44%] flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/95" style={{ width: compact ? 33 : 58, height: compact ? 33 : 58 }}><PlayIcon size={compact ? 13 : 22} /></div>
               {item.duration && <span className="absolute right-2.5 top-2.5 rounded-full bg-black/60 px-[9px] py-[3px] font-semibold text-white" style={{ fontSize: compact ? 10 : 13 }}>{item.duration}</span>}
@@ -95,6 +101,8 @@ function CurveReel({ items, step, tileW, tileH, perspective, compact }: { items:
 }
 
 export default function HubGallery({ events, content }: { events: HubEvent[]; content: SiteContent['gallery'] }) {
+  const root = useRef<HTMLElement>(null);
+  useSectionMotion(root, [content]);
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [isMobile, setIsMobile] = useState(false);
@@ -117,12 +125,14 @@ export default function HubGallery({ events, content }: { events: HubEvent[]; co
   }, [content.items, filter, query, shortNames]);
 
   return (
-    <section id="gallery" className="flex scroll-mt-28 flex-col gap-6 overflow-hidden pb-16 pt-16 text-[#0c0d10] sm:gap-9 sm:pb-20 sm:pt-24">
-      <div className="flex flex-col gap-4 px-5 sm:items-center sm:px-10 sm:text-center lg:px-[72px]">
-        <span className="text-sm font-semibold text-[#a82e26] sm:text-[15px]">Gallery</span>
-        <h2 className="m-0 max-w-[720px] text-[32px] font-medium leading-[1.1] tracking-[-0.02em] [text-wrap:balance] sm:text-[44px] lg:text-[52px]">{content.heading}</h2>
-        <p className="m-0 text-base leading-[1.55] text-[#4d5460] sm:text-[17px]">{content.subheading}</p>
-        <div className="mt-2 grid w-full grid-cols-2 gap-2 sm:max-w-[480px] sm:gap-3">
+    <div className="bg-[#e6eff8]">
+    <section ref={root} data-panel id="gallery" className="flex scroll-mt-20 flex-col gap-8 overflow-hidden bg-[#06142b] pb-14 pt-16 text-white sm:gap-10 sm:pb-20 sm:pt-24">
+      <div className="mx-auto grid w-full max-w-[1440px] gap-6 px-5 sm:px-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16 lg:px-[72px]">
+        <div className="flex flex-col gap-4">
+        <h2 data-words className={`${sectionTitle} max-w-[860px]`}><Words text={content.heading} /></h2>
+        <p className="m-0 text-base leading-[1.55] text-[#bcd6ec] sm:text-[17px]">{content.subheading}</p>
+        </div>
+        <div className="grid w-full grid-cols-2 gap-2 text-[#0c0d10] sm:w-[440px] sm:gap-3">
           <div className="relative">
             <label htmlFor="gallery-filter" className="sr-only">Filter by event</label>
             <select id="gallery-filter" value={filter} onChange={(event) => setFilter(event.target.value)} className="h-[46px] w-full appearance-none rounded-full border-[1.5px] border-[#c9ced6] bg-white pl-3.5 pr-9 text-[13px] font-semibold text-[#0c0d10] outline-none focus:border-[#1460a1] sm:text-sm">
@@ -143,8 +153,9 @@ export default function HubGallery({ events, content }: { events: HubEvent[]; co
           ? <CurveReel items={shown} step={164} tileW={150} tileH={200} perspective={600} compact />
           : <CurveReel items={shown} step={292} tileW={268} tileH={340} perspective={1100} />
       ) : (
-        <div className="mx-5 rounded-[20px] border-[1.5px] border-dashed border-[#c9ced6] p-10 text-center text-base font-medium text-[#4d5460] sm:mx-10 sm:p-14 lg:mx-[72px]">No photos or videos match. Try another event or search term.</div>
+        <div className="mx-5 rounded-[20px] border-[1.5px] border-dashed border-white/30 p-10 text-center text-base font-medium text-[#bcd6ec] sm:mx-10 sm:p-14 lg:mx-[72px]">No photos or videos match. Try another event or search term.</div>
       )}
     </section>
+    </div>
   );
 }

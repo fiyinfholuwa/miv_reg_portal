@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   // Needed for iOS Web Push (Add to Home Screen).
   manifest: '/manifest.webmanifest',
   appleWebApp: { capable: true, title: 'MIV Events', statusBarStyle: 'default' },
-  icons: { apple: '/images/miv-logo.png' },
+  icons: { icon: '/images/miv-logo.png', apple: '/images/miv-logo.png' },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

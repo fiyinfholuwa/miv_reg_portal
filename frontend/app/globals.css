@@ -95,3 +95,18 @@ textarea {
 }
 .miv-milestone { animation: miv-milestone-pop .45s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .miv-milestone { animation: none; } }
+
+/* Landing intro and hero (components/landing/HubIntro.tsx, HubHero.tsx). The intro
+   covers the page from first paint, unless this session has seen it or the visitor
+   prefers reduced motion. If the script never runs, both animations open the page. */
+.miv-intro { display: none; }
+.miv-intro [data-scene-layer] { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .miv-hero-stage { visibility: hidden; animation: miv-show 0s linear 6s forwards; }
+  html:not([data-miv-intro='skip']) .miv-intro { display: block; animation: miv-hide .4s linear 6s forwards; }
+}
+@keyframes miv-show { to { visibility: visible; } }
+@keyframes miv-hide { to { opacity: 0; visibility: hidden; } }
+
+/* Momentum scrolling (Lenis) replaces the browser's smooth scrolling while active. */
+html.lenis { scroll-behavior: auto; }

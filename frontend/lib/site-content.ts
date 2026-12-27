@@ -50,7 +50,8 @@ export const defaultSiteContent = {
       'Rev. Samson and Rev. Stella Ajetomobi are dedicated ministers of the Gospel and visionary leaders with a shared passion for advancing God’s Kingdom, developing leaders, and strengthening families. Rev. Samson is the President of The Men of Issachar Vision Incorporated (MIV), founded in 1989, and Overseer of the Redemption Faith Churches.',
       'Rev. Stella Ajetomobi, Vice President of MIV, is a gifted teacher and prophetic minister with a passion for Christian character, discipleship, and missions, and host of Back to Bethel Retreats. Together, they have devoted their lives to ministry, leadership development, and building godly homes.',
     ],
-    image: '/images/mummy-and-daddy.png',
+    // Optional. Without an image the section shows the two individual portraits.
+    image: '',
     link_label: 'Read full profiles',
     link_url: 'https://menofissacharvision.com/',
   },
@@ -83,8 +84,9 @@ export const defaultSiteContent = {
   partner: {
     heading: 'Partner with the vision',
     body: 'Stand with MIV to train leaders, host conferences and reach the unreached. Give once or partner monthly, and you share in every life touched through the vision.',
-    image: '/images/partner-donations.png',
-    button_label: 'Partner with us →',
+    // Optional. Without an image the section lists the partnership types.
+    image: '',
+    button_label: 'Partner with us',
     types: ['Prayer partner', 'Financial partner', 'Conference sponsor', 'Volunteer & media'],
   },
   contact: {

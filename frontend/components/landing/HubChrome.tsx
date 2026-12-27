@@ -44,9 +44,9 @@ function PartnerModalHost() {
  * Hub navigation, fixed to the top of the viewport. `overlay` starts
  * transparent over the hero photo and turns solid once the page scrolls;
  * `solid` is always dark and reserves its own height so inner-page content
- * does not slide underneath it.
+ * does not slide underneath it. `compact` keeps the bar slim on the landing page.
  */
-export function HubNav({ registerSlug = 'imlc', variant = 'overlay' }: { registerSlug?: string; variant?: 'overlay' | 'solid' }) {
+export function HubNav({ registerSlug = 'imlc', variant = 'overlay', compact = false }: { registerSlug?: string; variant?: 'overlay' | 'solid'; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const hasSession = useHasSession();
@@ -71,9 +71,9 @@ export function HubNav({ registerSlug = 'imlc', variant = 'overlay' }: { registe
   return (
     <>
       {variant === 'solid' && <div aria-hidden="true" className="h-[78px] lg:h-[96px]" />}
-      <div className="fixed inset-x-2.5 top-2.5 z-50 sm:inset-x-4 sm:top-4">
+      <div data-hub-nav className="fixed inset-x-2.5 top-2.5 z-50 sm:inset-x-4 sm:top-4">
         <div className={`rounded-[26px] text-[#faf6ec] transition-colors duration-300 lg:rounded-[28px] ${solid ? 'bg-[#001428]/95 shadow-[0_10px_30px_rgba(0,20,40,.25)] backdrop-blur-md' : 'bg-transparent'}`}>
-          <nav className="relative flex items-center justify-between px-[18px] py-[18px] lg:px-9 lg:py-[26px]" aria-label="Main">
+          <nav className={`relative flex items-center justify-between ${compact ? 'px-3 py-2.5 lg:px-6 lg:py-3' : 'px-[18px] py-[18px] lg:px-9 lg:py-[26px]'}`} aria-label="Main">
             <Link href="/" className="flex items-center gap-3 text-[#faf6ec]">
               <img src="/images/miv-logo.png" alt="MIV" className="h-[38px] w-[38px] object-contain lg:h-11 lg:w-11" />
               <span className="hidden text-[17px] font-bold leading-[1.1] sm:block">The Men of<br />Issachar Vision</span>
