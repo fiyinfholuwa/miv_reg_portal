@@ -6,6 +6,7 @@ import { errorMessage, toast } from '../../lib/toast';
 import { api } from './adminApi';
 import { Field, ImageInput, SaveBar, card, input, label } from './adminUi';
 import { Modal, primaryButton, secondaryButton } from './table';
+import { Combobox } from '@/components/ui/combobox';
 
 type AdminEvent = MivEvent & { publicity: { caption: string | null; assets: { title: string; image: string }[] }; registrations_count: number };
 type Tab = 'Programme' | 'Live' | 'Publicity kit' | 'Hotels';
@@ -309,9 +310,7 @@ export default function EventContentManager() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <label className="flex items-center gap-3">
           <span className="text-sm font-bold text-ink/60">Event</span>
-          <select value={slug} onChange={(change) => setSlug(change.target.value)} className={`${input} min-w-[260px] font-semibold`}>
-            {events.map((item) => <option key={item.slug} value={item.slug}>{item.short_name} · {item.date_label} ({item.registrations_count} registered)</option>)}
-          </select>
+          <Combobox value={slug} onValueChange={setSlug} options={events.map((item) => ({ value: item.slug, label: `${item.short_name} · ${item.date_label} (${item.registrations_count} registered)` }))} searchPlaceholder="Search events" className={`${input} font-semibold sm:min-w-[260px]`} />
         </label>
         <div className="flex flex-wrap gap-1.5" role="tablist">
           {TABS.map((item) => <button key={item} type="button" role="tab" aria-selected={tab === item} onClick={() => setTab(item)} className={`rounded-full px-4 py-2 text-sm font-bold transition ${tab === item ? 'bg-[#03284a] text-white' : 'bg-white text-ink/65 ring-1 ring-ink/10 hover:text-ink'}`}>{item}{item === 'Live' && event.stream_live && <span className="ml-1.5 inline-block h-2 w-2 rounded-full bg-[#e0352b]" />}</button>)}

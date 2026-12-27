@@ -10,6 +10,12 @@ const config: Config = {
         cream: '#f6f2e9',
         coral: '#cf4437',
         sky: '#dbe9f8',
+        // shadcn/ui tokens, defined in app/globals.css
+        foreground: 'hsl(var(--foreground))',
+        popover: { DEFAULT: 'hsl(var(--popover))', foreground: 'hsl(var(--popover-foreground))' },
+        muted: { foreground: 'hsl(var(--muted-foreground))' },
+        accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },
+        border: 'hsl(var(--border))',
       },
       fontFamily: {
         sans: ['var(--font-inter)', 'Arial', 'sans-serif'],

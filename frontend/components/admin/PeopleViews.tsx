@@ -5,6 +5,7 @@ import { errorMessage, toast } from '../../lib/toast';
 import { api } from './adminApi';
 import { Field, PasswordInput, card, input } from './adminUi';
 import { Badge, DataTable, Modal, Pagination, StatusBadge, StatusTabs, TableToolbar, dangerButton, formatDate, primaryButton, secondaryButton, useClientTable, type Column } from './table';
+import { Combobox } from '@/components/ui/combobox';
 
 type EventOption = { id?: number; slug: string; short_name: string };
 type RegistrantEvent = { registration_id: number; slug: string; short_name: string; ticket_code: string; attendance_mode: string | null; needs_accommodation?: boolean; accommodation_type?: 'free' | 'paid' | null; is_miv_member?: boolean | null; team: string | null; checked_in_at: string | null };
@@ -203,7 +204,7 @@ function TeamForm({ team, events, eventSlug, onClose, onSaved }: { team: Team | 
   return (
     <Modal title={team ? `Edit ${team.name}` : 'New team'} subtitle={team ? `Code ${team.code}` : 'A join code is created automatically.'} onClose={onClose} footer={<><button type="button" onClick={onClose} className={secondaryButton}>Cancel</button><button type="submit" form="team-form" disabled={saving} className={primaryButton}>{saving ? 'Saving…' : team ? 'Save team' : 'Create team'}</button></>}>
       <form id="team-form" onSubmit={submit} className="grid gap-4">
-        {!team && <Field title="Event"><select required value={form.event} onChange={(event) => setForm({ ...form, event: event.target.value })} className={input}>{events.map((event) => <option key={event.slug} value={event.slug}>{event.short_name}</option>)}</select></Field>}
+        {!team && <Field title="Event"><Combobox required value={form.event} onValueChange={(event) => setForm({ ...form, event })} options={events.map((item) => ({ value: item.slug, label: item.short_name }))} searchPlaceholder="Search events" className={input} /></Field>}
         <Field title="Team name"><input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} className={input} placeholder="e.g. Redemption Faith Church, Ibadan" /></Field>
         <Field title="Maximum members (optional)"><input type="number" min="1" value={form.capacity} onChange={(event) => setForm({ ...form, capacity: event.target.value })} className={input} /></Field>
         <Field title="Notes for members (optional)"><textarea value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} className={`${input} min-h-20`} placeholder="Meeting point, bus time…" /></Field>
@@ -294,7 +295,7 @@ export function TeamsView() {
     <div className="grid gap-4">
       <div className={`${card} flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between`}>
         <p className="text-sm text-ink/60">Group delegates by church, ministry or committee. Delegates can join with a team’s code from their dashboard (My team).</p>
-        <select value={eventSlug} onChange={(event) => { setEventSlug(event.target.value); setLoading(true); }} className={`${input} sm:w-60`} aria-label="Event"><option value="">All events</option>{events.map((event) => <option key={event.slug} value={event.slug}>{event.short_name}</option>)}</select>
+        <Combobox value={eventSlug} onValueChange={(slug) => { setEventSlug(slug); setLoading(true); }} options={[{ value: '', label: 'All events' }, ...events.map((item) => ({ value: item.slug, label: item.short_name }))]} searchPlaceholder="Search events" className={`${input} sm:w-60`} aria-label="Event" />
       </div>
       <TableToolbar query={table.query} onQuery={table.setQuery} placeholder="Team name, code or leader" filters={[{ key: 'fill', label: 'Members', options: [{ value: 'empty', label: 'No members yet' }, { value: 'full', label: 'Full' }] }]} values={table.values} onFilter={table.setFilter} dateRange={table.range} onDateRange={table.setRange} dateLabel="Created" onReset={table.reset} actions={<button type="button" onClick={() => setEditing('new')} className={primaryButton}>+ New team</button>} />
       <DataTable columns={columns} rows={table.shown} rowKey={(team) => team.id} loading={loading} onRowClick={setMembersOf} empty="No teams yet. Create one to start grouping delegates." />

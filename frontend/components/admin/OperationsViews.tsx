@@ -8,6 +8,7 @@ import { useEventOptions } from './PeopleViews';
 import QrScanner from './QrScanner';
 import { PartnerForm } from './EngagementViews';
 import { Badge, DataTable, Modal, Pagination, StatusBadge, StatusTabs, TableToolbar, dangerButton, formatDate, primaryButton, secondaryButton, useClientTable, type Column } from './table';
+import { Combobox } from '@/components/ui/combobox';
 
 const MEALS = ['Breakfast', 'Lunch', 'Dinner'] as const;
 
@@ -109,9 +110,9 @@ export function CheckInView({ desk = 'check-in' }: { desk?: 'check-in' | 'meals'
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <section className={`${card} grid content-start gap-4 transition ${flash === 'ok' ? 'ring-4 ring-[#2f7d4f]/40' : flash === 'error' ? 'ring-4 ring-coral/40' : ''}`}>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field title="Event"><select value={eventSlug} onChange={(event) => setEventSlug(event.target.value)} className={input}>{events.map((event) => <option key={event.slug} value={event.slug}>{event.short_name}</option>)}</select></Field>
+            <Field title="Event"><Combobox value={eventSlug} onValueChange={setEventSlug} options={events.map((item) => ({ value: item.slug, label: item.short_name }))} searchPlaceholder="Search events" className={input} /></Field>
             {isMeals
-              ? <Field title="Serving"><select value={mode} onChange={(event) => setMode(event.target.value as typeof mode)} className={input}>{MEALS.map((meal) => <option key={meal} value={meal}>{meal}</option>)}</select></Field>
+              ? <Field title="Serving"><Combobox value={mode} onValueChange={(value) => setMode(value as typeof mode)} options={MEALS} className={input} /></Field>
               : <div className="grid content-end"><span className="rounded-xl bg-[#e7f1fa] px-4 py-3 text-sm font-bold text-[#0b4779]">Welcome desk · check-in</span></div>}
           </div>
           {scanning
@@ -269,7 +270,7 @@ export function BroadcastsView() {
             <Field title="Title"><input required maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} className={input} /></Field>
             <Field title="Message"><textarea required maxLength={4000} value={form.body} onChange={(event) => setForm({ ...form, body: event.target.value })} className={`${input} min-h-36`} /></Field>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field title="When"><select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })} className={input}><option value="draft">Save as draft</option><option value="scheduled">Schedule for later</option><option value="sent">Send now</option></select></Field>
+              <Field title="When"><Combobox value={form.status} onValueChange={(status) => setForm({ ...form, status })} options={[{ value: 'draft', label: 'Save as draft' }, { value: 'scheduled', label: 'Schedule for later' }, { value: 'sent', label: 'Send now' }]} className={input} /></Field>
               {form.status === 'scheduled' && <Field title="Show from (Lagos time)"><input required type="datetime-local" value={form.scheduled_at} onChange={(event) => setForm({ ...form, scheduled_at: event.target.value })} className={input} /></Field>}
             </div>
           </form>
@@ -367,7 +368,7 @@ export function PartnerEnquiriesView({ canAddPartner = false }: { canAddPartner?
     { key: 'who', header: 'Partner', cell: (item) => <div className="min-w-0"><strong className="block truncate">{item.name}</strong><span className="block truncate text-xs text-ink/50">{item.organization ?? item.email}</span></div> },
     { key: 'type', header: 'Type', cell: (item) => <Badge tone="blue">{typeOf(item)}</Badge> },
     { key: 'contact', header: 'Contact', cell: (item) => <div className="text-xs"><a href={`mailto:${item.email}`} onClick={(event) => event.stopPropagation()} className="block text-[#1469a9]">{item.email}</a>{item.phone && <a href={`tel:${item.phone}`} onClick={(event) => event.stopPropagation()} className="block text-ink/60">{item.phone}</a>}</div> },
-    { key: 'status', header: 'Status', cell: (item) => <select value={item.status} onClick={(event) => event.stopPropagation()} onChange={(event) => void setStatus(item, event.target.value as Enquiry['status'])} className="rounded-full border border-ink/15 bg-white px-2 py-1 text-xs font-bold" aria-label="Status"><option value="new">New</option><option value="contacted">Contacted</option><option value="closed">Closed</option></select> },
+    { key: 'status', header: 'Status', cell: (item) => <Combobox value={item.status} onValueChange={(status) => void setStatus(item, status as Enquiry['status'])} options={[{ value: 'new', label: 'New' }, { value: 'contacted', label: 'Contacted' }, { value: 'closed', label: 'Closed' }]} className="rounded-full border border-ink/15 bg-white px-2.5 py-1 text-xs font-bold" aria-label="Status" /> },
     { key: 'date', header: 'Received', cell: (item) => <span className="whitespace-nowrap text-ink/60">{formatDate(item.created_at)}</span> },
   ];
 

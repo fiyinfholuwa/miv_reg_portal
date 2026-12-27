@@ -17,6 +17,7 @@ import { AdminOrdersView, ShopProductsView } from './ShopAdminViews';
 import { SettingsView } from './SettingsView';
 import { AdminIcon, type AdminIconName } from './AdminIcons';
 import { hasPermission, permissionSummary, type AdminPermission, type AdminPermissions } from './adminPermissions';
+import { Combobox } from '@/components/ui/combobox';
 
 
 type AdminPage = 'Overview' | 'Registrants' | 'Teams' | 'Accommodation' | 'Events' | 'Event content' | 'Broadcasts' | 'Testimonies' | 'Check-in' | 'Meals' | 'Landing page' | 'Partners' | 'Partner enquiries' | 'Follow-ups' | 'Shop products' | 'Store orders' | 'Settings';
@@ -247,10 +248,7 @@ function OverviewView({ permissions, select }: { permissions: AdminPermissions; 
     <>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <label className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none"><span className="text-xs font-bold uppercase tracking-[.12em] text-ink/45">Event</span>
-          <select value={eventSlug} onChange={(event) => setEventSlug(event.target.value)} className="min-w-0 flex-1 rounded-full border border-ink/15 bg-white px-4 py-2 text-sm font-semibold sm:w-64 sm:flex-none" aria-label="Filter overview by event">
-            <option value="">All events</option>
-            {events.map((event) => <option key={event.slug} value={event.slug}>{event.short_name}</option>)}
-          </select>
+          <Combobox value={eventSlug} onValueChange={setEventSlug} options={[{ value: '', label: 'All events' }, ...events.map((item) => ({ value: item.slug, label: item.short_name }))]} searchPlaceholder="Search events" className="flex-1 rounded-full border border-ink/15 bg-white px-4 py-2 text-sm font-semibold sm:w-64 sm:flex-none" aria-label="Filter overview by event" />
         </label>
         {overview?.event && <span className="text-xs text-ink/50">Showing {overview.event.short_name} registrations only</span>}
       </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { input } from './adminUi';
+import { Combobox } from '@/components/ui/combobox';
 
 /* ------------------------------------------------------------------ Modal */
 
@@ -88,10 +89,7 @@ export function TableToolbar({ query, onQuery, placeholder, filters = [], values
         <div className="grid gap-3 rounded-2xl border border-ink/10 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
           {filters.map((filter) => (
             <label key={filter.key} className="grid gap-1.5"><span className="text-xs font-bold uppercase tracking-[.08em] text-ink/50">{filter.label}</span>
-              <select value={values[filter.key] ?? ''} onChange={(event) => onFilter(filter.key, event.target.value)} className={input}>
-                <option value="">All</option>
-                {filter.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </select>
+              <Combobox value={values[filter.key] ?? ''} onValueChange={(value) => onFilter(filter.key, value)} options={[{ value: '', label: 'All' }, ...filter.options]} searchPlaceholder={`Search ${filter.label.toLowerCase()}`} className={input} />
             </label>
           ))}
           {onDateRange && dateRange && <>
@@ -130,7 +128,7 @@ export function Pagination({ page, pages, total, pageSize, onPage, onPageSize }:
     <div className="flex flex-col items-center justify-between gap-3 px-1 py-3 text-xs sm:flex-row">
       <div className="flex items-center gap-3 text-ink/55">
         <span>Showing {first}–{last} of {total}</span>
-        {onPageSize && <select value={pageSize} onChange={(event) => onPageSize(Number(event.target.value))} className="rounded-lg border border-ink/15 bg-white px-2 py-1" aria-label="Rows per page">{[10, 15, 25, 50, 100].map((size) => <option key={size} value={size}>{size} / page</option>)}</select>}
+        {onPageSize && <Combobox value={String(pageSize)} onValueChange={(size) => onPageSize(Number(size))} options={[10, 15, 25, 50, 100].map((size) => ({ value: String(size), label: `${size} / page` }))} className="rounded-lg border border-ink/15 bg-white px-2 py-1" aria-label="Rows per page" />}
       </div>
       {pages > 1 && (
         <nav className="flex items-center gap-1" aria-label="Pagination">

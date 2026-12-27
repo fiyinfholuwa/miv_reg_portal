@@ -5,6 +5,7 @@ import { defaultSiteContent, loadSiteContent, type GalleryItem, type SiteContent
 import { errorMessage, toast } from '../../lib/toast';
 import { api } from './adminApi';
 import { Field, ImageInput, SaveBar, card, input } from './adminUi';
+import { Combobox } from '@/components/ui/combobox';
 
 const SECTIONS: { key: SiteSection; label: string; hint: string }[] = [
   { key: 'hero', label: 'Hero', hint: 'The first screen: headline, photo and buttons. The “Next event” cards update automatically from your events.' },
@@ -149,7 +150,7 @@ export default function LandingContentManager() {
                 <div key={index} className={`${card} grid gap-2.5`}>
                   <ImageInput value={item.image} onChange={(url) => update({ image: url })} aspect="aspect-[4/5]" />
                   <input value={item.caption} onChange={(event) => update({ caption: event.target.value })} className={input} placeholder="Caption" />
-                  <select value={item.event ?? ''} onChange={(event) => update({ event: event.target.value || null })} className={input} aria-label="Event"><option value="">No event</option>{events.map((event) => <option key={event.slug} value={event.slug}>{event.short_name}</option>)}</select>
+                  <Combobox value={item.event ?? ''} onValueChange={(slug) => update({ event: slug || null })} options={[{ value: '', label: 'No event' }, ...events.map((event) => ({ value: event.slug, label: event.short_name }))]} searchPlaceholder="Search events" className={input} aria-label="Event" />
                   <input value={item.video_url ?? ''} onChange={(event) => update({ video_url: event.target.value || null })} className={input} placeholder="Video link (optional)" />
                   {item.video_url && <input value={item.duration ?? ''} onChange={(event) => update({ duration: event.target.value || null })} className={input} placeholder="Length, e.g. 1:48" />}
                   <div className="flex gap-2">

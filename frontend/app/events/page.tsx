@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { EventsIndexPage } from '../../components/landing/EventsPages';
+import { EventsIndexPage } from '../../components/landing/EventsIndex';
 
 export const metadata: Metadata = {
   title: 'Events | The Men of Issachar Vision',

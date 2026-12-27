@@ -6,6 +6,7 @@ import { api } from './adminApi';
 import { Field, ImageInput, card, input } from './adminUi';
 import { useEventOptions } from './PeopleViews';
 import { Badge, DataTable, Modal, Pagination, StatusBadge, StatusTabs, TableToolbar, dangerButton, formatDate, primaryButton, secondaryButton, useClientTable, type Column } from './table';
+import { Combobox } from '@/components/ui/combobox';
 
 /* ----------------------------------------------------------------- Partners */
 
@@ -45,8 +46,8 @@ export function PartnerForm({ partner, draft, onClose, onSaved }: { partner: Par
         <div className="grid content-start gap-4">
           <Field title="Name"><input required maxLength={160} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} className={input} /></Field>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field title="Event"><select value={form.event} onChange={(event) => setForm({ ...form, event: event.target.value })} className={input}><option value="">All events</option>{events.map((item) => <option key={item.slug} value={item.slug}>{item.short_name}</option>)}</select></Field>
-            <Field title="Tier"><select value={form.tier} onChange={(event) => setForm({ ...form, tier: event.target.value })} className={input}>{PARTNER_TIERS.map((tier) => <option key={tier}>{tier}</option>)}</select></Field>
+            <Field title="Event"><Combobox value={form.event} onValueChange={(event) => setForm({ ...form, event })} options={[{ value: '', label: 'All events' }, ...events.map((item) => ({ value: item.slug, label: item.short_name }))]} searchPlaceholder="Search events" className={input} /></Field>
+            <Field title="Tier"><Combobox value={form.tier} onValueChange={(tier) => setForm({ ...form, tier })} options={PARTNER_TIERS} className={input} /></Field>
           </div>
         </div>
         <Field title="Website (optional)" className="sm:col-span-2"><input type="url" value={form.website} onChange={(event) => setForm({ ...form, website: event.target.value })} className={input} placeholder="https://" /></Field>
@@ -167,8 +168,8 @@ function FollowUpForm({ followUp, defaultEvent, onClose, onSaved }: { followUp: 
     </>}>
       <form id="follow-up-form" onSubmit={submit} className="grid gap-4">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field title="Event"><select required value={form.event} onChange={(event) => setForm({ ...form, event: event.target.value })} className={input}>{events.map((item) => <option key={item.slug} value={item.slug}>{item.short_name}</option>)}</select></Field>
-          <Field title="Who"><select value={form.audience} onChange={(event) => setForm({ ...form, audience: event.target.value })} className={input}>{AUDIENCES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></Field>
+          <Field title="Event"><Combobox required value={form.event} onValueChange={(event) => setForm({ ...form, event })} options={events.map((item) => ({ value: item.slug, label: item.short_name }))} searchPlaceholder="Search events" className={input} /></Field>
+          <Field title="Who"><Combobox value={form.audience} onValueChange={(audience) => setForm({ ...form, audience })} options={AUDIENCES} className={input} /></Field>
         </div>
         <Field title="Title"><input required maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} className={input} placeholder="See you tomorrow, {name}" /></Field>
         <Field title="Message"><textarea required maxLength={5000} value={form.body} onChange={(event) => setForm({ ...form, body: event.target.value })} className={`${input} min-h-36`} /></Field>
@@ -181,7 +182,7 @@ function FollowUpForm({ followUp, defaultEvent, onClose, onSaved }: { followUp: 
           {form.channels.length === 0 && <p className="text-xs text-coral">Choose email, push or both.</p>}
         </fieldset>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field title="When"><select value={form.trigger} onChange={(event) => setForm({ ...form, trigger: event.target.value as FollowUp['trigger'] })} className={input}><option value="now">Send now</option><option value="scheduled">At a set time</option><option value="before_event">Before the event starts</option><option value="after_event">After the event ends</option></select></Field>
+          <Field title="When"><Combobox value={form.trigger} onValueChange={(trigger) => setForm({ ...form, trigger: trigger as FollowUp['trigger'] })} options={[{ value: 'now', label: 'Send now' }, { value: 'scheduled', label: 'At a set time' }, { value: 'before_event', label: 'Before the event starts' }, { value: 'after_event', label: 'After the event ends' }]} className={input} /></Field>
           {form.trigger === 'scheduled' && <Field title="Send at (Lagos time)"><input required type="datetime-local" value={form.send_at} onChange={(event) => setForm({ ...form, send_at: event.target.value })} className={input} /></Field>}
           {(form.trigger === 'before_event' || form.trigger === 'after_event') && <Field title={form.trigger === 'before_event' ? 'Hours before start' : 'Hours after end'}><input required type="number" min="0" max="2160" value={form.offset_hours} onChange={(event) => setForm({ ...form, offset_hours: event.target.value })} className={input} /></Field>}
         </div>
@@ -231,7 +232,7 @@ export function FollowUpsView() {
       <div className={`${card} flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between`}>
         <p className="text-sm text-ink/60">Email or push participants of an event: everyone, people who attended, those still to arrive, members… Automatic follow-ups send a reminder the day before and a thank-you after the event.</p>
         <div className="flex shrink-0 gap-2">
-          <select value={eventSlug} onChange={(event) => { setEventSlug(event.target.value); setLoading(true); }} className={`${input} sm:w-52`} aria-label="Event"><option value="">All events</option>{events.map((event) => <option key={event.slug} value={event.slug}>{event.short_name}</option>)}</select>
+          <Combobox value={eventSlug} onValueChange={(slug) => { setEventSlug(slug); setLoading(true); }} options={[{ value: '', label: 'All events' }, ...events.map((item) => ({ value: item.slug, label: item.short_name }))]} searchPlaceholder="Search events" className={`${input} sm:w-52`} aria-label="Event" />
           <button type="button" disabled={!eventSlug} onClick={() => void automatic()} className={secondaryButton} title={eventSlug ? '' : 'Choose an event first'}>Set up automatic</button>
         </div>
       </div>

@@ -6,6 +6,7 @@ import { AccountUser, fetchPhotoUrl, uploadPhoto } from '../../lib/events';
 import { api } from './ui';
 import QRCode from '../shop/QRCode';
 import { errorMessage, toast } from '../../lib/toast';
+import { Combobox } from '@/components/ui/combobox';
 
 type ShopOrder = { id: number; reference: string; status: string; total: number; currency: string; pickup_code: string | null; paid_at: string | null; created_at: string | null; items: { name: string; color?: string | null; size?: string | null; quantity: number; line_total: number }[] };
 
@@ -219,7 +220,7 @@ export function Profile({ profile, onSaved, onLogout }: { profile: AccountUser; 
         <label className="form-label sm:col-span-2">Full name<input required value={name} onChange={(changeEvent) => setName(changeEvent.target.value)} className={field} /></label>
         <label className="form-label">Email<input value={profile.email} disabled className={`${field} bg-ink/5 text-ink/50`} /></label>
         <label className="form-label">Phone / WhatsApp<input required value={phone} onChange={(changeEvent) => setPhone(changeEvent.target.value)} className={field} /></label>
-        <label className="form-label">I attend as<select value={role} onChange={(changeEvent) => setRole(changeEvent.target.value)} className={field}>{ROLES.map((item) => <option key={item}>{item}</option>)}</select></label>
+        <label className="form-label">I attend as<Combobox value={role} onValueChange={setRole} options={ROLES} className={field} /></label>
         <label className="form-label">Church / ministry<input value={church} onChange={(changeEvent) => setChurch(changeEvent.target.value)} className={field} /></label>
         <label className="form-label sm:col-span-2">State / country<input value={stateCountry} onChange={(changeEvent) => setStateCountry(changeEvent.target.value)} className={field} /></label>
       </div>

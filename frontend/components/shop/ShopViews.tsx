@@ -7,7 +7,9 @@ import { ColorPicker, SizePicker, Swatch, SwatchRow } from './VariantPicker';
 import type { ShopCart } from './useShopCart';
 import { apiUrl } from '../../lib/api';
 import { cartKey, cartPayload, colorHex, lineNeedsOptions, productColors, productEvents, productImage, productSizes, productSlug, variantLabel, type CartLine, type ShopProduct } from '../../lib/shop';
+import { photoSet } from '../../lib/photos';
 import { errorMessage, toast } from '../../lib/toast';
+import { Combobox } from '@/components/ui/combobox';
 
 /**
  * The shop's catalog, product and cart screens, shared by the public /shop
@@ -72,6 +74,39 @@ function ProductCard({ product, routes, onAdd }: { product: ShopProduct; routes:
   );
 }
 
+/** Public shop: photo on one side, details on the other, two to a row on wide screens. */
+function ProductRow({ product, routes, onAdd }: { product: ShopProduct; routes: ShopRoutes; onAdd: (product: ShopProduct, color: string) => void }) {
+  const colors = productColors(product);
+  const [color, setColor] = useState(colors[0]?.name ?? '');
+  const href = routes.product(productSlug(product.name), color);
+  const soldOut = product.stock === 0;
+  const image = productImage(product, color);
+  const button = 'inline-block -skew-x-6 border-2 px-5 py-2.5 text-[15px] font-bold transition-colors duration-300';
+  const live = 'border-[#00203f]/25 text-[#00203f] hover:border-[#c8322a] hover:bg-[#c8322a] hover:text-white';
+  const off = 'pointer-events-none border-transparent bg-[#e4e7ec] text-[#5b6878]';
+
+  return (
+    <article className="group grid bg-white sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <ShopLink href={href} routes={routes} aria-label={`View ${product.name}`} className="relative block aspect-[3/2] overflow-hidden bg-[#f4eddc] sm:aspect-auto sm:min-h-[270px]">
+        <img key={image} src={image} {...photoSet(image, '(min-width: 1280px) 30vw, (min-width: 640px) 60vw, 100vw')} alt={`${product.name}${color ? ` in ${color}` : ''}`} loading="lazy" className="miv-fade absolute inset-0 h-full w-full object-cover transition-transform duration-1000 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.03]" />
+        {soldOut && <span className="absolute left-0 top-4 bg-[#06142b] px-3.5 py-1 text-[15px] font-semibold text-white">Sold out</span>}
+      </ShopLink>
+      <div className="flex min-w-0 flex-col items-start p-5 sm:p-6">
+        <h3 className="m-0 text-[21px] font-semibold leading-[1.2] tracking-[-0.01em] text-[#00203f]"><ShopLink href={href} routes={routes} className="underline-offset-[5px] hover:underline">{product.name}</ShopLink></h3>
+        <p className="m-0 mt-1 font-display text-[21px] tabular-nums leading-[1.3] text-[#c8322a]">{naira(product.price)}</p>
+        <p className="m-0 mt-2 text-base leading-[1.5] text-[#4d5460]">{product.description || 'Official MIV merchandise.'}</p>
+        {product.event && <p className="m-0 mt-1.5 text-[15px] font-semibold text-[#1469a9]">{product.event.short_name}</p>}
+        <div className="mb-5 mt-4"><SwatchRow colors={colors} value={color} onChange={setColor} /></div>
+        <div className="mt-auto">
+          {productSizes(product).length > 0
+            ? <ShopLink href={href} routes={routes} aria-disabled={soldOut} className={`${button} ${soldOut ? off : live}`}><span className="block skew-x-6">{soldOut ? 'Sold out' : 'Choose size'}</span></ShopLink>
+            : <button type="button" disabled={soldOut} onClick={() => onAdd(product, color)} className={`${button} ${soldOut ? off : live}`}><span className="block skew-x-6">{soldOut ? 'Sold out' : 'Add to cart'}</span></button>}
+        </div>
+      </div>
+    </article>
+  );
+}
+
 /** Event chips ("All" + each event with products) and the product grid. */
 export function ShopCatalog({ shop, routes, variant = 'public' }: { shop: ShopCart; routes: ShopRoutes; variant?: ShopVariant }) {
   const { products, setCart, quantityOf } = shop;
@@ -115,7 +150,9 @@ export function ShopCatalog({ shop, routes, variant = 'public' }: { shop: ShopCa
       )}
       {shown.length === 0
         ? <p className="rounded-[22px] bg-white p-8 text-center text-sm text-[#4d5460]">No products for this event yet.</p>
-        : <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${variant === 'app' ? 'lg:grid-cols-3 2xl:grid-cols-4' : 'lg:grid-cols-4'}`}>{shown.map((product) => <ProductCard key={product.id ?? product.name} product={product} routes={routes} onAdd={addToCart} />)}</div>}
+        : variant === 'public'
+        ? <div className="grid gap-4 xl:grid-cols-2 xl:gap-5">{shown.map((product) => <ProductRow key={product.id ?? product.name} product={product} routes={routes} onAdd={addToCart} />)}</div>
+        : <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-4">{shown.map((product) => <ProductCard key={product.id ?? product.name} product={product} routes={routes} onAdd={addToCart} />)}</div>}
     </div>
   );
 }
@@ -370,10 +407,7 @@ export function CartView({ shop, routes, variant = 'public' }: { shop: ShopCart;
                           {sizes.length > 0 && (
                             <label className="flex items-center gap-1.5 rounded-full bg-[#f4f5f7] py-1 pl-2.5 pr-1 font-semibold text-[#22262e]">
                               Size
-                              <select value={sizes.includes(line.size) ? line.size : ''} onChange={(event) => changeSize(line, event.target.value)} className="rounded-full border-0 bg-white px-2 py-1 text-sm font-bold outline-none" aria-label={`Size for ${product.name}`}>
-                                {!sizes.includes(line.size) && <option value="" disabled>Choose</option>}
-                                {sizes.map((size) => <option key={size}>{size}</option>)}
-                              </select>
+                              <Combobox value={sizes.includes(line.size) ? line.size : ''} onValueChange={(size) => changeSize(line, size)} options={sizes} placeholder="Choose" searchPlaceholder="Search sizes" className="rounded-full border-0 bg-white px-2.5 py-1 text-sm font-bold outline-none" aria-label={`Size for ${product.name}`} />
                             </label>
                           )}
                           <span>{naira(product.price)} each</span>

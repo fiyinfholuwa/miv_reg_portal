@@ -22,6 +22,7 @@ import {
   saveSession,
   withRetry,
 } from '../../lib/events';
+import { Combobox } from '@/components/ui/combobox';
 
 /**
  * One registration flow for every MIV event.
@@ -455,7 +456,7 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
                   <p className="text-[#4d5460] sm:col-span-2">Your email is verified. Finish your profile once and it’s reused for every MIV event.</p>
                   <Field label="Full name" className="sm:col-span-2"><input autoFocus required value={name} onChange={(e) => setName(e.target.value)} className={inputClass} /></Field>
                   <Field label="Phone / WhatsApp"><input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={inputClass} /></Field>
-                  <Field label="I am attending as"><select value={role} onChange={(e) => setRole(e.target.value)} className={inputClass}>{ROLES.map((item) => <option key={item}>{item}</option>)}</select></Field>
+                  <Field label="I am attending as"><Combobox value={role} onValueChange={setRole} options={ROLES} className={inputClass} /></Field>
                   <Field label="Church / ministry (optional)"><input value={church} onChange={(e) => setChurch(e.target.value)} className={inputClass} placeholder="Christ Life Assembly" /></Field>
                   <Field label="State / country (optional)"><input value={stateCountry} onChange={(e) => setStateCountry(e.target.value)} className={inputClass} placeholder="Oyo, Nigeria" /></Field>
                 </div>

@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { EventRegistration } from '../../lib/events';
+import { matchLabel, openWithoutKeyboard } from '@/components/ui/combobox';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 /** Small stroke icon set for the dashboard chrome. */
 const paths: Record<string, ReactNode> = {
@@ -55,51 +58,52 @@ function usePopover() {
  * someone joins.
  */
 export function EventSwitcher({ registrations, activeSlug, go, compact = false }: { registrations: EventRegistration[]; activeSlug: string | null; go: (href: string) => void; compact?: boolean }) {
-  const { open, setOpen, ref } = usePopover();
+  const [open, setOpen] = useState(false);
   const active = registrations.find((registration) => registration.event.slug === activeSlug);
   const choose = (href: string) => { setOpen(false); go(href); };
 
   return (
-    <div ref={ref} className="relative min-w-0">
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-        aria-haspopup="listbox"
-        className={`flex w-full min-w-0 items-center gap-3 text-left transition ${compact ? 'rounded-full bg-[#f4f5f7] py-1.5 pl-1.5 pr-3' : 'rounded-2xl border border-ink/10 bg-white p-2 pr-3 hover:border-[#1469a9]/40'}`}
-      >
-        <span className={`grid shrink-0 place-items-center overflow-hidden bg-[#03284a] text-white ${compact ? 'h-8 w-8 rounded-full' : 'h-10 w-10 rounded-xl'}`}>
-          {active?.event.image ? <img src={active.event.image} alt="" className="h-full w-full object-cover" /> : <Icon name="calendar" size={compact ? 16 : 18} />}
-        </span>
-        <span className="min-w-0 flex-1">
-          <strong className="block truncate text-sm text-ink">{active ? active.event.short_name : 'Choose an event'}</strong>
-          {!compact && <span className="block truncate text-xs text-ink/50">{active ? active.event.date_label : `${registrations.length} registered`}</span>}
-        </span>
-        <Icon name="chevron" size={16} className={`shrink-0 text-ink/50 transition ${open ? 'rotate-180' : ''}`} />
-      </button>
-
-      {open && (
-        <div className={`absolute z-40 mt-2 overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-[0_20px_50px_rgba(3,40,74,.18)] ${compact ? 'left-0 w-[min(88vw,320px)]' : 'inset-x-0'}`} role="listbox" aria-label="Your events">
-          <p className="border-b border-ink/5 px-4 py-2.5 text-[11px] font-bold uppercase tracking-[.14em] text-ink/40">Your events · {registrations.length}</p>
-          <div className="max-h-[min(50vh,320px)] overflow-y-auto p-1.5">
-            {registrations.map((registration) => {
-              const selected = registration.event.slug === activeSlug;
-              return (
-                <button key={registration.id} type="button" role="option" aria-selected={selected} onClick={() => choose(`/dashboard/events/${registration.event.slug}`)} className={`flex w-full items-center gap-3 rounded-xl p-2 text-left transition ${selected ? 'bg-[#e7f1fa]' : 'hover:bg-ink/5'}`}>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          role="combobox"
+          aria-expanded={open}
+          aria-label="Your events"
+          className={`flex w-full min-w-0 items-center gap-3 text-left transition ${compact ? 'rounded-full bg-[#f4f5f7] py-1.5 pl-1.5 pr-3' : 'rounded-2xl border border-ink/10 bg-white p-2 pr-3 hover:border-[#1469a9]/40'}`}
+        >
+          <span className={`grid shrink-0 place-items-center overflow-hidden bg-[#03284a] text-white ${compact ? 'h-8 w-8 rounded-full' : 'h-10 w-10 rounded-xl'}`}>
+            {active?.event.image ? <img src={active.event.image} alt="" className="h-full w-full object-cover" /> : <Icon name="calendar" size={compact ? 16 : 18} />}
+          </span>
+          <span className="min-w-0 flex-1">
+            <strong className="block truncate text-sm text-ink">{active ? active.event.short_name : 'Choose an event'}</strong>
+            {!compact && <span className="block truncate text-xs text-ink/50">{active ? active.event.date_label : `${registrations.length} registered`}</span>}
+          </span>
+          <Icon name="chevron" size={16} className={`shrink-0 text-ink/50 transition ${open ? 'rotate-180' : ''}`} />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" onOpenAutoFocus={openWithoutKeyboard} className="w-[--radix-popover-trigger-width] min-w-[min(88vw,280px)] rounded-2xl p-0">
+        <Command filter={matchLabel} defaultValue={activeSlug ?? undefined}>
+          <CommandInput placeholder="Search your events" aria-label="Search your events" />
+          <CommandList>
+            <CommandEmpty>No match found.</CommandEmpty>
+            <CommandGroup heading={`Your events (${registrations.length})`}>
+              {registrations.map((registration) => (
+                <CommandItem key={registration.id} value={registration.event.slug} keywords={[registration.event.short_name, registration.event.title, registration.event.date_label]} onSelect={() => choose(`/dashboard/events/${registration.event.slug}`)} className="gap-3">
                   <span className="h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-[#03284a]">{registration.event.image && <img src={registration.event.image} alt="" className="h-full w-full object-cover" />}</span>
-                  <span className="min-w-0 flex-1"><strong className="block truncate text-sm">{registration.event.short_name}</strong><span className="block truncate text-xs text-ink/50">{registration.event.date_label}</span></span>
-                  {selected && <Icon name="check" size={16} className="shrink-0 text-[#1469a9]" />}
-                </button>
-              );
-            })}
-          </div>
-          <div className="grid grid-cols-2 gap-1 border-t border-ink/5 p-1.5">
-            <button type="button" onClick={() => choose('/dashboard')} className="rounded-xl px-3 py-2 text-xs font-bold text-[#0b4779] hover:bg-ink/5">All my events</button>
-            <a href="/events" className="rounded-xl px-3 py-2 text-center text-xs font-bold text-[#1469a9] hover:bg-ink/5">+ Find more</a>
-          </div>
+                  <span className="min-w-0 flex-1"><strong className="block truncate">{registration.event.short_name}</strong><span className="block truncate text-xs text-ink/50">{registration.event.date_label}</span></span>
+                  {registration.event.slug === activeSlug && <Icon name="check" size={16} className="shrink-0 text-[#1469a9]" />}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+        <div className="grid grid-cols-2 gap-1 border-t border-ink/5 p-1.5">
+          <button type="button" onClick={() => choose('/dashboard')} className="rounded-xl px-3 py-2 text-xs font-bold text-[#0b4779] hover:bg-ink/5">All my events</button>
+          <a href="/events" className="rounded-xl px-3 py-2 text-center text-xs font-bold text-[#1469a9] hover:bg-ink/5">+ Find more</a>
         </div>
-      )}
-    </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 

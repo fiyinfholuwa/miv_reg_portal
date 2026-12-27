@@ -7,6 +7,7 @@ import { api } from './adminApi';
 import { Field, ImageInput, card, input } from './adminUi';
 import { useEventOptions } from './PeopleViews';
 import { Badge, DataTable, Modal, Pagination, StatusTabs, TableToolbar, downloadCsv, formatDate, primaryButton, secondaryButton, useClientTable, type Column } from './table';
+import { Combobox } from '@/components/ui/combobox';
 
 const naira = (value: number) => `₦${value.toLocaleString('en-NG')}`;
 
@@ -52,7 +53,7 @@ function ProductForm({ product, events, onClose, onSaved }: { product: Product |
             <Field title="Price (₦)"><input required type="number" min="0" value={form.price} onChange={(event) => set('price', event.target.value)} className={input} /></Field>
             <Field title="Stock (blank = unlimited)"><input type="number" min="0" value={form.stock} onChange={(event) => set('stock', event.target.value)} className={input} /></Field>
             <Field title="Tag"><input value={form.tag} onChange={(event) => set('tag', event.target.value)} className={input} placeholder="New, Limited set…" /></Field>
-            <Field title="Event (optional)" className="sm:col-span-2"><select value={form.event_id} onChange={(event) => set('event_id', event.target.value)} className={input}><option value="">General merch (all events)</option>{events.filter((event) => event.id).map((event) => <option key={event.slug} value={String(event.id)}>{event.short_name}</option>)}</select></Field>
+            <Field title="Event (optional)" className="sm:col-span-2"><Combobox value={form.event_id} onValueChange={(value) => set('event_id', value)} options={[{ value: '', label: 'General merch (all events)' }, ...events.filter((event) => event.id).map((event) => ({ value: String(event.id), label: event.short_name }))]} searchPlaceholder="Search events" className={input} /></Field>
             <Field title="Order"><input type="number" min="0" value={form.sort_order} onChange={(event) => set('sort_order', event.target.value)} className={input} /></Field>
           </div>
           <div className="rounded-2xl bg-white p-4">

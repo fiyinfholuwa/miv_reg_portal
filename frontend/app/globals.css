@@ -7,6 +7,14 @@
 :root {
   --font-inter: 'DM Sans';
   --font-display: 'Barlow Condensed';
+  /* shadcn/ui tokens (components/ui) */
+  --popover: 0 0% 100%;
+  --popover-foreground: 212 77% 12%;
+  --foreground: 212 77% 12%;
+  --muted-foreground: 213 14% 41%;
+  --accent: 208 66% 94%;
+  --accent-foreground: 212 77% 12%;
+  --border: 212 21% 88%;
 }
 
 * { box-sizing: border-box; }
@@ -72,6 +80,7 @@ textarea {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
 /* Toasts (components/Toaster.tsx) */
+@keyframes miv-pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes miv-toast-in { from { opacity: 0; transform: translateX(24px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes miv-toast-progress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @keyframes miv-shake { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
@@ -130,3 +139,10 @@ html.lenis { scroll-behavior: auto; }
     .miv-footer-face { display: inline-block; animation: miv-footer-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
   }
 }
+
+/* Events and shop: colour strips that rise behind the opening, and the stage photo wipe. */
+.miv-strip { height: 100%; transform: skewX(-12deg); }
+@keyframes miv-strip-in { from { transform: translateY(100%) skewX(-12deg); } to { transform: skewX(-12deg); } }
+@keyframes miv-stage-in { from { clip-path: inset(0 0 0 100%); transform: scale(1.06); } to { clip-path: inset(0); transform: none; } }
+.miv-strip { animation: miv-strip-in 1.2s cubic-bezier(.16, 1, .3, 1) both; }
+.miv-stage-in { animation: miv-stage-in .8s cubic-bezier(.16, 1, .3, 1) both; }

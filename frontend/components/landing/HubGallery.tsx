@@ -6,6 +6,7 @@ import { sectionTitle } from './HubSections';
 import { ScrollTrigger, Words, useSectionMotion } from './motion';
 import type { HubEvent } from './hub-data';
 import type { GalleryItem, SiteContent } from '../../lib/site-content';
+import { Combobox } from '@/components/ui/combobox';
 
 function PlayIcon({ size }: { size: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="#00203f" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>;
@@ -153,11 +154,15 @@ export default function HubGallery({ events, content }: { events: HubEvent[]; co
         <div className="grid w-full grid-cols-2 gap-2 text-[#0c0d10] sm:w-[440px] sm:gap-3">
           <div className="relative">
             <label htmlFor="gallery-filter" className="sr-only">Filter by event</label>
-            <select id="gallery-filter" value={filter} onChange={(event) => setFilter(event.target.value)} className="h-[46px] w-full appearance-none rounded-full border-[1.5px] border-[#c9ced6] bg-white pl-3.5 pr-9 text-[13px] font-semibold text-[#0c0d10] outline-none focus:border-[#1460a1] sm:text-sm">
-              <option value="all">All events</option>
-              {events.map((event) => <option key={event.slug} value={event.slug}>{event.short_name}</option>)}
-            </select>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4d5460" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            <Combobox
+              id="gallery-filter"
+              value={filter}
+              onValueChange={setFilter}
+              options={[{ value: 'all', label: 'All events' }, ...events.map((event) => ({ value: event.slug, label: event.short_name }))]}
+              searchPlaceholder="Search events"
+              contentClassName="miv-hub-font"
+              className="h-[46px] w-full rounded-full border-[1.5px] border-[#c9ced6] bg-white px-3.5 text-[13px] font-semibold text-[#0c0d10] outline-none focus:border-[#1460a1] sm:text-sm"
+            />
           </div>
           <label className="flex h-[46px] items-center gap-2 rounded-full border-[1.5px] border-[#c9ced6] bg-white px-3.5 focus-within:border-[#1460a1]">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>

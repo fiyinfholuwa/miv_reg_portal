@@ -7,6 +7,7 @@ import { apiUrl } from '../../lib/api';
 import { logout, openRegistration, useHasSession } from './hub-data';
 import { useSiteContent } from '../../lib/site-content';
 import { landingFonts } from './fonts';
+import { Combobox } from '@/components/ui/combobox';
 
 const navLinks = [
   { label: 'Home', href: '/#top' },
@@ -213,7 +214,7 @@ export function PartnerModal({ close, type }: { close: () => void; type?: string
           <label className={label}>Full name<input required value={form.name} onChange={(event) => update('name', event.target.value)} className={field} placeholder="Your name" /></label>
           <label className={label}>Phone / WhatsApp<input value={form.phone} onChange={(event) => update('phone', event.target.value)} className={field} placeholder="+234 …" /></label>
           <label className={label}>Email<input required type="email" value={form.email} onChange={(event) => update('email', event.target.value)} className={field} placeholder="you@example.com" /></label>
-          <label className={label}>Partnership type<select value={form.type} onChange={(event) => update('type', event.target.value)} className={field}>{partnerTypes.map((type) => <option key={type}>{type}</option>)}</select></label>
+          <label className={label}>Partnership type<Combobox value={form.type} onValueChange={(value) => update('type', value)} options={partnerTypes} contentClassName="miv-hub-font" className={field} /></label>
           <label className={`${label} sm:col-span-2`}>Organization (optional)<input value={form.organization} onChange={(event) => update('organization', event.target.value)} className={field} /></label>
           <label className={`${label} sm:col-span-2`}>Message<textarea required value={form.message} onChange={(event) => update('message', event.target.value)} className={`${field} min-h-28`} placeholder="How would you like to partner?" /></label>
         </div>

@@ -96,7 +96,7 @@ export function StatsSection({ content, images }: { content: SiteContent['stats'
   );
 }
 
-function RegisterButton({ event, prominent }: { event: HubEvent; prominent?: boolean }) {
+export function RegisterButton({ event, prominent }: { event: HubEvent; prominent?: boolean }) {
   if (!event.registration_open) return <span className="text-[15px] font-medium text-[#4d5460]">Registration opens soon</span>;
   return (
     <button
@@ -111,7 +111,7 @@ function RegisterButton({ event, prominent }: { event: HubEvent; prominent?: boo
 }
 
 /** Dated gatherings first, soonest at the top; undated ones keep their saved order. */
-function byDate(a: HubEvent, b: HubEvent) {
+export function byDate(a: HubEvent, b: HubEvent) {
   const time = (event: HubEvent) => (event.starts_at ? Date.parse(event.starts_at) : Infinity);
   const [first, second] = [time(a), time(b)];
   return first === second ? 0 : first - second;
