@@ -87,7 +87,7 @@ function ProductRow({ product, routes, onAdd }: { product: ShopProduct; routes: 
 
   return (
     <article className="group grid bg-white sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-      <ShopLink href={href} routes={routes} aria-label={`View ${product.name}`} className="relative block aspect-[3/2] overflow-hidden bg-[#f4eddc] sm:h-full sm:min-h-full">
+      <ShopLink href={href} routes={routes} aria-label={`View ${product.name}`} className="relative block overflow-hidden bg-[#f4eddc] before:block before:pt-[66.66%] before:content-['']">
         <img key={image} src={image} {...photoSet(image, '(min-width: 1280px) 30vw, (min-width: 640px) 60vw, 100vw')} alt={`${product.name}${color ? ` in ${color}` : ''}`} loading="lazy" className="miv-fade absolute inset-0 h-full w-full object-cover transition-transform duration-1000 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.03]" />
         {soldOut && <span className="absolute left-0 top-4 bg-[#06142b] px-3.5 py-1 text-[15px] font-semibold text-white">Sold out</span>}
       </ShopLink>
