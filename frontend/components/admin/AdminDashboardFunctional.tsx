@@ -18,6 +18,7 @@ import { SettingsView } from './SettingsView';
 import { AdminIcon, type AdminIconName } from './AdminIcons';
 import { hasPermission, permissionSummary, type AdminPermission, type AdminPermissions } from './adminPermissions';
 import { Combobox } from '@/components/ui/combobox';
+import { Sheet, SheetCloseButton, SheetContent, SheetTitle } from '@/components/ui/sheet';
 
 
 type AdminPage = 'Overview' | 'Registrants' | 'Teams' | 'Accommodation' | 'Events' | 'Event content' | 'Broadcasts' | 'Testimonies' | 'Check-in' | 'Meals' | 'Landing page' | 'Partners' | 'Partner enquiries' | 'Follow-ups' | 'Shop products' | 'Store orders' | 'Settings';
@@ -164,15 +165,14 @@ export default function AdminDashboardFunctional() {
         </div>
       </div>
 
-      {mobileNavOpen && (
-        <div className="fixed inset-0 z-50 bg-[#001428]/60 lg:hidden" onClick={() => setMobileNavOpen(false)}>
-          <aside className="flex h-full w-[min(86vw,300px)] flex-col bg-[#001a2d] px-4 pb-[max(env(safe-area-inset-bottom),20px)] pt-5 text-white" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-center justify-between"><Brand /><button type="button" onClick={() => setMobileNavOpen(false)} className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-lg" aria-label="Close menu">×</button></div>
+      <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+        <SheetContent side="left" className="bg-[#001a2d] px-4 pb-[max(env(safe-area-inset-bottom),20px)] pt-5 text-white lg:hidden">
+            <SheetTitle className="sr-only">Admin menu</SheetTitle>
+            <div className="flex items-center justify-between"><Brand /><SheetCloseButton label="Close menu" className="bg-white/10 text-white hover:bg-white hover:text-[#001a2d]" /></div>
             <AdminNav active={active} permissions={permissions} onNavigate={() => setMobileNavOpen(false)} />
             <AccountFooter account={account} onLogout={() => void logout()} />
-          </aside>
-        </div>
-      )}
+        </SheetContent>
+      </Sheet>
     </main>
   );
 }

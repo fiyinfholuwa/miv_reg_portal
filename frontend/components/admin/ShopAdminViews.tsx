@@ -8,6 +8,7 @@ import { Field, ImageInput, card, input } from './adminUi';
 import { useEventOptions } from './PeopleViews';
 import { Badge, DataTable, Modal, Pagination, StatusTabs, TableToolbar, downloadCsv, formatDate, primaryButton, secondaryButton, useClientTable, type Column } from './table';
 import { Combobox } from '@/components/ui/combobox';
+import { confirmAction } from '../../lib/confirm';
 
 const naira = (value: number) => `₦${value.toLocaleString('en-NG')}`;
 
@@ -91,7 +92,7 @@ export function ShopProductsView() {
     try { await api(`/admin/shop/products/${product.id}`, { method: 'PATCH', body: JSON.stringify({ ...product, active: !product.active }) }); toast.success(product.active ? `${product.name} hidden.` : `${product.name} is visible.`); await load(); } catch (error) { toast.error(errorMessage(error, 'Could not update the product.')); }
   };
   const remove = async (product: Product) => {
-    if (!window.confirm(`Delete ${product.name}?`)) return;
+    if (!(await confirmAction({ title: `Delete ${product.name}?`, action: 'Delete product' }))) return;
     try { await api(`/admin/shop/products/${product.id}`, { method: 'DELETE' }); toast.success(`${product.name} deleted.`); await load(); } catch (error) { toast.error(errorMessage(error, 'Could not delete the product.')); }
   };
 

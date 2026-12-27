@@ -8,6 +8,8 @@ import QRCode from '../shop/QRCode';
 import { Countdown, api } from './ui';
 import { errorMessage, toast } from '../../lib/toast';
 import { BottomNav, Icon } from './DashboardChrome';
+import { Sheet, SheetCloseButton, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { confirmAction } from '../../lib/confirm';
 
 export type EventTab = 'pass' | 'programme' | 'live' | 'attending-card' | 'team' | 'publicity-kit' | 'testimonials' | 'hotels-travel';
 
@@ -108,13 +110,6 @@ function SectionNav({ event, tab, go }: { event: MivEvent; tab: EventTab; go: (h
   const extra = sections.filter((item) => !PRIMARY_TABS.includes(item.tab));
   const activeExtra = extra.find((item) => item.tab === tab);
 
-  useEffect(() => {
-    if (!sheetOpen) return;
-    const onKey = (keyEvent: KeyboardEvent) => { if (keyEvent.key === 'Escape') setSheetOpen(false); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [sheetOpen]);
-
   const open = (next: EventTab) => { setSheetOpen(false); go(eventTabHref(event, next)); };
   const pill = (active: boolean) => `flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 sm:px-3.5 text-xs font-bold transition sm:text-sm ${active ? 'bg-[#03284a] text-white shadow-sm' : 'bg-white text-ink/70 ring-1 ring-ink/10 hover:text-ink'}`;
 
@@ -142,13 +137,11 @@ function SectionNav({ event, tab, go }: { event: MivEvent; tab: EventTab; go: (h
         {extra.length > 0 && <button type="button" onClick={() => setSheetOpen(true)} className="min-h-10 rounded-full bg-white px-4 text-xs font-bold text-[#0b4779] ring-1 ring-ink/10">All sections</button>}
       </div>
 
-      {sheetOpen && (
-        <div className="fixed inset-0 z-[120] flex items-end bg-[#001428]/50 backdrop-blur-[2px] lg:hidden" role="dialog" aria-modal="true" aria-labelledby="sections-title" onMouseDown={(mouseEvent) => { if (mouseEvent.target === mouseEvent.currentTarget) setSheetOpen(false); }}>
-          <div className="miv-sheet max-h-[85dvh] w-full overflow-y-auto rounded-t-[1.75rem] bg-white px-4 pb-[max(env(safe-area-inset-bottom),16px)] pt-3">
-            <span className="mx-auto block h-1.5 w-10 rounded-full bg-ink/15" aria-hidden="true" />
-            <div className="mt-3 flex items-center justify-between">
-              <div><h2 id="sections-title" className="text-lg font-bold">{event.short_name}</h2><p className="text-xs text-ink/50">Everything for this event</p></div>
-              <button type="button" onClick={() => setSheetOpen(false)} className="grid h-9 w-9 place-items-center rounded-full bg-[#f4f5f7] text-lg" aria-label="Close">×</button>
+      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+        <SheetContent side="bottom" className="px-4 pb-[max(env(safe-area-inset-bottom),16px)] pt-4 lg:hidden">
+            <div className="flex items-center justify-between gap-3">
+              <div><SheetTitle className="text-lg font-bold">{event.short_name}</SheetTitle><p className="text-sm text-ink/60">Everything for this event</p></div>
+              <SheetCloseButton />
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2">
               {sections.map((item) => {
@@ -161,9 +154,8 @@ function SectionNav({ event, tab, go }: { event: MivEvent; tab: EventTab; go: (h
                 );
               })}
             </div>
-          </div>
-        </div>
-      )}
+        </SheetContent>
+      </Sheet>
     </>
   );
 }
@@ -359,7 +351,7 @@ function TeamPanel({ registration, onChange }: { registration: EventRegistration
     } catch (error) { toast.error(errorMessage(error, 'Could not join that team.')); } finally { setBusy(false); }
   };
   const leave = async () => {
-    if (!team || !window.confirm(`Leave ${team.name}?`)) return;
+    if (!team || !(await confirmAction({ title: `Leave ${team.name}?`, action: 'Leave team' }))) return;
     setBusy(true);
     try { const data = await api(`/auth/events/${event.slug}/team`, { method: 'DELETE' }); onChange({ ...registration, team: null }); toast.info(data.message); } catch (error) { toast.error(errorMessage(error, 'Could not leave the team.')); } finally { setBusy(false); }
   };

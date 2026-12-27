@@ -6,6 +6,7 @@ import { api } from './adminApi';
 import { Field, PasswordInput, card, input } from './adminUi';
 import { Badge, Modal, formatDate, primaryButton, secondaryButton } from './table';
 import { PermissionPicker, hasPermission, permissionSummary, type AdminPermissions } from './adminPermissions';
+import { confirmAction } from '../../lib/confirm';
 
 type Profile = { id: number; name: string; email: string; phone: string | null; permissions: AdminPermissions; sessions: number; created_at: string | null };
 type AdminUser = { id: number; name: string; email: string; permissions: AdminPermissions; created_at: string | null };
@@ -126,8 +127,8 @@ export function SettingsView({ onProfileChange }: { onProfileChange?: (profile: 
     });
   };
 
-  const removeAdmin = (admin: AdminUser) => {
-    if (!window.confirm(`Remove admin access for ${admin.name}? They will be signed out.`)) return;
+  const removeAdmin = async (admin: AdminUser) => {
+    if (!(await confirmAction({ title: `Remove admin access for ${admin.name}?`, description: 'They will be signed out.', action: 'Remove access' }))) return;
     void run(`remove-${admin.id}`, async () => {
       try { const data = await api(`/admin/admins/${admin.id}`, { method: 'DELETE' }); toast.success(data.message); await load(); } catch (error) { toast.error(errorMessage(error, 'Could not remove admin access.')); }
     });

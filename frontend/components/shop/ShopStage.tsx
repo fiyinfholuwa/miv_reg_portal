@@ -66,8 +66,8 @@ export default function ShopStage({ products, count, total }: { products: ShopPr
               {lineup.map((item, index) => {
                 const active = item === product;
                 return (
-                  <button key={item.id ?? item.name} type="button" aria-pressed={active} aria-label={`Show ${item.name}`} onClick={() => { if (!active) show(index); }} className={`relative aspect-[3/2] overflow-hidden bg-[#f4eddc] outline outline-[3px] outline-offset-[-3px] transition-[outline-color,opacity] duration-300 ${active ? 'outline-[#c8322a]' : 'opacity-75 outline-transparent hover:opacity-100'}`}>
-                    <img src={productImage(item)} {...photoSet(productImage(item), '18vw')} alt="" className="relative -z-10 h-full w-full object-cover" />
+                  <button key={item.id ?? item.name} type="button" aria-pressed={active} aria-label={`Show ${item.name}`} onClick={() => { if (!active) show(index); }} className={`relative aspect-[3/2] overflow-hidden bg-[#f4eddc] transition-opacity duration-300 after:absolute after:inset-0 after:border-[3px] after:transition-colors ${active ? 'after:border-[#c8322a]' : 'opacity-75 after:border-transparent hover:opacity-100'}`}>
+                    <img src={productImage(item)} {...photoSet(productImage(item), '18vw')} alt="" className="h-full w-full object-cover" />
                   </button>
                 );
               })}

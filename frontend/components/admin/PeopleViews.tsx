@@ -6,6 +6,7 @@ import { api } from './adminApi';
 import { Field, PasswordInput, card, input } from './adminUi';
 import { Badge, DataTable, Modal, Pagination, StatusBadge, StatusTabs, TableToolbar, dangerButton, formatDate, primaryButton, secondaryButton, useClientTable, type Column } from './table';
 import { Combobox } from '@/components/ui/combobox';
+import { confirmAction } from '../../lib/confirm';
 
 type EventOption = { id?: number; slug: string; short_name: string };
 type RegistrantEvent = { registration_id: number; slug: string; short_name: string; ticket_code: string; attendance_mode: string | null; needs_accommodation?: boolean; accommodation_type?: 'free' | 'paid' | null; is_miv_member?: boolean | null; team: string | null; checked_in_at: string | null };
@@ -278,7 +279,7 @@ export function TeamsView() {
   const table = useClientTable(teams, { search: (team) => `${team.name} ${team.code} ${team.leader?.name ?? ''}`, filters: { fill: (team, value) => value === 'empty' ? team.members_count === 0 : value === 'full' ? team.capacity !== null && team.members_count >= team.capacity : true }, date: (team) => team.created_at });
 
   const remove = async (team: Team) => {
-    if (!window.confirm(`Delete ${team.name}? Its ${team.members_count} member(s) stay registered without a team.`)) return;
+    if (!(await confirmAction({ title: `Delete ${team.name}?`, description: `${team.members_count} member${team.members_count === 1 ? ' stays' : 's stay'} registered without a team.`, action: 'Delete team' }))) return;
     try { await api(`/admin/teams/${team.id}`, { method: 'DELETE' }); toast.success(`${team.name} deleted.`); await load(); } catch (error) { toast.error(errorMessage(error, 'Could not delete the team.')); }
   };
   const copy = (code: string) => { void navigator.clipboard?.writeText(code).then(() => toast.success(`Copied ${code}.`)); };

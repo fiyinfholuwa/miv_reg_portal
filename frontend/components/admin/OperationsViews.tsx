@@ -9,6 +9,7 @@ import QrScanner from './QrScanner';
 import { PartnerForm } from './EngagementViews';
 import { Badge, DataTable, Modal, Pagination, StatusBadge, StatusTabs, TableToolbar, dangerButton, formatDate, primaryButton, secondaryButton, useClientTable, type Column } from './table';
 import { Combobox } from '@/components/ui/combobox';
+import { confirmAction } from '../../lib/confirm';
 
 const MEALS = ['Breakfast', 'Lunch', 'Dinner'] as const;
 
@@ -92,7 +93,7 @@ export function CheckInView({ desk = 'check-in' }: { desk?: 'check-in' | 'meals'
   };
 
   const undo = async () => {
-    if (!current || !window.confirm(`Undo today’s check-in for ${current.name}?`)) return;
+    if (!current || !(await confirmAction({ title: `Undo today’s check-in for ${current.name}?`, action: 'Undo check-in' }))) return;
     try { const data = await api(`/admin/check-in/${current.id}`, { method: 'DELETE' }); setCurrent(data.registration); toast.info(data.message); void loadStats(); } catch (error) { toast.error(errorMessage(error, 'Could not undo.')); }
   };
 
@@ -229,7 +230,7 @@ export function BroadcastsView() {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (form.status === 'sent' && !window.confirm('Send this broadcast by email to every verified delegate now?')) return;
+    if (form.status === 'sent' && !(await confirmAction({ title: 'Send this broadcast now?', description: 'It goes by email to every verified delegate.', action: 'Send broadcast', tone: 'default' }))) return;
     setSaving(true);
     try {
       const data = await api('/admin/broadcasts', { method: 'POST', body: JSON.stringify({ title: form.title, body: form.body, status: form.status, scheduled_at: form.status === 'scheduled' && form.scheduled_at ? `${form.scheduled_at}:00+01:00` : null }) });
@@ -241,7 +242,7 @@ export function BroadcastsView() {
   };
 
   const remove = async (item: Broadcast) => {
-    if (!window.confirm(`Delete “${item.title}”? This removes it from delegates’ dashboards. Emails already sent cannot be recalled.`)) return;
+    if (!(await confirmAction({ title: `Delete “${item.title}”?`, description: 'This removes it from delegates’ dashboards. Emails already sent cannot be recalled.', action: 'Delete broadcast' }))) return;
     try {
       await api(`/admin/broadcasts/${item.id}`, { method: 'DELETE' });
       setReading((current) => current?.id === item.id ? null : current);

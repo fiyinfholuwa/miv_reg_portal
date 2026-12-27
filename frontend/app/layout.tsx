@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import ConfirmHost from '../components/ConfirmHost';
 import Toaster from '../components/Toaster';
 import PushPrompt from '../components/PushPrompt';
 import './globals.css';
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body suppressHydrationWarning>
         {children}
+        <ConfirmHost />
         <Toaster />
         <PushPrompt />
       </body>

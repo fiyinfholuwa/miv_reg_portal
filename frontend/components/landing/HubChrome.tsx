@@ -8,6 +8,9 @@ import { logout, openRegistration, useHasSession } from './hub-data';
 import { useSiteContent } from '../../lib/site-content';
 import { landingFonts } from './fonts';
 import { Combobox } from '@/components/ui/combobox';
+import { photoSet } from '../../lib/photos';
+import { Dialog, DialogCloseButton, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Sheet, SheetCloseButton, SheetContent, SheetTitle } from '@/components/ui/sheet';
 
 const navLinks = [
   { label: 'Home', href: '/#top' },
@@ -62,13 +65,6 @@ export function HubNav({ registerSlug = 'imlc', variant = 'overlay', compact = f
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
-
   const partnerClass = 'transition hover:text-white';
 
   return (
@@ -94,21 +90,20 @@ export function HubNav({ registerSlug = 'imlc', variant = 'overlay', compact = f
           </nav>
         </div>
       </div>
-      {open && (
-        <div className="miv-hub-font fixed inset-0 z-[90] bg-[#001428]/70 backdrop-blur-sm lg:hidden" onClick={() => setOpen(false)}>
-          <div className="ml-auto flex h-full w-[min(100%,340px)] flex-col gap-2 bg-[#001428] p-6 text-[#faf6ec]" role="dialog" aria-modal="true" aria-label="Menu" onClick={(event) => event.stopPropagation()}>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="right" className="miv-hub-font gap-2 bg-[#06142b] p-6 text-[#faf6ec] lg:hidden">
+            <SheetTitle className="sr-only">Menu</SheetTitle>
             <header className="mb-6 flex items-center justify-between">
               <img src="/images/miv-logo.png" alt="MIV" className="h-10 w-10 object-contain" />
-              <button type="button" onClick={() => setOpen(false)} className="grid h-[42px] w-[42px] place-items-center rounded-full bg-white/[.14] text-2xl leading-none" aria-label="Close menu">×</button>
+              <SheetCloseButton label="Close menu" className="bg-white/[.14] text-white hover:bg-white hover:text-[#06142b]" />
             </header>
             {navLinks.map((link) => <Link key={link.label} href={link.href} onClick={() => setOpen(false)} className="border-b border-white/10 py-3 text-lg font-semibold">{link.label}</Link>)}
             <button type="button" onClick={() => { setOpen(false); openPartner(); }} className="border-b border-white/10 py-3 text-left text-lg font-semibold">Partner</button>
             <AccountLink hasSession={hasSession} className="border-b border-white/10 py-3 text-left text-lg font-semibold" />
             {hasSession && <button type="button" onClick={() => { setOpen(false); void logout(); }} className="mt-6 rounded-full border border-white/25 py-[15px] text-[15px] font-bold text-[#faf6ec]">Log out</button>}
             {!hasSession && <button type="button" onClick={() => { setOpen(false); openRegistration({ event: registerSlug }); }} className="mt-6 rounded-full bg-[#a82e26] py-[15px] text-[15px] font-bold text-white">Register Now</button>}
-          </div>
-        </div>
-      )}
+        </SheetContent>
+      </Sheet>
       <PartnerModalHost />
     </>
   );
@@ -166,18 +161,13 @@ export function HubFooter() {
   );
 }
 
+const partnerPhoto = '/images/photos/hd/pray-over-1600.webp';
+
 export function PartnerModal({ close, type }: { close: () => void; type?: string }) {
   const partnerTypes = useSiteContent().partner.types;
   const [form, setForm] = useState({ name: '', email: '', phone: '', organization: '', type: type ?? partnerTypes[1] ?? partnerTypes[0] ?? 'Partner', message: '' });
   const [saving, setSaving] = useState(false);
   const update = (field: keyof typeof form, value: string) => setForm((current) => ({ ...current, [field]: value }));
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') close(); };
-    window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
-  }, [close]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -200,16 +190,21 @@ export function PartnerModal({ close, type }: { close: () => void; type?: string
     }
   };
 
-  const field = 'mt-2 w-full rounded-xl border-[1.5px] border-[#c9ced6] bg-white px-4 py-3 text-base font-normal normal-case tracking-normal text-[#0c0d10] outline-none focus:border-[#1460a1]';
+  const field = 'mt-1.5 w-full border-[1.5px] border-[#b8c3cf] bg-white px-4 py-3 text-base font-normal text-[#0c0d10] outline-none focus:border-[#1460a1]';
   const label = 'text-sm font-semibold text-[#22262e]';
 
   return (
-    <div className="miv-hub-font fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-[#001428]/45 p-4 backdrop-blur-[3px]" role="dialog" aria-modal="true" aria-labelledby="partner-title" onClick={close}>
-      <form onSubmit={submit} onClick={(event) => event.stopPropagation()} className="relative w-full max-w-2xl rounded-[24px] bg-[#faf6ec] p-6 shadow-2xl sm:p-9">
-        <button type="button" onClick={close} className="absolute right-5 top-5 grid h-10 w-10 place-items-center rounded-full border border-[#c9ced6] text-xl text-[#4d5460]" aria-label="Close partner form">×</button>
-        <span className="text-[15px] font-semibold text-[#a82e26]">Partnership</span>
-        <h2 id="partner-title" className="mt-2 pr-10 text-[32px] font-semibold leading-[1.05] tracking-[-0.02em] text-[#0c0d10] sm:text-[40px]">Partner with the vision</h2>
-        <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[#4d5460]">Tell us how you would like to stand with MIV and the partnership team will follow up.</p>
+    <Dialog open onOpenChange={(open) => { if (!open) close(); }}>
+      <DialogContent aria-describedby="partner-note" className={`miv-hub-font ${landingFonts} overflow-hidden rounded-t-[1.5rem] bg-[#faf6ec] sm:max-w-2xl sm:rounded-none lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]`}>
+        <div className="relative hidden bg-[#b32a23] lg:block">
+          <img src={partnerPhoto} {...photoSet(partnerPhoto, '1000px')} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(120,22,17,.92),transparent_55%)]" />
+          <p className="absolute inset-x-8 bottom-8 m-0 font-[family-name:var(--font-quote)] text-[30px] italic leading-[1.2] text-white [text-wrap:balance]">Stand with MIV to train leaders and reach the unreached.</p>
+        </div>
+        <form onSubmit={submit} className="relative p-6 pb-[max(env(safe-area-inset-bottom),24px)] sm:p-9">
+        <DialogCloseButton label="Close partner form" className="absolute right-5 top-5 bg-[#e9edf2]" />
+        <DialogTitle className="m-0 pr-12 !font-display text-[32px] font-normal uppercase leading-[1.1] text-[#00203f] sm:text-[42px]">Partner with the vision</DialogTitle>
+        <DialogDescription id="partner-note" className="m-0 mt-2 max-w-xl text-base leading-[1.55] text-[#4d5460]">Tell us how you would like to stand with MIV and the partnership team will follow up.</DialogDescription>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <label className={label}>Full name<input required value={form.name} onChange={(event) => update('name', event.target.value)} className={field} placeholder="Your name" /></label>
           <label className={label}>Phone / WhatsApp<input value={form.phone} onChange={(event) => update('phone', event.target.value)} className={field} placeholder="+234 …" /></label>
@@ -219,9 +214,10 @@ export function PartnerModal({ close, type }: { close: () => void; type?: string
           <label className={`${label} sm:col-span-2`}>Message<textarea required value={form.message} onChange={(event) => update('message', event.target.value)} className={`${field} min-h-28`} placeholder="How would you like to partner?" /></label>
         </div>
         <div className="mt-6 flex justify-end">
-          <button type="submit" disabled={saving} className="rounded-full bg-[#8c1f1c] px-7 py-4 text-[15px] font-bold text-white transition hover:bg-[#6f0000] disabled:opacity-60">{saving ? 'Sending…' : 'Send enquiry →'}</button>
+          <button type="submit" disabled={saving} className="-skew-x-6 bg-[#c8322a] px-8 py-4 font-bold text-white transition-colors duration-300 hover:bg-[#06142b] disabled:opacity-60"><span className="block skew-x-6">{saving ? 'Sending…' : 'Send enquiry'}</span></button>
         </div>
-      </form>
-    </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

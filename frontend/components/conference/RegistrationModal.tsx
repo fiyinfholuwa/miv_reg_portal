@@ -23,6 +23,9 @@ import {
   withRetry,
 } from '../../lib/events';
 import { Combobox } from '@/components/ui/combobox';
+import { photoSet } from '../../lib/photos';
+import { landingFonts } from '../landing/fonts';
+import { Dialog, DialogCloseButton, DialogContent, DialogTitle } from '@/components/ui/dialog';
 
 /**
  * One registration flow for every MIV event.
@@ -65,7 +68,6 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
   const [isMember, setIsMember] = useState<boolean | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
-  const dialogRef = useRef<HTMLDivElement>(null);
   const returnToRef = useRef('/dashboard');
   const lastDetailRef = useRef<OpenDetail>({});
   // Each start (or close) gets a new number, so a slower, older load cannot take over.
@@ -211,19 +213,6 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
     };
   }, [start, defaultEvent]);
 
-  useEffect(() => {
-    if (!open) return;
-    document.body.style.overflow = 'hidden';
-    const onKey = (keyEvent: KeyboardEvent) => { if (keyEvent.key === 'Escape') close(); };
-    window.addEventListener('keydown', onKey);
-    dialogRef.current?.focus();
-    return () => {
-      document.body.style.overflow = '';
-      window.removeEventListener('keydown', onKey);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-
   function close() {
     runRef.current += 1;
     setOpen(false);
@@ -361,16 +350,16 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
   };
 
   return (
-    <div className="fixed inset-0 z-[100] overflow-y-auto bg-[#001428]/70 p-3 backdrop-blur-sm sm:p-6 lg:p-10" onMouseDown={(mouseEvent) => { if (mouseEvent.target === mouseEvent.currentTarget) close(); }}>
-      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="registration-title" className="mx-auto flex max-w-5xl overflow-hidden rounded-[28px] bg-[#faf6ec] text-[#0c0d10] shadow-[0_26px_60px_rgba(0,20,40,.35)] outline-none" style={{ fontFamily: "'Barlow', var(--font-inter), system-ui, sans-serif" }}>
-        <aside className="hidden w-[230px] shrink-0 flex-col bg-[#001428] p-6 text-[#faf6ec] md:flex">
+    <Dialog open onOpenChange={(next) => { if (!next) close(); }}>
+      <DialogContent className={`${landingFonts} flex overflow-hidden rounded-t-[1.5rem] bg-[#faf6ec] text-[#0c0d10] sm:max-w-5xl sm:rounded-none`} style={{ fontFamily: "'Barlow', var(--font-inter), system-ui, sans-serif" }}>
+        <aside className="hidden w-[230px] shrink-0 flex-col bg-[#06142b] p-6 text-[#faf6ec] md:flex">
           <div className="flex items-center gap-3">
             <img src="/images/miv-logo.png" alt="" className="h-10 w-10 object-contain" />
             <span className="text-sm font-bold leading-tight">The Men of<br />Issachar Vision</span>
           </div>
           {event && (
-            <div className="mt-8 overflow-hidden rounded-2xl bg-white/10">
-              {event.image && <img src={event.image} alt="" className="h-24 w-full object-cover" />}
+            <div className="mt-8 overflow-hidden bg-white/10">
+              {event.image && <img src={event.image} {...photoSet(event.image, '260px')} alt="" className="aspect-[3/2] w-full object-cover" />}
               <div className="p-3">
                 <p className="text-[11px] font-semibold text-[#bcd6ec]">{event.date_label}</p>
                 <p className="mt-1 text-sm font-bold leading-snug">{event.title}</p>
@@ -394,9 +383,9 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
           <div className="flex items-start justify-between gap-4 px-6 pt-6 sm:px-9 sm:pt-9">
             <div>
               <p className="text-sm font-semibold text-[#a82e26]">{event ? event.short_name : 'MIV events'}{!['loading', 'done', 'already', 'unavailable', 'missing'].includes(step) ? ` · Step ${stepIndex + 1} of ${steps.length}` : ''}</p>
-              <h2 id="registration-title" className="mt-2 text-[clamp(2rem,4.5vw,2.75rem)] font-semibold leading-[1.05] tracking-[-0.02em] text-[#0c0d10]">{titles[step]}</h2>
+              <DialogTitle className="m-0 mt-1.5 !font-display text-[32px] font-normal uppercase leading-[1.1] text-[#00203f] [text-wrap:balance] sm:text-[42px]">{titles[step]}</DialogTitle>
             </div>
-            <button type="button" onClick={close} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#c9ced6] text-xl text-[#4d5460] transition hover:bg-[#001428] hover:text-white" aria-label="Close registration">×</button>
+            <DialogCloseButton label="Close registration" className="bg-[#e9edf2]" />
           </div>
 
           <form onSubmit={submit} className="flex flex-1 flex-col px-6 pb-6 pt-6 sm:px-9 sm:pb-9" noValidate={step === 'loading'}>
@@ -539,14 +528,14 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
 
             <div className="mt-8 flex items-center justify-between gap-4 border-t border-[#e4e7ec] pt-5">
               {step === 'done' || step === 'already' ? <span /> : <button type="button" onClick={goBack} className="px-1 py-3 text-sm font-bold text-[#0c4c8a]">{step === 'otp' ? 'Back' : 'Cancel'}</button>}
-              {step !== 'missing' && <button type="submit" disabled={submitting || step === 'loading'} className="rounded-full bg-[#a82e26] px-7 py-3.5 text-[15px] font-bold text-white transition hover:bg-[#8c1f1c] disabled:cursor-wait disabled:opacity-60">
-                {submitting ? 'Please wait…' : submitLabel[step]}
+              {step !== 'missing' && <button type="submit" disabled={submitting || step === 'loading'} className="-skew-x-6 bg-[#c8322a] px-7 py-3.5 text-base font-bold text-white transition-colors duration-300 hover:bg-[#06142b] disabled:cursor-wait disabled:opacity-60">
+                <span className="block skew-x-6">{submitting ? 'Please wait…' : submitLabel[step]}</span>
               </button>}
             </div>
           </form>
         </section>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

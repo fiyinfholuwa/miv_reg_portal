@@ -6,6 +6,7 @@ import { errorMessage, toast } from '../../lib/toast';
 import { api } from './adminApi';
 import { Field, ImageInput, card, input } from './adminUi';
 import { Pagination, StatusTabs, TableToolbar, primaryButton, secondaryButton, useClientTable } from './table';
+import { confirmAction } from '../../lib/confirm';
 
 type AdminEvent = MivEvent & { registrations_count: number; sort_order: number };
 type Draft = {
@@ -136,7 +137,7 @@ export default function EventsManager({ onManageContent }: { onManageContent: ()
   };
 
   const remove = async (event: AdminEvent) => {
-    if (!window.confirm(`Delete ${event.short_name}? This cannot be undone.`)) return;
+    if (!(await confirmAction({ title: `Delete ${event.short_name}?`, description: 'This cannot be undone.', action: 'Delete event' }))) return;
     try { await api(`/admin/events/${event.slug}`, { method: 'DELETE' }); toast.success(`${event.short_name} deleted.`); await load(); } catch (error) { toast.error(errorMessage(error, 'Could not delete the event.')); }
   };
 

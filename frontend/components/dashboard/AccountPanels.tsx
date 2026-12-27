@@ -7,6 +7,7 @@ import { api } from './ui';
 import QRCode from '../shop/QRCode';
 import { errorMessage, toast } from '../../lib/toast';
 import { Combobox } from '@/components/ui/combobox';
+import { Dialog, DialogCloseButton, DialogContent, DialogTitle } from '@/components/ui/dialog';
 
 type ShopOrder = { id: number; reference: string; status: string; total: number; currency: string; pickup_code: string | null; paid_at: string | null; created_at: string | null; items: { name: string; color?: string | null; size?: string | null; quantity: number; line_total: number }[] };
 
@@ -20,20 +21,15 @@ const itemLabel = (item: ShopOrder['items'][number]) => `${item.name}${variantLa
 
 /** Full-screen pickup pass: big scannable QR code on white for the store scanner. */
 function PickupQRCode({ order, onClose }: { order: ShopOrder; onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
   if (!order.pickup_code) return null;
   const copy = () => { void navigator.clipboard?.writeText(order.pickup_code ?? '').then(() => toast.success('Pickup code copied.')).catch(() => toast.error('Copy is blocked in this browser.')); };
 
   return (
-    <div className="fixed inset-0 z-[150] flex items-end justify-center bg-[#001428]/60 p-0 backdrop-blur-sm sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="pickup-title" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className="w-full max-w-xl rounded-t-[1.75rem] bg-white p-5 shadow-2xl sm:rounded-[1.75rem] sm:p-8">
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="rounded-t-[1.75rem] p-5 pb-[max(env(safe-area-inset-bottom),20px)] sm:rounded-[1.75rem] sm:p-8">
         <div className="flex items-start justify-between gap-3">
-          <div><p className="text-xs font-bold uppercase tracking-[.14em] text-[#2f7d4f]">Ready for pickup</p><h2 id="pickup-title" className="mt-1 text-xl font-bold">Show this at the store</h2></div>
-          <button type="button" onClick={onClose} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f4f5f7] text-xl" aria-label="Close">×</button>
+          <div><p className="text-sm font-bold text-[#2f7d4f]">Ready for pickup</p><DialogTitle className="mt-1 text-xl font-bold">Show this at the store</DialogTitle></div>
+          <DialogCloseButton />
         </div>
         <div className="mt-5 rounded-2xl border border-ink/10 bg-white px-2 py-4 sm:px-4">
           <QRCode value={order.pickup_code} size={260} />
@@ -48,8 +44,8 @@ function PickupQRCode({ order, onClose }: { order: ShopOrder; onClose: () => voi
           <button type="button" onClick={copy} className="flex-1 rounded-full border border-ink/15 py-3 text-sm font-bold text-[#0b4779]">Copy code</button>
           <button type="button" onClick={onClose} className="flex-1 rounded-full bg-[#03284a] py-3 text-sm font-bold text-white">Done</button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

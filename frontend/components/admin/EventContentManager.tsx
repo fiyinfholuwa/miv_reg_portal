@@ -7,6 +7,7 @@ import { api } from './adminApi';
 import { Field, ImageInput, SaveBar, card, input, label } from './adminUi';
 import { Modal, primaryButton, secondaryButton } from './table';
 import { Combobox } from '@/components/ui/combobox';
+import { confirmAction } from '../../lib/confirm';
 
 type AdminEvent = MivEvent & { publicity: { caption: string | null; assets: { title: string; image: string }[] }; registrations_count: number };
 type Tab = 'Programme' | 'Live' | 'Publicity kit' | 'Hotels';
@@ -61,7 +62,7 @@ function ProgrammeEditor({ event, onSaved }: { event: AdminEvent; onSaved: (even
     if (await persist(next, dayModal.index === null ? 'Day added.' : 'Day updated.')) setDayModal(null);
   };
   const removeDay = async (index: number) => {
-    if (!window.confirm(`Remove ${days[index].day} and its ${days[index].sessions.length} session(s)?`)) return;
+    if (!(await confirmAction({ title: `Remove ${days[index].day}?`, description: `Its ${days[index].sessions.length} session${days[index].sessions.length === 1 ? '' : 's'} will be removed too.`, action: 'Remove day' }))) return;
     await persist(days.filter((_, position) => position !== index), 'Day removed.');
   };
   const saveSession = async (formEvent: FormEvent<HTMLFormElement>) => {
@@ -190,7 +191,7 @@ function PublicityEditor({ event, onSaved }: { event: AdminEvent; onSaved: (even
     const next = modal.index === null ? [...assets, asset] : assets.map((item, index) => index === modal.index ? asset : item);
     if (await persist(next, caption, modal.index === null ? 'Flyer added.' : 'Flyer updated.')) setModal(null);
   };
-  const remove = async (index: number) => { if (window.confirm(`Remove ${assets[index].title}?`)) await persist(assets.filter((_, position) => position !== index), caption, 'Flyer removed.'); };
+  const remove = async (index: number) => { if (await confirmAction({ title: `Remove ${assets[index].title}?`, action: 'Remove flyer' })) await persist(assets.filter((_, position) => position !== index), caption, 'Flyer removed.'); };
 
   return (
     <div className="grid gap-4">
@@ -241,7 +242,7 @@ function HotelsEditor({ event, onSaved }: { event: AdminEvent; onSaved: (event: 
     const next = modal.index === null ? [...hotels, modal.hotel] : hotels.map((hotel, index) => index === modal.index ? modal.hotel : hotel);
     if (await persist({ hotels: next.map(cleanHotel) }, modal.index === null ? `${modal.hotel.name} added.` : `${modal.hotel.name} saved.`)) setModal(null);
   };
-  const remove = async (index: number) => { if (window.confirm(`Remove ${hotels[index].name}?`)) await persist({ hotels: hotels.filter((_, position) => position !== index).map(cleanHotel) }, 'Hotel removed.'); };
+  const remove = async (index: number) => { if (await confirmAction({ title: `Remove ${hotels[index].name}?`, action: 'Remove hotel' })) await persist({ hotels: hotels.filter((_, position) => position !== index).map(cleanHotel) }, 'Hotel removed.'); };
   const set = (patch: Partial<Hotel>) => setModal((current) => current && { ...current, hotel: { ...current.hotel, ...patch } });
 
   return (

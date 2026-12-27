@@ -23,6 +23,10 @@ const PopoverContent = React.forwardRef<
       collisionPadding={12}
       // Escape closes this popover only, not the form or sheet it was opened from.
       onEscapeKeyDown={(event) => { event.stopPropagation(); onEscapeKeyDown?.(event); }}
+      // Inside a dialog the page's scroll lock would otherwise stop the list from scrolling.
+      data-lenis-prevent
+      onWheel={(event) => event.stopPropagation()}
+      onTouchMove={(event) => event.stopPropagation()}
       // React events cross the portal; keep clicks away from clickable rows and backdrops.
       onClick={(event) => { event.stopPropagation(); onClick?.(event); }}
       className={cn(

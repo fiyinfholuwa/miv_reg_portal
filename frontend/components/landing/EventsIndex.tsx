@@ -108,7 +108,7 @@ function Ticket({ event }: { event: HubEvent }) {
 
 function PhotoEvent({ event }: { event: HubEvent }) {
   return (
-    <li className="group flex flex-col sm:[&:nth-child(even)]:mt-10 sm:[&:nth-child(even)]:-mb-10 lg:[&:nth-child(even)]:m-0 lg:[&:nth-child(3n+2)]:-mb-12 lg:[&:nth-child(3n+2)]:mt-12">
+    <li className="group flex flex-col">
       <Link href={`/events/${event.slug}`} tabIndex={-1} aria-hidden="true" data-wipe className="block aspect-[3/2] overflow-hidden bg-[#06142b]">{event.image && <img src={event.image} {...photoSet(event.image, '(min-width: 1024px) 34vw, (min-width: 640px) 50vw, 100vw')} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-1000 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.03]" />}</Link>
       <h3 className="m-0 mt-4 text-[20px] font-semibold leading-[1.2] tracking-[-0.01em] text-[#00203f] lg:text-[22px]"><Link href={`/events/${event.slug}`} className="underline-offset-[5px] hover:text-[#c8322a] hover:underline">{event.title}</Link></h3>
       <p className="m-0 mb-4 mt-1 text-base leading-[1.5] text-[#4d5460]">{event.summary}</p>
@@ -129,7 +129,7 @@ function PhotoGroup({ heading, note, events, className }: { heading: string; not
           <h2 data-words className={`${sectionTitle} text-[#00203f]`}><Words text={heading} /></h2>
           <p className="m-0 max-w-[360px] text-base leading-[1.6] text-[#4d5460] lg:pb-1">{note}</p>
         </div>
-        <ul className="m-0 mt-8 grid list-none gap-x-6 gap-y-10 p-0 sm:grid-cols-2 sm:pb-10 lg:mt-10 lg:grid-cols-3 lg:gap-y-12 lg:pb-12">{shown.map((event) => <PhotoEvent key={event.slug} event={event} />)}</ul>
+        <ul className="m-0 mt-8 grid list-none gap-x-6 gap-y-10 p-0 sm:grid-cols-2 lg:mt-10 lg:grid-cols-3 lg:gap-y-12">{shown.map((event) => <PhotoEvent key={event.slug} event={event} />)}</ul>
         {events.length > limit && <button type="button" onClick={() => setLimit((value) => value + PAGE_SIZE)} className="mt-10 -skew-x-6 border-2 border-[#00203f]/25 px-7 py-3.5 text-base font-bold text-[#00203f] transition-colors duration-300 hover:border-[#c8322a] hover:bg-[#c8322a] hover:text-white"><span className="block skew-x-6">Show more events</span></button>}
       </div>
     </section>

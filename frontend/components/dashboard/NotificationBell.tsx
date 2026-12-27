@@ -1,10 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { PushStatus, disablePush, enablePush, pushStatus, registerServiceWorker } from '../../lib/push';
 import { toast } from '../../lib/toast';
 import { Icon } from './DashboardChrome';
 import { api } from './ui';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Sheet, SheetCloseButton, SheetContent, SheetTitle } from '@/components/ui/sheet';
 
 type Notice = { id: string; kind: string; title: string; body: string; link: string | null; read: boolean; created_at: string | null };
 type Feed = { notifications: Notice[]; unread_count: number };
@@ -41,9 +43,9 @@ const PUSH_HELP: Record<PushStatus, string> = {
 export default function NotificationBell({ go }: { go: (href: string) => void }) {
   const [feed, setFeed] = useState<Feed>({ notifications: [], unread_count: 0 });
   const [open, setOpen] = useState(false);
+  const [phone, setPhone] = useState(false);
   const [push, setPush] = useState<PushStatus>('off');
   const [pushBusy, setPushBusy] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
 
   const load = useCallback(() => api('/auth/notifications').then((data: Feed) => setFeed(data)).catch(() => undefined), []);
 
@@ -58,15 +60,6 @@ export default function NotificationBell({ go }: { go: (href: string) => void })
     document.addEventListener('visibilitychange', onVisible);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('miv-push-changed', onPushChanged); };
   }, [load]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (event: MouseEvent) => { if (window.innerWidth >= 640 && !ref.current?.contains(event.target as Node)) setOpen(false); };
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
-    document.addEventListener('mousedown', onPointer);
-    document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('mousedown', onPointer); document.removeEventListener('keydown', onKey); };
-  }, [open]);
 
   const markRead = async (ids?: string[]) => {
     try {
@@ -97,16 +90,21 @@ export default function NotificationBell({ go }: { go: (href: string) => void })
     }
   };
 
+  const toggle = (next: boolean) => {
+    setPhone(window.innerWidth < 640);
+    setOpen(next);
+  };
+
   const unread = feed.unread_count;
   const canToggle = push === 'on' || push === 'off' || push === 'denied';
 
   const panel = (
     <>
       <div className="flex items-center justify-between gap-3 border-b border-ink/5 px-4 py-3">
-        <h2 className="text-base font-bold">Notifications</h2>
+        {phone ? <SheetTitle className="text-base font-bold">Notifications</SheetTitle> : <h2 className="text-base font-bold">Notifications</h2>}
         <div className="flex items-center gap-1">
           {unread > 0 && <button type="button" onClick={() => void markRead()} className="min-h-10 rounded-full px-3 text-xs font-bold text-[#1469a9] hover:bg-ink/5">Mark all as read</button>}
-          <button type="button" onClick={() => setOpen(false)} className="grid h-10 w-10 place-items-center rounded-full text-lg sm:hidden" aria-label="Close">×</button>
+          {phone && <SheetCloseButton />}
         </div>
       </div>
       <ul className="m-0 max-h-[min(60dvh,420px)] list-none overflow-y-auto p-1.5">
@@ -138,21 +136,18 @@ export default function NotificationBell({ go }: { go: (href: string) => void })
   );
 
   return (
-    <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'} className="relative grid h-10 w-10 place-items-center rounded-full text-[#0b4779] transition hover:bg-ink/5">
+    <Popover open={open && !phone} onOpenChange={toggle}>
+      <PopoverTrigger asChild>
+      <button type="button" aria-expanded={open} aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'} className="relative grid h-10 w-10 place-items-center rounded-full text-[#0b4779] transition hover:bg-ink/5">
         <Icon name="bell" size={22} />
         {unread > 0 && <span className="absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-coral px-1 text-[10px] font-bold text-white ring-2 ring-white">{unread > 9 ? '9+' : unread}</span>}
       </button>
-      {open && (
-        <>
-          {/* Desktop dropdown */}
-          <div className="absolute right-0 z-50 mt-2 hidden w-[380px] overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-[0_20px_50px_rgba(3,40,74,.18)] sm:block">{panel}</div>
-          {/* Phone bottom sheet */}
-          <div className="fixed inset-0 z-[120] flex items-end bg-[#001428]/50 sm:hidden" role="dialog" aria-modal="true" aria-label="Notifications" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
-            <div className="miv-sheet w-full overflow-hidden rounded-t-[1.75rem] bg-white pb-[env(safe-area-inset-bottom)]">{panel}</div>
-          </div>
-        </>
-      )}
-    </div>
+      </PopoverTrigger>
+      <PopoverContent align="end" aria-label="Notifications" className="w-[380px] overflow-hidden rounded-2xl p-0">{panel}</PopoverContent>
+      {/* Phones get a sheet from the bottom edge instead. */}
+      <Sheet open={open && phone} onOpenChange={setOpen}>
+        <SheetContent side="bottom" className="pb-[env(safe-area-inset-bottom)]">{panel}</SheetContent>
+      </Sheet>
+    </Popover>
   );
 }

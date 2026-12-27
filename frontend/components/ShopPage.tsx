@@ -35,7 +35,7 @@ export default function ShopPage() {
 
   return <main className="miv-hub">
     <RegistrationModal />
-    <CartButton count={count} />
+    <CartButton count={count} corner="bottom" />
     <div className={landingFonts}>
       <HubNav compact />
       <ShopStage products={products} count={count} total={total} />

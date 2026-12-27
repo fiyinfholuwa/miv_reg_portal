@@ -7,6 +7,7 @@ import { Field, ImageInput, card, input } from './adminUi';
 import { useEventOptions } from './PeopleViews';
 import { Badge, DataTable, Modal, Pagination, StatusBadge, StatusTabs, TableToolbar, dangerButton, formatDate, primaryButton, secondaryButton, useClientTable, type Column } from './table';
 import { Combobox } from '@/components/ui/combobox';
+import { confirmAction } from '../../lib/confirm';
 
 /* ----------------------------------------------------------------- Partners */
 
@@ -76,7 +77,7 @@ export function PartnersView() {
   const table = useClientTable(partners, { search: (item) => `${item.name} ${item.tier} ${item.website ?? ''} ${item.contact_email ?? ''}`, filters: { event: (item, value) => value === 'all' ? item.event === null : item.event?.slug === value, tier: (item, value) => item.tier === value }, date: (item) => item.created_at });
 
   const remove = async (partner: Partner) => {
-    if (!window.confirm(`Remove ${partner.name}?`)) return;
+    if (!(await confirmAction({ title: `Remove ${partner.name}?`, action: 'Remove partner' }))) return;
     try { const data = await api(`/admin/partners/${partner.id}`, { method: 'DELETE' }); toast.success(data.message); await load(); } catch (error) { toast.error(errorMessage(error, 'Could not remove the partner.')); }
   };
 
@@ -148,7 +149,7 @@ function FollowUpForm({ followUp, defaultEvent, onClose, onSaved }: { followUp: 
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (form.trigger === 'now' && !window.confirm(`Send “${form.title}” to ${count ?? 'these'} ${count === 1 ? 'person' : 'people'} now?`)) return;
+    if (form.trigger === 'now' && !(await confirmAction({ title: `Send “${form.title}” now?`, description: `It goes to ${count ?? 'these'} ${count === 1 ? 'person' : 'people'}.`, action: 'Send now', tone: 'default' }))) return;
     setSaving(true);
     try {
       const body = { ...form, offset_hours: Number(form.offset_hours) || 0, send_at: form.trigger === 'scheduled' && form.send_at ? `${form.send_at}:00+01:00` : null };
@@ -215,7 +216,7 @@ export function FollowUpsView() {
     try { const data = await api(`/admin/follow-ups/${item.id}/retry`, { method: 'POST' }); toast.info(data.message); setReading(null); await load(); } catch (error) { toast.error(errorMessage(error, 'Could not retry.')); }
   };
   const remove = async (item: FollowUp) => {
-    if (!window.confirm(`Delete “${item.title}”?${item.status === 'sent' ? ' Messages already sent cannot be recalled.' : ''}`)) return;
+    if (!(await confirmAction({ title: `Delete “${item.title}”?`, description: item.status === 'sent' ? 'Messages already sent cannot be recalled.' : undefined, action: 'Delete follow-up' }))) return;
     try { await api(`/admin/follow-ups/${item.id}`, { method: 'DELETE' }); toast.success('Follow-up deleted.'); setReading(null); await load(); } catch (error) { toast.error(errorMessage(error, 'Could not delete.')); }
   };
 

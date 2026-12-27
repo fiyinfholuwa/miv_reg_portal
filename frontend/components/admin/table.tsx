@@ -1,29 +1,29 @@
 'use client';
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { input } from './adminUi';
 import { Combobox } from '@/components/ui/combobox';
+import { Dialog, DialogCloseButton, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
 /* ------------------------------------------------------------------ Modal */
 
 export function Modal({ title, subtitle, onClose, children, footer, size = 'md' }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode; footer?: ReactNode; size?: 'sm' | 'md' | 'lg' | 'xl' }) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-  const width = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl', xl: 'max-w-5xl' }[size];
+  const descriptionId = useId();
+  const width = { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-3xl', xl: 'sm:max-w-5xl' }[size];
   return (
-    <div className="fixed inset-0 z-[120] flex items-end justify-center bg-[#001428]/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={title} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className={`flex max-h-[92dvh] w-full ${width} flex-col overflow-hidden rounded-t-[1.5rem] bg-cream shadow-2xl sm:rounded-[1.5rem]`}>
-        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-ink/10 bg-white px-5 py-4">
-          <div className="min-w-0"><h2 className="text-lg font-bold text-[#03284a]">{title}</h2>{subtitle && <p className="text-xs text-ink/55">{subtitle}</p>}</div>
-          <button type="button" onClick={onClose} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#f4f5f7] text-lg" aria-label="Close">×</button>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent {...(subtitle ? { 'aria-describedby': descriptionId } : {})} className={`flex max-h-[92dvh] max-w-none ${width} flex-col overflow-hidden rounded-t-[1.5rem] bg-cream sm:max-h-[calc(100dvh-3rem)] sm:rounded-[1.25rem]`}>
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-ink/10 bg-white px-5 py-4 sm:px-6">
+          <div className="min-w-0">
+            <DialogTitle className="m-0 text-xl font-bold leading-snug text-[#03284a]">{title}</DialogTitle>
+            {subtitle && <DialogDescription id={descriptionId} className="m-0 mt-0.5 text-[13px] leading-5 text-ink/65">{subtitle}</DialogDescription>}
+          </div>
+          <DialogCloseButton />
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
-        {footer && <footer className="flex shrink-0 justify-end gap-2 border-t border-ink/10 bg-white px-5 py-3">{footer}</footer>}
-      </div>
-    </div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">{children}</div>
+        {footer && <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-ink/10 bg-white px-5 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 sm:px-6">{footer}</footer>}
+      </DialogContent>
+    </Dialog>
   );
 }
 

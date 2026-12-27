@@ -78,7 +78,7 @@ export default function Toaster() {
   useEffect(() => toast.subscribe(setItems), []);
   if (!items.length) return null;
   return (
-    <div className="miv-hub-font pointer-events-none fixed inset-x-3 top-3 z-[300] flex flex-col items-end gap-2.5 sm:inset-x-auto sm:right-5 sm:top-5 sm:w-[380px]">
+    <div data-toaster className="miv-hub-font pointer-events-none fixed inset-x-3 top-3 z-[300] flex flex-col items-end gap-2.5 sm:inset-x-auto sm:right-5 sm:top-5 sm:w-[380px]">
       {items.map((item) => <ToastCard key={item.id} item={item} />)}
     </div>
   );
