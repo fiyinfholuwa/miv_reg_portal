@@ -110,3 +110,23 @@ textarea {
 
 /* Momentum scrolling (Lenis) replaces the browser's smooth scrolling while active. */
 html.lenis { scroll-behavior: auto; }
+
+/* Landing headline: solid letters with a faint shade, a soft shadow and a slow passing light. */
+.miv-shine-word { font-kerning: none; filter: drop-shadow(0 6px 18px rgba(0, 8, 24, .45)); }
+.miv-shine-face, .miv-shine-band, .miv-footer-face { color: transparent; -webkit-background-clip: text; background-clip: text; }
+.miv-shine-face { background-image: linear-gradient(175deg, #fff 45%, #d3dfec 100%); }
+[data-tone='red'] .miv-shine-face { background-image: linear-gradient(175deg, #f05a4a 25%, #d23a2e 100%); }
+.miv-shine-band {
+  background-image: linear-gradient(105deg, transparent 40%, rgba(126, 172, 220, .55) 50%, transparent 60%);
+  background-size: 300% 100%; background-position: 100% 0; background-repeat: no-repeat;
+}
+[data-tone='red'] .miv-shine-band { background-image: linear-gradient(105deg, transparent 40%, rgba(255, 226, 218, .6) 50%, transparent 60%); }
+.miv-footer-face { background-image: linear-gradient(180deg, #24507f 10%, #0c2444 95%); }
+@keyframes miv-shine-pass { 0% { background-position: 100% 0; } 24%, 100% { background-position: 0% 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .miv-shine-band { animation: miv-shine-pass 7.5s cubic-bezier(.45, 0, .2, 1) 3s infinite both; }
+  @supports (animation-timeline: view()) {
+    @keyframes miv-footer-rise { from { transform: translateY(70%); } to { transform: none; } }
+    .miv-footer-face { display: inline-block; animation: miv-footer-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+  }
+}

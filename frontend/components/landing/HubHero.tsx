@@ -6,21 +6,25 @@ import { HubNav } from './HubChrome';
 import HubIntro from './HubIntro';
 import { openRegistration, useCountdown, type HubEvent } from './hub-data';
 import { MOTION_OK, ScrollTrigger, gsap, useGSAP } from './motion';
-import { photoSet } from '../../lib/photos';
+import { backdropFocus, photoSet } from '../../lib/photos';
 import type { SiteContent } from '../../lib/site-content';
 
 const cutout = '/images/photos/hd/hosts-cutout-1600.webp';
-const nameWords = ['Men of', 'Issachar'];
+const nameClass = 'block font-display text-[14.6vw] uppercase leading-[1.1] sm:text-[11vw] lg:text-[min(8vw,13.2svh)]';
+const nameWords = ['International', 'Leadership', 'Conference'];
 // Each slanted photo keeps one brand tint, echoing the intro's three columns.
 const tints = ['bg-[#a3211b]', 'bg-[#0f5596]', 'bg-[#5d7f9f]'];
 
-/** The name is drawn twice: solid behind the couple, outlined in front, so no letter is lost. */
-function HeroName({ outline }: { outline?: boolean }) {
+/** Solid letters with a faint shade; the second copy of each word carries a soft light that passes over. */
+function HeroName() {
   return (
-    <span data-name aria-hidden="true" className="block font-display text-[23.5vw] uppercase leading-[1.06] sm:text-[17vw] lg:text-[min(13.6vw,21svh)]">
+    <span data-name aria-hidden="true" className={nameClass}>
       {nameWords.map((word, index) => (
-        <span key={word} className="block overflow-hidden whitespace-nowrap">
-          {[...word].map((letter, position) => <span key={position} data-letter className={`inline-block whitespace-pre ${outline ? 'text-transparent [-webkit-text-stroke:1.5px_rgba(255,255,255,.6)]' : index === 0 ? 'text-white' : 'text-[#e5483b]'}`}>{letter}</span>)}
+        <span key={word} className="miv-shine-word block" data-tone={index < nameWords.length - 1 ? 'light' : 'red'}>
+          <span className="relative block overflow-hidden whitespace-nowrap">
+            {[...word].map((letter, position) => <span key={position} data-letter className="miv-shine-face inline-block">{letter}</span>)}
+            <span className="miv-shine-band absolute left-0 top-0" style={{ animationDelay: `${3 + index * 0.16}s` }}>{word}</span>
+          </span>
         </span>
       ))}
     </span>
@@ -114,7 +118,7 @@ export default function HubHero({ registerSlug, next, content, scenes, events }:
             {photos.map((image, index) => (
               <div key={index} data-slice-scroll className="relative -my-[16%] min-w-0 flex-1">
                 <div data-slice className={`absolute inset-0 -skew-x-12 overflow-hidden ${tints[index]}`}>
-                  <img data-slice-photo src={image} alt="" className="absolute left-1/2 top-0 h-full w-[max(170%,34vw)] max-w-none -translate-x-1/2 skew-x-12 object-cover opacity-60 mix-blend-luminosity" />
+                  <img data-slice-photo src={image} {...photoSet(image, '(min-width: 1024px) 70vw, 180vw')} style={backdropFocus(image)} alt="" className="absolute left-1/2 top-0 h-full w-[max(170%,34vw)] max-w-none -translate-x-1/2 skew-x-12 object-cover opacity-60 mix-blend-luminosity" />
                 </div>
               </div>
             ))}
@@ -125,7 +129,7 @@ export default function HubHero({ registerSlug, next, content, scenes, events }:
         <div data-stage className="miv-hero-stage relative mx-auto grid w-full max-w-[1680px] px-5 pb-6 sm:px-10 lg:h-full lg:content-end lg:px-[max(40px,5vw)] lg:pb-[5svh]">
           <div data-name-scroll className="relative z-[3] [grid-area:1/1] self-start lg:z-0"><HeroName /></div>
 
-          {/* The couple stand between the solid and the outlined name. */}
+          {/* The couple stand in front of the name. */}
           <div data-couple-scroll aria-hidden="true" className="pointer-events-none absolute z-[1] bottom-[calc(100%-120px)] left-1/2 -translate-x-1/2 sm:left-auto sm:right-0 sm:translate-x-0 lg:bottom-0 lg:right-[2vw] min-[1700px]:right-[-2vw]">
             <div data-couple-pointer className="will-change-transform"><div data-couple-intro>
               <img src={cutout} {...photoSet(cutout, '(min-width: 1024px) 46vw, 88vw')} alt="" fetchPriority="high" width={1600} height={1893} className="block h-auto w-[88vw] max-w-[440px] [mask-image:linear-gradient(#000_52%,transparent_88%)] lg:h-[min(84svh,53vw)] lg:w-auto lg:max-w-none lg:[mask-image:linear-gradient(#000_78%,transparent)]" />
@@ -133,9 +137,10 @@ export default function HubHero({ registerSlug, next, content, scenes, events }:
           </div>
 
           <div className="relative z-[2] flex flex-col items-start [grid-area:1/1]">
-            <div data-name-scroll className="invisible lg:visible"><HeroName outline /></div>
+            {/* Holds the space the name occupies behind this column. */}
+            <div aria-hidden="true" className={`invisible ${nameClass}`}>{nameWords.map((word) => <span key={word} className="block">{word}</span>)}</div>
             <div data-copy className="flex flex-col items-start">
-              <h1 className="m-0 mt-2 !font-[family-name:var(--font-quote)] text-[clamp(23px,7.2vw,42px)] font-normal italic leading-[1.05] lg:mt-3 lg:text-[clamp(38px,3.6vw,60px)]">{content.title}</h1>
+              <h1 className="m-0 mt-2 !font-[family-name:var(--font-quote)] text-[clamp(23px,7.2vw,42px)] font-normal italic leading-[1.05] lg:mt-3 lg:text-[clamp(38px,3.6vw,60px)]"><span className="sr-only">{nameWords.join(' ')}: </span>{content.title}</h1>
               {content.subtitle && <p className="m-0 mt-3 hidden max-w-[470px] text-[17px] leading-normal text-[#c9d8e8] lg:block [@media(max-height:820px)]:!hidden">{content.subtitle}</p>}
               {next && <Countdown event={next} />}
               <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-3 lg:mt-6">

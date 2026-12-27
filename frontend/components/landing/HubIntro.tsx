@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { HubEvent } from './hub-data';
+import { backdropFocus, photoSet } from '../../lib/photos';
 import { MOTION_OK, RollingNumber, gsap, useGSAP } from './motion';
 
 /** Also read by the inline script in app/page.tsx, which hides the intro before first paint. */
@@ -139,7 +140,7 @@ export default function HubIntro({ run, title, photos, events, next, onReveal }:
       <div aria-hidden="true" data-scene-layer className="absolute inset-0 flex gap-1.5 lg:gap-2.5">
         {columns.map((column, index) => (
           <div key={column.bg} data-col className="relative h-full min-w-0 flex-1 overflow-hidden" style={{ backgroundColor: column.bg, clipPath: index === 0 ? 'polygon(0 7%, 100% 0, 100% 100%, 0 100%)' : index === 2 ? 'polygon(0 0, 100% 7%, 100% 100%, 0 100%)' : undefined }}>
-            {photos.length > 0 && <img data-col-photo src={photos[index % photos.length]} alt="" className="absolute left-1/2 top-0 h-full w-[max(100%,60vw)] max-w-none -translate-x-1/2 object-cover mix-blend-multiply contrast-125 grayscale" />}
+            {photos.length > 0 && <img data-col-photo src={photos[index % photos.length]} {...photoSet(photos[index % photos.length], '(min-width: 1024px) 80vw, 180vw')} alt="" style={{ ...photoSet(photos[index % photos.length], '').style, '--strip': backdropFocus(photos[index % photos.length]).objectPosition } as CSSProperties} className="max-sm:![object-position:var(--strip)] absolute left-1/2 top-0 h-full w-[max(100%,60vw)] max-w-none -translate-x-1/2 object-cover mix-blend-multiply contrast-125 grayscale" />}
             {parts[index] && <span data-tag className={`absolute bottom-[14%] left-[7%] -skew-x-6 px-3 py-1.5 font-display text-[4.2vw] uppercase leading-tight lg:px-4 lg:text-[min(2.8vw,46px)] ${column.tag}`}>{parts[index]}</span>}
           </div>
         ))}

@@ -1,5 +1,6 @@
 'use client';
 
+import { photoSet } from '../../lib/photos';
 import { cardThemes, openRegistration, type HubEvent } from './hub-data';
 
 function EventActions({ event, dark, compact }: { event: HubEvent; dark: boolean; compact?: boolean }) {
@@ -19,7 +20,7 @@ export function EventCard({ event, index }: { event: HubEvent; index: number }) 
   return (
     <article className="flex min-h-[440px] flex-col overflow-hidden rounded-[24px]" style={{ background: theme.bg, color: theme.fg, boxShadow: theme.bg === '#ffffff' ? '0 0 0 1px #e4e7ec inset' : undefined }}>
       <div className="relative mx-2.5 mt-2.5 h-[200px] overflow-hidden rounded-[18px] bg-[#003070]">
-        {event.image && <img src={event.image} alt="" className="block h-full w-full object-cover" loading="lazy" />}
+        {event.image && <img src={event.image} {...photoSet(event.image, '400px')} alt="" className="block h-full w-full object-cover" loading="lazy" />}
         <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-[5px] text-xs font-bold text-[#0c0d10]">{event.date_label}</span>
       </div>
       <div className="flex flex-1 flex-col gap-3 px-6 pb-6 pt-[22px]">
@@ -38,7 +39,7 @@ export function EventCardCompact({ event, index }: { event: HubEvent; index: num
   const dark = theme.fg === '#ffffff';
   return (
     <article className="flex w-[250px] flex-none snap-start flex-col overflow-hidden rounded-[22px]" style={{ background: theme.bg, color: theme.fg, boxShadow: theme.bg === '#ffffff' ? '0 0 0 1px #e4e7ec inset' : undefined }}>
-      <div className="mx-2 mt-2 h-[140px] overflow-hidden rounded-2xl bg-[#003070]">{event.image && <img src={event.image} alt="" className="block h-full w-full object-cover" loading="lazy" />}</div>
+      <div className="mx-2 mt-2 h-[140px] overflow-hidden rounded-2xl bg-[#003070]">{event.image && <img src={event.image} {...photoSet(event.image, '400px')} alt="" className="block h-full w-full object-cover" loading="lazy" />}</div>
       <div className="flex flex-1 flex-col gap-1.5 px-4 pb-[18px] pt-3.5">
         <span className="text-xs font-semibold opacity-70">{event.date_label}</span>
         <h3 className="flex-1 text-lg font-bold leading-[1.2]">{event.title}</h3>

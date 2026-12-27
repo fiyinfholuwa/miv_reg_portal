@@ -8,15 +8,15 @@ import { apiUrl } from './api';
  * dashboard (Landing page); anything never saved falls back to these
  * defaults, so the site always renders.
  */
-const photo = (name: string) => `/images/photos/${name}.webp`;
+const photo = (name: string, width = 1600) => `/images/photos/hd/${name}-${width}.webp`;
 
 export const defaultSiteContent = {
   hero: {
     eyebrow: 'Conferences, retreats & gatherings of MIV',
     title: 'Raising kingdom‑minded leaders',
     subtitle: 'Every MIV conference, retreat and leadership gathering in one place. Find your next event and register.',
-    image: photo('lp-hero'),
-    image_mobile: photo('lp-hero-m'),
+    image: photo('nations-abuja', 2560),
+    image_mobile: photo('nations-abuja'),
     primary_label: 'Register Now',
     secondary_label: 'View all events',
   },
@@ -24,8 +24,8 @@ export const defaultSiteContent = {
     eyebrow: 'About MIV',
     lead: 'MIV organizes interdenominational leadership conferences for Christian leaders in all spheres of influence',
     body: 'including government executives, captains of industries, religious leaders, traditional rulers, and emerging leaders to equip them for kingdom-minded leadership.',
-    image_1: photo('lp-about-1'),
-    image_2: photo('lp-about-2'),
+    image_1: photo('worship-hands', 2560),
+    image_2: photo('preach-lights', 2560),
     link_label: 'More about MIV',
     link_url: 'https://menofissacharvision.com/about.html',
   },
@@ -59,22 +59,20 @@ export const defaultSiteContent = {
     heading: 'Moments from past events, in pictures and video',
     subheading: 'Worship, teaching and fellowship from across MIV gatherings.',
     items: [
-      { image: photo('lp-hero'), event: 'imlc', caption: 'Opening plenary' },
-      { image: photo('lp-about-1'), event: 'iylc', caption: 'IYLC breakout' },
-      { image: photo('lp-about-2'), event: 'bbr', caption: 'Worship at Bethel' },
-      { image: photo('lp-reg'), event: 'royal', caption: 'Royal Fathers arrive' },
-      { image: photo('lp-hotel'), event: 'family', caption: 'Family Life Day 2' },
-      { image: photo('lp-hero-m'), event: 'imlc', caption: 'Evening worship' },
-      { image: photo('lp-host-1'), event: 'imlc', caption: 'Rev. Samson ministering' },
-      { image: photo('lp-host-2'), event: 'bbr', caption: 'Rev. Stella teaching' },
-      { image: photo('lp-about-1'), event: 'awg', caption: 'Night of prayer' },
-      { image: photo('lp-reg'), event: 'academic', caption: 'Academic Banquet' },
-      { image: photo('lp-hero'), event: 'fire', caption: 'Let The Fire Fall' },
-      { image: photo('lp-about-2'), event: 'singles', caption: "Singles' Connect" },
-      { image: photo('lp-hero-m'), event: 'imlc', caption: 'IMLC 2026 highlights', duration: '1:48', video_url: null },
-      { image: photo('lp-about-2'), event: 'bbr', caption: 'Bethel worship moment', duration: '0:52', video_url: null },
-      { image: photo('lp-about-1'), event: 'iylc', caption: 'IYLC recap', duration: '1:12', video_url: null },
-      { image: photo('lp-hotel'), event: 'family', caption: 'Family Life testimonies', duration: '2:05', video_url: null },
+      { image: photo('crowd-stage'), event: null, caption: "Open-air crusade" },
+      { image: photo('collage-royal'), event: 'royal', caption: "Royal Fathers gather" },
+      { image: photo('worship-crowd'), event: null, caption: "Worship" },
+      { image: photo('stella-prays'), event: null, caption: "Rev. Stella Ajetomobi praying" },
+      { image: photo('preach-lights'), event: null, caption: "Rev. Samson Ajetomobi preaching" },
+      { image: photo('praise-women'), event: null, caption: "Praise on the field" },
+      { image: photo('collage-academic'), event: 'academic', caption: "Academic Summit & Banquet" },
+      { image: photo('mission-teaching'), event: 'missions', caption: "Teaching outdoors" },
+      { image: photo('visit-airforce'), event: 'armed', caption: "Visit to the Air Force" },
+      { image: photo('choir'), event: null, caption: "The choir" },
+      { image: photo('mission-community'), event: 'missions', caption: "With a mission community" },
+      { image: photo('pray-over'), event: null, caption: "Prayer for a couple" },
+      { image: photo('teach-raise'), event: null, caption: "Teaching session" },
+      { image: photo('crowd-point'), event: null, caption: "Calling a crowd to Christ" },
     ] as GalleryItem[],
   },
   shop: {

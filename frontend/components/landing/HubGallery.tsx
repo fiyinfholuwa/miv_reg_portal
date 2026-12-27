@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { photoSet } from '../../lib/photos';
 import { sectionTitle } from './HubSections';
 import { ScrollTrigger, Words, useSectionMotion } from './motion';
 import type { HubEvent } from './hub-data';
@@ -21,7 +22,9 @@ function CurveReel({ items, step, tileW, tileH, perspective, compact }: { items:
   const trackRef = useRef<HTMLDivElement>(null);
   const offset = useRef(0);
   const paused = useRef(false);
+  const redraw = useRef<() => void>(() => undefined);
   const boost = useRef(0);
+  const drag = useRef<{ x: number; moved: number } | null>(null);
 
   const reel = useMemo(() => {
     let list = items.slice();
@@ -40,7 +43,7 @@ function CurveReel({ items, step, tileW, tileH, perspective, compact }: { items:
       const tiles = track.querySelectorAll<HTMLElement>('[data-tile]');
       const count = tiles.length;
       if (!count) return;
-      if (!reduce && !paused.current) offset.current += dt * (step / 7000) * (1 + boost.current);
+      if (!reduce && !paused.current && !drag.current) offset.current += dt * (step / 7000) * (1 + boost.current);
       boost.current *= Math.exp(-dt / 350);
       const width = count * step;
       const half = track.clientWidth / 2 || 1;
@@ -57,6 +60,7 @@ function CurveReel({ items, step, tileW, tileH, perspective, compact }: { items:
       last = now;
       raf = requestAnimationFrame(frame);
     };
+    redraw.current = () => layout(0);
     layout(0);
     if (!reduce) raf = requestAnimationFrame(frame);
     // Scrolling past spins the reel faster; it settles back on its own.
@@ -71,8 +75,22 @@ function CurveReel({ items, step, tileW, tileH, perspective, compact }: { items:
       ref={trackRef}
       onMouseEnter={() => { paused.current = true; }}
       onMouseLeave={() => { paused.current = false; }}
-      className="relative overflow-hidden"
-      style={{ height: compact ? 260 : 440, perspective, perspectiveOrigin: '50% 50%' }}
+      onPointerDown={(event) => { if (event.button === 0) drag.current = { x: event.clientX, moved: 0 }; }}
+      onPointerMove={(event) => {
+        const held = drag.current;
+        if (!held) return;
+        const by = event.clientX - held.x;
+        held.x = event.clientX;
+        held.moved += Math.abs(by);
+        offset.current -= by * 1.15;
+        redraw.current();
+        if (held.moved > 6 && !event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerUp={() => { drag.current = null; }}
+      onPointerCancel={() => { drag.current = null; }}
+      onDragStart={(event) => event.preventDefault()}
+      className="relative cursor-grab touch-pan-y select-none overflow-hidden active:cursor-grabbing"
+      style={{ height: compact ? 230 : 370, perspective, perspectiveOrigin: '50% 50%' }}
     >
       {reel.map((item, index) => (
         <figure
@@ -81,7 +99,7 @@ function CurveReel({ items, step, tileW, tileH, perspective, compact }: { items:
           className="absolute left-1/2 top-1/2 m-0 overflow-hidden bg-[#003070] will-change-transform"
           style={{ width: tileW, height: tileH, marginLeft: -tileW / 2, marginTop: -tileH / 2, boxShadow: compact ? '0 20px 50px rgba(0,0,0,.45)' : '0 18px 40px rgba(0,32,63,.22)' }}
         >
-          <img src={item.image} alt={item.caption} className="block h-full w-full object-cover" loading="lazy" />
+          <img src={item.image} {...photoSet(item.image, compact ? '300px' : '520px')} alt={item.caption} className="block h-full w-full object-cover" loading="lazy" />
           {item.video_url && <a href={item.video_url} target="_blank" rel="noopener noreferrer" className="absolute inset-0 z-10" aria-label={`Watch ${item.caption}`} />}
           <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_55%,rgba(0,12,26,.88))]" />
           {item.video_url && (
@@ -91,8 +109,8 @@ function CurveReel({ items, step, tileW, tileH, perspective, compact }: { items:
             </>
           )}
           <figcaption className="absolute inset-x-3.5 bottom-3 flex flex-col gap-0.5 text-white">
-            <span className="font-bold leading-[1.2]" style={{ fontSize: compact ? 12 : 15 }}>{item.caption}</span>
-            <span className="font-medium text-[#bcd6ec]" style={{ fontSize: compact ? 10 : 13 }}>{item.tag}</span>
+            <span className="font-bold leading-[1.2]" style={{ fontSize: compact ? 14 : 16 }}>{item.caption}</span>
+            <span className="font-medium text-[#bcd6ec]" style={{ fontSize: compact ? 13 : 14 }}>{item.tag}</span>
           </figcaption>
         </figure>
       ))}
@@ -126,7 +144,7 @@ export default function HubGallery({ events, content }: { events: HubEvent[]; co
 
   return (
     <div className="bg-[#e6eff8]">
-    <section ref={root} data-panel id="gallery" className="flex scroll-mt-20 flex-col gap-8 overflow-hidden bg-[#06142b] pb-14 pt-16 text-white sm:gap-10 sm:pb-20 sm:pt-24">
+    <section ref={root} id="gallery" className="flex scroll-mt-20 flex-col gap-6 overflow-hidden bg-[#06142b] pb-10 pt-14 text-white sm:pb-14 sm:pt-20">
       <div className="mx-auto grid w-full max-w-[1440px] gap-6 px-5 sm:px-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16 lg:px-[72px]">
         <div className="flex flex-col gap-4">
         <h2 data-words className={`${sectionTitle} max-w-[860px]`}><Words text={content.heading} /></h2>
@@ -150,8 +168,8 @@ export default function HubGallery({ events, content }: { events: HubEvent[]; co
       </div>
       {shown.length > 0 ? (
         isMobile
-          ? <CurveReel items={shown} step={164} tileW={150} tileH={200} perspective={600} compact />
-          : <CurveReel items={shown} step={292} tileW={268} tileH={340} perspective={1100} />
+          ? <CurveReel items={shown} step={286} tileW={272} tileH={153} perspective={900} compact />
+          : <CurveReel items={shown} step={470} tileW={448} tileH={252} perspective={1500} />
       ) : (
         <div className="mx-5 rounded-[20px] border-[1.5px] border-dashed border-white/30 p-10 text-center text-base font-medium text-[#bcd6ec] sm:mx-10 sm:p-14 lg:mx-[72px]">No photos or videos match. Try another event or search term.</div>
       )}

@@ -6,6 +6,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { apiUrl } from '../../lib/api';
 import { logout, openRegistration, useHasSession } from './hub-data';
 import { useSiteContent } from '../../lib/site-content';
+import { landingFonts } from './fonts';
 
 const navLinks = [
   { label: 'Home', href: '/#top' },
@@ -15,9 +16,9 @@ const navLinks = [
   { label: 'Shop', href: '/shop' },
 ];
 
-/** Opens the partner form overlay from anywhere on a hub page. */
-export function openPartner() {
-  window.dispatchEvent(new CustomEvent('open-partner-modal'));
+/** Opens the partner form overlay from anywhere on a hub page, optionally with a partnership type chosen. */
+export function openPartner(type?: string) {
+  window.dispatchEvent(new CustomEvent('open-partner-modal', { detail: { type } }));
 }
 
 function MenuIcon() {
@@ -32,12 +33,13 @@ function AccountLink({ className, hasSession }: { className: string; hasSession:
 /** Listens for openPartner() and shows the partner form overlay. */
 function PartnerModalHost() {
   const [open, setOpen] = useState(false);
+  const [type, setType] = useState<string>();
   useEffect(() => {
-    const show = () => setOpen(true);
+    const show = (event: Event) => { setType((event as CustomEvent<{ type?: string }>).detail?.type); setOpen(true); };
     window.addEventListener('open-partner-modal', show);
     return () => window.removeEventListener('open-partner-modal', show);
   }, []);
-  return open ? <PartnerModal close={() => setOpen(false)} /> : null;
+  return open ? <PartnerModal close={() => setOpen(false)} type={type} /> : null;
 }
 
 /**
@@ -80,7 +82,7 @@ export function HubNav({ registerSlug = 'imlc', variant = 'overlay', compact = f
             </Link>
             <div className="hidden items-center gap-8 text-[15px] font-medium text-[#dceaf5] lg:flex">
               {navLinks.map((link) => <Link key={link.label} href={link.href} className="transition hover:text-white">{link.label}</Link>)}
-              <button type="button" onClick={openPartner} className={partnerClass}>Partner</button>
+              <button type="button" onClick={() => openPartner()} className={partnerClass}>Partner</button>
             </div>
             <div className="flex items-center gap-3">
               <AccountLink hasSession={hasSession} className="hidden text-[15px] font-semibold text-[#dceaf5] transition hover:text-white lg:inline" />
@@ -111,35 +113,61 @@ export function HubNav({ registerSlug = 'imlc', variant = 'overlay', compact = f
   );
 }
 
+const footerLink = 'inline-block py-1.5 text-left underline-offset-[5px] transition-colors hover:text-white hover:underline';
+const footerHeading = 'm-0 mb-2 text-base font-semibold text-white';
+
 export function HubFooter() {
   const { contact } = useSiteContent();
+  const hasSession = useHasSession();
   return (
-    <footer className="grid gap-10 border-t border-[#e4e7ec] px-5 py-12 sm:px-10 md:grid-cols-[2fr_1fr_2fr] md:gap-12 lg:px-[72px]">
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-3"><img src="/images/miv-logo.png" alt="MIV" className="h-12 w-12 object-contain" /><span className="text-[17px] font-bold leading-[1.15] text-[#0c0d10]">The Men of<br />Issachar Vision Inc.</span></div>
-        <span className="text-sm text-[#4d5460]">{contact.copyright}</span>
+    <footer className={`${landingFonts} overflow-hidden bg-[#06142b] text-[#b9cbe0]`}>
+      <div className="mx-auto w-full max-w-[1440px] px-5 pt-14 sm:px-10 lg:px-[72px] lg:pt-20">
+        <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,.7fr)_minmax(0,.9fr)_minmax(0,1.5fr)] lg:gap-x-12">
+          <div className="flex flex-col items-start gap-5 sm:col-span-2 lg:col-span-1">
+            <img src="/images/miv-logo.png" alt="The Men of Issachar Vision" width={72} height={72} className="h-[72px] w-[72px] object-contain" />
+            <blockquote className="m-0 max-w-[380px]">
+              <p className="m-0 font-[family-name:var(--font-quote)] text-[27px] italic leading-[1.25] text-white [text-wrap:balance]">Men who understood the times and knew what Israel should do.</p>
+              <cite className="mt-2 block text-[15px] not-italic">1 Chronicles 12:32</cite>
+            </blockquote>
+          </div>
+          <nav aria-label="Footer">
+            <h2 className={footerHeading}>Explore</h2>
+            <ul className="m-0 list-none p-0 text-base">
+              {navLinks.slice(1).map((link) => <li key={link.href}><Link href={link.href} className={footerLink}>{link.label}</Link></li>)}
+            </ul>
+          </nav>
+          <div>
+            <h2 className={footerHeading}>Take part</h2>
+            <ul className="m-0 list-none p-0 text-base">
+              <li><Link href="/events" className={footerLink}>Register for an event</Link></li>
+              <li><button type="button" onClick={() => openPartner()} className={footerLink}>Partner with us</button></li>
+              <li><AccountLink className={footerLink} hasSession={hasSession} /></li>
+            </ul>
+          </div>
+          <div className="sm:col-span-2 lg:col-span-1">
+            <h2 className={footerHeading}>Contact</h2>
+            <address className="flex flex-col items-start text-base not-italic">
+              {contact.email && <a href={`mailto:${contact.email}`} className={`${footerLink} break-all`}>{contact.email}</a>}
+              {contact.phone && <a href={`tel:${contact.phone.replace(/[^0-9+]/g, '')}`} className={footerLink}>{contact.phone}</a>}
+              {contact.address && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(contact.address)}`} target="_blank" rel="noopener noreferrer" className={`${footerLink} max-w-[300px] leading-[1.55]`}>{contact.address}<span className="sr-only"> (opens a map in a new tab)</span></a>}
+            </address>
+          </div>
+        </div>
+
+        <div className="mt-12 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t border-white/15 pt-5 text-[15px] lg:mt-16">
+          <span>{contact.copyright}</span>
+          <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })} className={footerLink}>Back to top</button>
+        </div>
       </div>
-      <div className="flex flex-col gap-1 text-[15px] font-medium text-[#22262e]">
-        <span className="mb-1.5 text-sm font-bold text-[#0c0d10]">Explore</span>
-        <Link href="/events" className="py-1.5 hover:text-[#a82e26]">Events</Link>
-        <Link href="/#gallery" className="py-1.5 hover:text-[#a82e26]">Gallery</Link>
-        <Link href="/shop" className="py-1.5 hover:text-[#a82e26]">Shop</Link>
-        <button type="button" onClick={openPartner} className="py-1.5 text-left hover:text-[#a82e26]">Partner</button>
-      </div>
-      <div className="flex flex-col gap-1 text-[15px] leading-normal text-[#22262e]">
-        <span className="mb-1.5 text-sm font-bold text-[#0c0d10]">Contact</span>
-        {contact.email && <a href={`mailto:${contact.email}`} className="break-all py-1.5 hover:text-[#a82e26]">{contact.email}</a>}
-        {contact.phone && <a href={`tel:${contact.phone.replace(/[^0-9+]/g, '')}`} className="py-1.5 hover:text-[#a82e26]">{contact.phone}</a>}
-        {contact.address && <span>{contact.address}</span>}
-      </div>
+      {/* The full name closes the page edge to edge, in the hero's lettering. */}
+      <div aria-hidden="true" className="miv-footer-name mt-4 select-none whitespace-nowrap text-center font-display text-[8.1vw] uppercase leading-[1.1]"><span className="miv-footer-face">The Men of Issachar Vision</span></div>
     </footer>
   );
 }
 
-
-export function PartnerModal({ close }: { close: () => void }) {
+export function PartnerModal({ close, type }: { close: () => void; type?: string }) {
   const partnerTypes = useSiteContent().partner.types;
-  const [form, setForm] = useState({ name: '', email: '', phone: '', organization: '', type: partnerTypes[1] ?? partnerTypes[0] ?? 'Partner', message: '' });
+  const [form, setForm] = useState({ name: '', email: '', phone: '', organization: '', type: type ?? partnerTypes[1] ?? partnerTypes[0] ?? 'Partner', message: '' });
   const [saving, setSaving] = useState(false);
   const update = (field: keyof typeof form, value: string) => setForm((current) => ({ ...current, [field]: value }));
 

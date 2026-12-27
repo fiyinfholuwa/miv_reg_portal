@@ -54,9 +54,8 @@ export function RollingNumber({ value }: { value: string }) {
  *   data-rise      group whose direct children fade up in sequence
  *   data-line      divider that draws from the left
  *   data-wipe      image frame that opens from the bottom edge
- *   data-parallax  image that drifts inside its frame while scrolling
+ *   data-parallax  image that eases back to its full framing as it scrolls in
  *   data-float     block that drifts by the given number of pixels
- *   data-panel     (on the scope itself) section that arrives on a slanted edge and levels out
  * Nothing runs when the visitor prefers reduced motion, and content is fully
  * visible by default, so the page never depends on this script.
  */
@@ -83,15 +82,12 @@ export function useSectionMotion(scope: RefObject<HTMLElement | null>, dependenc
         gsap.from(frame, { clipPath: 'inset(100% 0% 0% 0%)', duration: 1.5, delay: (index % 2) * 0.14, ease: 'glide', clearProps: 'clipPath', scrollTrigger: once(frame, 'top 92%') });
       });
       all('[data-parallax]').forEach((image) => {
-        gsap.fromTo(image, { yPercent: -7, scale: 1.16 }, { yPercent: 7, scale: 1.16, ease: 'none', scrollTrigger: { trigger: image.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } });
+// Scales only, around the photo's own focus point, so no head is pushed out of the frame.
+        gsap.fromTo(image, { scale: 1.1, transformOrigin: getComputedStyle(image).objectPosition }, { scale: 1, ease: 'none', scrollTrigger: { trigger: image.parentElement, start: 'top bottom', end: 'center center', scrub: true } });
       });
       all('[data-float]').forEach((block) => {
         const distance = Number(block.dataset.float);
         gsap.fromTo(block, { y: distance }, { y: -distance, ease: 'none', scrollTrigger: { trigger: scope.current, start: 'top bottom', end: 'bottom top', scrub: true } });
-      });
-      (scope.current?.matches('[data-panel]') ? [scope.current] : []).forEach((panel) => {
-        const lean = Math.round(window.innerWidth * 0.11);
-        gsap.fromTo(panel, { clipPath: `polygon(0px ${lean}px, 100% 0px, 100% 100%, 0px 100%)` }, { clipPath: 'polygon(0px 0px, 100% 0px, 100% 100%, 0px 100%)', ease: 'none', scrollTrigger: { trigger: panel, start: 'top bottom', end: 'top 10%', scrub: true } });
       });
     });
   }, { scope, dependencies, revertOnUpdate: true });
