@@ -64,7 +64,7 @@ export function Combobox({
           onClick={(event) => event.stopPropagation()}
           className={cn('relative flex min-w-0 cursor-pointer items-center justify-between gap-2 text-left disabled:cursor-not-allowed disabled:opacity-50', className)}
         >
-          <span className={cn('min-w-0 truncate', !selected && 'text-muted-foreground')}>{selected?.label ?? placeholder}</span>
+          <span className={cn('min-w-0 truncate', !selected && 'text-[#5a6777]')}>{selected?.label ?? placeholder}</span>
           <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0 opacity-50 transition-transform duration-200', open && 'rotate-180')} />
         </button>
       </PopoverTrigger>

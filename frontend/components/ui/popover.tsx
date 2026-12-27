@@ -30,7 +30,7 @@ const PopoverContent = React.forwardRef<
       // React events cross the portal; keep clicks away from clickable rows and backdrops.
       onClick={(event) => { event.stopPropagation(); onClick?.(event); }}
       className={cn(
-        "z-[200] w-72 rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-[0_20px_50px_rgba(3,40,74,.18)] outline-none data-[state=open]:animate-[miv-pop_.16s_ease-out] origin-[--radix-popover-content-transform-origin]",
+        "z-[200] w-72 rounded-xl border border-[#dadfe6] bg-white p-4 text-[#071d36] shadow-[0_20px_50px_rgba(3,40,74,.18)] outline-none data-[state=open]:animate-[miv-pop_.16s_ease-out] origin-[--radix-popover-content-transform-origin]",
         className
       )}
       {...props}
