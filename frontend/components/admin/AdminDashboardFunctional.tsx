@@ -17,6 +17,8 @@ import { AdminOrdersView, ShopProductsView } from './ShopAdminViews';
 import { SettingsView } from './SettingsView';
 import { AdminIcon, type AdminIconName } from './AdminIcons';
 import { hasPermission, permissionSummary, type AdminPermission, type AdminPermissions } from './adminPermissions';
+import { landingFonts } from '../landing/fonts';
+import { photoSet } from '../../lib/photos';
 import { Combobox } from '@/components/ui/combobox';
 import { Sheet, SheetCloseButton, SheetContent, SheetTitle } from '@/components/ui/sheet';
 
@@ -186,23 +188,51 @@ function AccountFooter({ account, onLogout }: { account: Account; onLogout: () =
   );
 }
 
+const loginPhoto = '/images/photos/hd/crowd-stage-1600.webp';
+
 function AdminLogin({ onLoggedIn }: { onLoggedIn: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [failed, setFailed] = useState('');
   const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); setSubmitting(true);    try {
+    event.preventDefault(); setSubmitting(true); setFailed('');
+    try {
       const response = await fetch(API_URL + '/admin/login', { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, device_name: 'jan-conf-admin-web' }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || 'Admin login failed.');
       window.localStorage.setItem('jan-conf-session', data.token); onLoggedIn();
-    } catch (loginError) { toast.error(errorMessage(loginError, 'Admin login failed.'), { title: 'Sign-in failed' }); }
+    } catch (loginError) { setFailed(errorMessage(loginError, 'We could not log you in. Check your email and password.')); }
     finally { setSubmitting(false); }
   };
-  return <main className="grid min-h-screen place-items-center bg-[#e8edf3] p-5"><form onSubmit={submit} className="w-full max-w-md rounded-[1.75rem] bg-cream p-7 shadow-2xl sm:p-10"><Brand light /><p className="eyebrow mt-12">Admin access</p><h1 className="page-title mt-3 text-[#03284a]">Welcome back.</h1><p className="type-body-muted mt-5 text-ink/60">Use the seeded administrator account or your configured admin credentials.</p><label className="form-label mt-7 block">Email<input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="form-control" /></label><label className="form-label mt-5 block">Password<PasswordInput required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="form-control" /></label><button disabled={submitting} className="mt-7 w-full rounded-full bg-[#1469a9] px-5 py-4 text-sm font-bold text-white disabled:opacity-60">{submitting ? 'Signing in…' : 'Sign in to admin'}</button></form></main>;
+  const field = 'mt-2 w-full border-2 border-[#b8c3cf] bg-white px-4 py-3.5 text-[17px] font-normal text-[#0c0d10] outline-none transition focus:border-[#1460a1] focus:ring-2 focus:ring-[#1460a1]/25';
+  return (
+    <main className={`${landingFonts} grid min-h-dvh bg-white lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]`} style={{ fontFamily: "'Barlow', var(--font-inter), system-ui, sans-serif" }}>
+      <aside className="relative hidden bg-[#06142b] text-white lg:block">
+        <img src={loginPhoto} {...photoSet(loginPhoto, '100vw')} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(6,20,43,.95)_6%,rgba(6,20,43,.35)_45%,transparent_70%)]" />
+        <p className="absolute inset-x-12 bottom-12 m-0 max-w-[560px] font-[family-name:var(--font-quote)] text-[clamp(34px,3.2vw,50px)] italic leading-[1.12] [text-wrap:balance]">Everything behind every MIV gathering, in one place.</p>
+      </aside>
+      <div className="flex flex-col">
+        <header className="flex items-center gap-3 bg-[#03284a] px-6 py-4 text-white lg:bg-white lg:px-12 lg:pt-10 lg:text-[#00203f]">
+          <img src="/images/miv-logo.png" alt="" className="h-12 w-12 object-contain" />
+          <span className="text-lg font-bold leading-[1.1]">The Men of<br />Issachar Vision</span>
+        </header>
+        <form onSubmit={submit} className="mx-auto flex w-full max-w-[520px] flex-1 flex-col justify-center px-6 py-10 lg:px-12">
+          <h1 className="m-0 font-display text-[46px] uppercase leading-[1.05] text-[#00203f] sm:text-[60px]">Admin log in</h1>
+          <p className="m-0 mt-2 text-lg leading-[1.5] text-[#4d5460]">Use the email and password for your admin account.</p>
+          {failed && <p role="alert" className="m-0 mt-6 border-l-4 border-[#c8322a] bg-[#fdf0ee] px-4 py-3 text-base font-semibold text-[#8c1f1c]">{failed}</p>}
+          <label className="mt-7 block text-base font-semibold text-[#22262e]">Email address<input required type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} className={field} /></label>
+          <label className="mt-5 block text-base font-semibold text-[#22262e]">Password<PasswordInput required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className={field} /></label>
+          <button type="submit" disabled={submitting} className="mt-7 w-full bg-[#03284a] px-7 py-[18px] text-lg font-bold text-white transition-colors duration-300 hover:bg-[#c8322a] disabled:cursor-wait disabled:opacity-60">{submitting ? 'Logging in…' : 'Log in'}</button>
+          <p className="m-0 mt-6 text-base text-[#4d5460]">Looking for your event ticket? <a href="/" className="font-bold text-[#0c4c8a] underline-offset-4 hover:underline">Go to the MIV site</a></p>
+        </form>
+      </div>
+    </main>
+  );
 }
 
-function Brand({ light = false }: { light?: boolean }) { return <div className={`flex items-center gap-3 ${light ? 'text-[#03284a]' : 'text-white'}`}><span className="grid h-10 w-10 place-items-center rounded-full border border-[#9bc4e5]/40 bg-[#0a3557] text-xs font-bold">M</span><span className="font-display text-xl uppercase leading-none">MIV Admin</span></div>; }
+function Brand() { return <div className="flex items-center gap-3 text-white"><img src="/images/miv-logo.png" alt="" className="h-10 w-10 object-contain" /><span className="font-display text-xl uppercase leading-none">MIV Admin</span></div>; }
 function AdminNav({ active, permissions, onNavigate }: { active: AdminPage; permissions: AdminPermissions; onNavigate: () => void }) {
   const sections = navigation.map((section) => ({ ...section, items: section.items.filter((item) => canOpen(permissions, item.label)) })).filter((section) => section.items.length > 0);
   return (

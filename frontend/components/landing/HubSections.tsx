@@ -157,7 +157,7 @@ export function EventsSection({ events, content }: { events: HubEvent[]; content
           <div className={`relative grid w-full gap-5 px-5 pb-6 pt-28 sm:px-8 sm:pb-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:px-10 lg:pb-9`}>
             <div data-rise>
               <p className="m-0 font-display text-[28px] leading-[1.15] text-[#ff8d80] lg:text-[40px]">{lead.date_label}</p>
-              <h3 className="m-0 mt-1 max-w-[640px] text-[21px] font-semibold leading-[1.2] tracking-[-0.01em] [text-wrap:balance] lg:text-[28px]"><Link href={`/events/${lead.slug}`} className="underline-offset-[6px] hover:underline">{lead.title}</Link></h3>
+              <h3 className="m-0 mt-1 max-w-[640px] text-[21px] font-semibold leading-[1.2] tracking-[-0.01em] [text-wrap:balance] lg:text-[28px]">{lead.title}</h3>
               <p className="m-0 mt-2 max-w-[560px] text-base leading-[1.5] text-[#dceaf5]">{lead.summary}{lead.location && <span className="block font-semibold text-white">{lead.location}</span>}</p>
             </div>
             <div className="lg:pb-1"><RegisterButton event={lead} prominent /></div>
@@ -177,7 +177,7 @@ export function EventsSection({ events, content }: { events: HubEvent[]; content
                     {event.image && <img src={event.image} {...photoSet(event.image, '150px')} alt="" loading="lazy" className="aspect-[4/3] w-full bg-[#06142b] object-cover sm:hidden" />}
                     <div>
                       <p className={`m-0 font-display text-[16px] leading-tight lg:text-[17px] ${event.starts_at ? 'text-[#c8322a]' : 'text-[#667180]'}`}>{event.date_label}</p>
-                      <h3 className={`m-0 mt-1 text-[18px] font-semibold leading-[1.25] tracking-[-0.01em] transition-colors duration-300 lg:text-[21px] ${index === shown ? 'text-[#00203f] lg:text-[#c8322a]' : 'text-[#00203f]'}`}><Link href={`/events/${event.slug}`} className="underline-offset-[5px] hover:underline">{event.title}</Link></h3>
+                      <h3 className={`m-0 mt-1 text-[18px] font-semibold leading-[1.25] tracking-[-0.01em] transition-colors duration-300 lg:text-[21px] ${index === shown ? 'text-[#00203f] lg:text-[#c8322a]' : 'text-[#00203f]'}`}>{event.title}</h3>
                       <p className="m-0 mt-1 text-[15px] leading-[1.5] text-[#4d5460]">{event.summary}</p>
                     </div>
                     <div className="col-start-2"><RegisterButton event={event} /></div>

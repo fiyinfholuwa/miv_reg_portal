@@ -25,7 +25,7 @@ export function Countdown({ startsAt, compact = false }: { startsAt: string; com
   }, [target]);
   const total = Math.floor(remaining / 1000);
   const values: [string, number][] = [['days', Math.floor(total / 86400)], ['hrs', Math.floor((total % 86400) / 3600)], ['min', Math.floor((total % 3600) / 60)], ['sec', total % 60]];
-  return <div className="flex gap-4 sm:gap-6">{values.map(([label, value]) => <div key={label}><strong className={`font-display text-[#fffaf0] ${compact ? 'text-4xl' : 'text-5xl sm:text-7xl'}`}>{String(value).padStart(2, '0')}</strong><span className="block text-[10px] font-bold uppercase tracking-[.14em] text-[#9bc4e5]">{label}</span></div>)}</div>;
+  return <div className="flex gap-4 sm:gap-6">{values.map(([label, value]) => <div key={label}><strong className={`font-display text-[#fffaf0] ${compact ? 'text-4xl' : 'text-5xl sm:text-7xl'}`}>{String(value).padStart(2, '0')}</strong><span className="block text-xs font-bold text-[#9bc4e5]">{label}</span></div>)}</div>;
 }
 
 

@@ -8,21 +8,12 @@ import { Combobox } from '@/components/ui/combobox';
 import { landingFonts } from './fonts';
 import { HubFooter, HubNav } from './HubChrome';
 import { RegisterButton, byDate, sectionTitle } from './HubSections';
-import { nextEvent, nextEventSlug, useHubEvents, type HubEvent } from './hub-data';
+import { dateStub, nextEvent, nextEventSlug, useHubEvents, type HubEvent } from './hub-data';
 import { Words, useSectionMotion, useSmoothScroll } from './motion';
 
 const container = 'mx-auto w-full max-w-[1440px] px-5 sm:px-10 lg:px-[72px]';
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 const PAGE_SIZE = 12;
-
-/** Days and month for a ticket stub: "19–24" + "Jan" from the label, else from the start date. */
-function stub(event: HubEvent) {
-  const match = event.date_label.match(/(\d{1,2}(?:\s?[–-]\s?\d{1,2})?)\s+([A-Za-z]{3,})/);
-  if (match) return { days: match[1], month: match[2].slice(0, 3) };
-  const date = new Date(event.starts_at as string);
-  const part = (options: Intl.DateTimeFormatOptions) => date.toLocaleDateString('en-GB', { timeZone: 'Africa/Lagos', ...options });
-  return { days: part({ day: 'numeric' }), month: part({ month: 'short' }) };
-}
 
 /** Where a poster sits, counted back from the front of the deck. The last one waits off to the left. */
 function place(depth: number, count: number) {
@@ -65,7 +56,7 @@ function PosterDeck({ events }: { events: HubEvent[] }) {
               <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 sm:p-7">
                 <div className="min-w-0">
                   <p className="m-0 text-[15px] font-semibold text-[#ffb3a9] sm:text-base">{event.date_label}</p>
-                  <h2 className="m-0 !font-display text-[25px] font-normal uppercase leading-[1.12] [text-wrap:balance] sm:text-[32px]"><Link href={`/events/${event.slug}`} className="underline-offset-[5px] hover:underline">{event.short_name}</Link></h2>
+                  <h2 className="m-0 !font-display text-[25px] font-normal uppercase leading-[1.12] [text-wrap:balance] sm:text-[32px]">{event.short_name}</h2>
                 </div>
                 <div className="flex-none"><RegisterButton event={event} prominent /></div>
               </div>
@@ -86,7 +77,7 @@ function PosterDeck({ events }: { events: HubEvent[] }) {
 
 /** A dated event, drawn as an admission ticket: tear-off date stub, photo, details. */
 function Ticket({ event }: { event: HubEvent }) {
-  const { days, month } = stub(event);
+  const { days, month } = dateStub(event);
   return (
     <li className="grid grid-cols-[92px_minmax(0,1fr)] bg-white sm:grid-cols-[132px_200px_minmax(0,1fr)] lg:grid-cols-[168px_250px_minmax(0,1fr)]">
       <div className="flex flex-col items-center justify-center border-r-2 border-dashed border-white/45 bg-[#a3211b] px-2 py-5 text-center text-white">
@@ -96,7 +87,7 @@ function Ticket({ event }: { event: HubEvent }) {
       <div className="hidden bg-[#06142b] sm:block">{event.image && <img src={event.image} {...photoSet(event.image, '380px')} alt="" loading="lazy" className="h-full max-h-[210px] w-full object-cover" />}</div>
       <div className="flex min-w-0 flex-col items-start gap-4 p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:p-8">
         <div className="min-w-0">
-          <h3 className="m-0 text-[19px] font-semibold leading-[1.2] tracking-[-0.01em] text-[#00203f] [text-wrap:balance] lg:text-[25px]"><Link href={`/events/${event.slug}`} className="underline-offset-[5px] hover:text-[#c8322a] hover:underline">{event.title}</Link></h3>
+          <h3 className="m-0 text-[19px] font-semibold leading-[1.2] tracking-[-0.01em] text-[#00203f] [text-wrap:balance] lg:text-[25px]">{event.title}</h3>
           <p className="m-0 mt-1.5 text-base leading-[1.5] text-[#4d5460]">{event.summary}</p>
           <p className="m-0 mt-1.5 text-[15px] font-semibold text-[#00203f]">{event.date_label}{event.location && <span className="block font-normal text-[#4d5460]">{event.location}</span>}</p>
         </div>
@@ -109,8 +100,8 @@ function Ticket({ event }: { event: HubEvent }) {
 function PhotoEvent({ event }: { event: HubEvent }) {
   return (
     <li className="group flex flex-col">
-      <Link href={`/events/${event.slug}`} tabIndex={-1} aria-hidden="true" data-wipe className="block aspect-[3/2] overflow-hidden bg-[#06142b]">{event.image && <img src={event.image} {...photoSet(event.image, '(min-width: 1024px) 34vw, (min-width: 640px) 50vw, 100vw')} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-1000 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.03]" />}</Link>
-      <h3 className="m-0 mt-4 text-[20px] font-semibold leading-[1.2] tracking-[-0.01em] text-[#00203f] lg:text-[22px]"><Link href={`/events/${event.slug}`} className="underline-offset-[5px] hover:text-[#c8322a] hover:underline">{event.title}</Link></h3>
+      <Link href={`/events/${event.slug}`} aria-label={`About ${event.title}`} data-wipe className="block aspect-[3/2] overflow-hidden bg-[#06142b]">{event.image && <img src={event.image} {...photoSet(event.image, '(min-width: 1024px) 34vw, (min-width: 640px) 50vw, 100vw')} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-1000 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.03]" />}</Link>
+      <h3 className="m-0 mt-4 text-[20px] font-semibold leading-[1.2] tracking-[-0.01em] text-[#00203f] lg:text-[22px]">{event.title}</h3>
       <p className="m-0 mb-4 mt-1 text-base leading-[1.5] text-[#4d5460]">{event.summary}</p>
       <div className="mt-auto"><RegisterButton event={event} /></div>
     </li>

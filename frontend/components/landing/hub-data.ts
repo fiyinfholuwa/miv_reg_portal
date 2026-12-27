@@ -166,3 +166,12 @@ export function useHubProducts() {
   }, []);
   return products;
 }
+
+/** Days and month for a ticket stub: "19–24" + "Jan" from the label, else from the start date. */
+export function dateStub(event: Pick<HubEvent, 'date_label' | 'starts_at'>) {
+  const match = event.date_label.match(/(\d{1,2}(?:\s?[–-]\s?\d{1,2})?)\s+([A-Za-z]{3,})/);
+  if (match) return { days: match[1], month: match[2].slice(0, 3) };
+  const date = new Date(event.starts_at as string);
+  const part = (options: Intl.DateTimeFormatOptions) => date.toLocaleDateString('en-GB', { timeZone: 'Africa/Lagos', ...options });
+  return { days: part({ day: 'numeric' }), month: part({ month: 'short' }) };
+}

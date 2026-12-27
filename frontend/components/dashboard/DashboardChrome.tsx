@@ -77,9 +77,9 @@ export function EventSwitcher({ registrations, activeSlug, go, compact = false }
           </span>
           <span className="min-w-0 flex-1">
             <strong className="block truncate text-sm text-ink">{active ? active.event.short_name : 'Choose an event'}</strong>
-            {!compact && <span className="block truncate text-xs text-ink/50">{active ? active.event.date_label : `${registrations.length} registered`}</span>}
+            {!compact && <span className="block truncate text-xs text-ink/65">{active ? active.event.date_label : `${registrations.length} registered`}</span>}
           </span>
-          <Icon name="chevron" size={16} className={`shrink-0 text-ink/50 transition ${open ? 'rotate-180' : ''}`} />
+          <Icon name="chevron" size={16} className={`shrink-0 text-ink/65 transition ${open ? 'rotate-180' : ''}`} />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" onOpenAutoFocus={openWithoutKeyboard} className="w-[--radix-popover-trigger-width] min-w-[min(88vw,280px)] rounded-2xl p-0">
@@ -91,7 +91,7 @@ export function EventSwitcher({ registrations, activeSlug, go, compact = false }
               {registrations.map((registration) => (
                 <CommandItem key={registration.id} value={registration.event.slug} keywords={[registration.event.short_name, registration.event.title, registration.event.date_label]} onSelect={() => choose(`/dashboard/events/${registration.event.slug}`)} className="gap-3">
                   <span className="h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-[#03284a]">{registration.event.image && <img src={registration.event.image} alt="" className="h-full w-full object-cover" />}</span>
-                  <span className="min-w-0 flex-1"><strong className="block truncate">{registration.event.short_name}</strong><span className="block truncate text-xs text-ink/50">{registration.event.date_label}</span></span>
+                  <span className="min-w-0 flex-1"><strong className="block truncate">{registration.event.short_name}</strong><span className="block truncate text-xs text-ink/65">{registration.event.date_label}</span></span>
                   {registration.event.slug === activeSlug && <Icon name="check" size={16} className="shrink-0 text-[#1469a9]" />}
                 </CommandItem>
               ))}
@@ -138,10 +138,10 @@ export function BottomNav({ items, label }: { items: BottomNavItem[]; label: str
       <ul className="m-0 mx-auto flex max-w-xl list-none justify-around p-0">
         {items.map((item) => (
           <li key={item.key} className="flex-1">
-            <button type="button" onClick={item.onClick} aria-current={item.active ? 'page' : undefined} className={`relative flex min-h-[52px] w-full flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-semibold transition active:bg-ink/5 ${item.active ? 'text-[#0b4779]' : 'text-ink/45'}`}>
+            <button type="button" onClick={item.onClick} aria-current={item.active ? 'page' : undefined} className={`relative flex min-h-[52px] w-full flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold transition active:bg-ink/5 ${item.active ? 'text-[#0b4779]' : 'text-ink/65'}`}>
               <Icon name={item.icon} size={24} className={item.active ? 'text-[#1469a9]' : ''} />
               <span className="max-w-full truncate leading-none">{item.label}</span>
-              {item.badge ? <span className="absolute right-[calc(50%-20px)] top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-coral px-1 text-[10px] font-bold text-white">{item.badge > 9 ? '9+' : item.badge}</span> : null}
+              {item.badge ? <span className="absolute right-[calc(50%-20px)] top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-coral px-1 text-xs font-bold text-white">{item.badge > 9 ? '9+' : item.badge}</span> : null}
             </button>
           </li>
         ))}

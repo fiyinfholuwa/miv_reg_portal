@@ -43,8 +43,8 @@ textarea {
   .type-body { @apply text-base leading-7; }
   .type-body-muted { @apply text-sm leading-6; }
   .type-meta { @apply text-xs leading-5; }
-  .form-label { @apply text-xs font-bold uppercase tracking-[0.12em] leading-5 text-ink/60; }
-  .form-control { @apply mt-2 w-full rounded-lg border-2 border-ink/15 bg-white px-4 py-3 text-base leading-6 outline-none focus:border-[#1469a9]; }
+  .form-label { @apply text-[15px] font-semibold leading-5 text-ink/80; }
+  .form-control { @apply mt-2 w-full rounded-lg border-2 border-ink/20 bg-white px-4 py-3 text-base font-normal leading-6 outline-none focus:border-[#1469a9]; }
   .form-control-dark { @apply mt-2 w-full rounded-xl border border-white/10 bg-white/10 px-4 py-3 text-base leading-6 text-white outline-none placeholder:text-white/35 focus:border-[#ffcf96]; }
   .page-title { @apply font-display text-5xl uppercase leading-[0.82] sm:text-6xl; }
   .card-title { @apply font-display text-3xl uppercase leading-none; }

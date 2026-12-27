@@ -26,7 +26,7 @@ function PickupQRCode({ order, onClose }: { order: ShopOrder; onClose: () => voi
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="rounded-t-[1.75rem] p-5 pb-[max(env(safe-area-inset-bottom),20px)] sm:rounded-[1.75rem] sm:p-8">
+      <DialogContent className="rounded-t-[1.75rem] p-5 pb-[max(env(safe-area-inset-bottom),20px)] sm:rounded-xl sm:p-8">
         <div className="flex items-start justify-between gap-3">
           <div><p className="text-sm font-bold text-[#2f7d4f]">Ready for pickup</p><DialogTitle className="mt-1 text-xl font-bold">Show this at the store</DialogTitle></div>
           <DialogCloseButton />
@@ -35,7 +35,7 @@ function PickupQRCode({ order, onClose }: { order: ShopOrder; onClose: () => voi
           <QRCode value={order.pickup_code} size={260} />
           <p className="mt-3 text-center font-mono text-xl font-bold tracking-[.18em] sm:text-2xl">{order.pickup_code}</p>
         </div>
-        <p className="mt-3 text-center text-xs text-ink/50">Turn your screen brightness up and hold the phone flat for the scanner.</p>
+        <p className="mt-3 text-center text-xs text-ink/65">Turn your screen brightness up and hold the phone flat for the scanner.</p>
         <div className="mt-5 grid gap-1.5 border-t border-ink/10 pt-4 text-sm">
           {order.items.map((item, index) => <div key={`${item.name}-${index}`} className="flex justify-between gap-3"><span className="min-w-0 text-ink/75">{itemLabel(item)} × {item.quantity}</span><span className="shrink-0 tabular-nums">{naira(item.line_total)}</span></div>)}
           <div className="mt-1 flex justify-between border-t border-ink/10 pt-2 font-bold"><span>{order.reference}</span><span className="tabular-nums">{naira(order.total)}</span></div>
@@ -75,10 +75,10 @@ export function OrderHistory() {
 
   if (orders.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-[1.5rem] border border-dashed border-ink/15 bg-white p-10 text-center">
+      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-ink/15 bg-white p-10 text-center">
         <p className="m-0 font-bold">No orders yet</p>
-        <p className="m-0 text-sm text-ink/55">Paid orders show here with a pickup QR code for the conference store.</p>
-        <a href="/shop" className="inline-flex min-h-10 items-center justify-center mt-1 rounded-full bg-[#1469a9] px-5 py-2.5 text-sm font-bold text-white">Visit the shop</a>
+        <p className="m-0 text-sm text-ink/65">Paid orders show here with a pickup QR code for the conference store.</p>
+        <a href="/shop" className="inline-flex min-h-10 items-center justify-center mt-1 rounded-lg bg-[#03284a] px-5 py-2.5 text-[15px] font-bold text-white">Visit the shop</a>
       </div>
     );
   }
@@ -94,17 +94,17 @@ export function OrderHistory() {
           {query && <button type="button" onClick={() => setQuery('')} className="text-lg leading-none text-ink/40 hover:text-ink" aria-label="Clear search">×</button>}
         </label>
         <div className="no-scrollbar flex gap-1.5 overflow-x-auto" role="group" aria-label="Filter by status">
-          {STATUS_FILTERS.map((filter) => <button key={filter.value} type="button" onClick={() => setStatus(filter.value)} aria-pressed={status === filter.value} className={`flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition ${status === filter.value ? 'bg-[#03284a] text-white' : 'bg-white text-ink/65 ring-1 ring-ink/10 hover:text-ink'}`}>{filter.label}<span className={`rounded-full px-1.5 text-[10px] ${status === filter.value ? 'bg-white/20' : 'bg-ink/5'}`}>{counts[filter.value] ?? 0}</span></button>)}
+          {STATUS_FILTERS.map((filter) => <button key={filter.value} type="button" onClick={() => setStatus(filter.value)} aria-pressed={status === filter.value} className={`flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition ${status === filter.value ? 'bg-[#03284a] text-white' : 'bg-white text-ink/65 ring-1 ring-ink/10 hover:text-ink'}`}>{filter.label}<span className={`rounded-full px-1.5 text-xs ${status === filter.value ? 'bg-white/20' : 'bg-ink/5'}`}>{counts[filter.value] ?? 0}</span></button>)}
         </div>
       </div>
 
       {/* Desktop column headings */}
-      <div className="mt-5 hidden grid-cols-[minmax(0,2.4fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,.8fr)_minmax(0,.8fr)_200px] gap-4 px-4 pb-2 text-[11px] font-bold uppercase tracking-[.12em] text-ink/40 lg:grid">
+      <div className="mt-5 hidden grid-cols-[minmax(0,2.4fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,.8fr)_minmax(0,.8fr)_200px] gap-4 px-4 pb-2 text-xs font-bold text-ink/40 lg:grid">
         <span>Items</span><span>Reference</span><span>Date</span><span>Total</span><span>Status</span><span className="text-right">Pickup</span>
       </div>
 
       <ul className="m-0 mt-3 grid list-none gap-2 p-0 lg:mt-0">
-        {shown.length === 0 && <li className="rounded-2xl bg-white p-8 text-center text-sm text-ink/55">No orders match “{query || status}”. <button type="button" onClick={() => { setQuery(''); setStatus('all'); }} className="font-bold text-[#1469a9]">Clear filters</button></li>}
+        {shown.length === 0 && <li className="rounded-2xl bg-white p-8 text-center text-sm text-ink/65">No orders match “{query || status}”. <button type="button" onClick={() => { setQuery(''); setStatus('all'); }} className="font-bold text-[#1469a9]">Clear filters</button></li>}
         {shown.map((order) => {
           const isOpen = expanded === order.id;
           const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
@@ -113,19 +113,19 @@ export function OrderHistory() {
             <li key={order.id} className={`overflow-hidden rounded-2xl border bg-white transition ${isOpen ? 'border-[#1469a9]/30 shadow-sm' : 'border-ink/10'}`}>
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-3.5 sm:p-4 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,.8fr)_minmax(0,.8fr)_200px] lg:gap-4">
                 <button type="button" onClick={() => setExpanded(isOpen ? null : order.id)} aria-expanded={isOpen} className="flex min-w-0 items-center gap-3 text-left">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f6f2e9] text-sm font-bold text-[#0b4779]">{units}×</span>
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#eef2f6] text-sm font-bold text-[#0b4779]">{units}×</span>
                   <span className="min-w-0">
                     <strong className="block truncate text-sm">{order.items.map((item) => item.name).join(', ')}</strong>
-                    <span className="block truncate text-xs text-ink/50 lg:hidden">{orderDate(order)} · {naira(order.total)}</span>
+                    <span className="block truncate text-xs text-ink/65 lg:hidden">{orderDate(order)} · {naira(order.total)}</span>
                     <span className="hidden text-xs font-semibold text-[#1469a9] lg:block">{isOpen ? 'Hide details' : 'View details'}</span>
                   </span>
                 </button>
                 <span className="hidden truncate font-mono text-xs text-ink/60 lg:block">{order.reference}</span>
                 <span className="hidden text-sm text-ink/70 lg:block">{orderDate(order)}</span>
                 <strong className="hidden text-sm tabular-nums lg:block">{naira(order.total)}</strong>
-                <span className="hidden lg:block"><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${STATUS_STYLES[order.status] ?? 'bg-[#f1f2f4] text-ink/60'}`}>{order.status}</span></span>
+                <span className="hidden lg:block"><span className={`rounded-full px-2.5 py-1 text-xs font-bold uppercase ${STATUS_STYLES[order.status] ?? 'bg-[#f1f2f4] text-ink/60'}`}>{order.status}</span></span>
                 <span className="flex items-center justify-end gap-2">
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase lg:hidden ${STATUS_STYLES[order.status] ?? 'bg-[#f1f2f4] text-ink/60'}`}>{order.status}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-bold uppercase lg:hidden ${STATUS_STYLES[order.status] ?? 'bg-[#f1f2f4] text-ink/60'}`}>{order.status}</span>
                   {canPickUp
                     ? <button type="button" onClick={() => setScanning(order)} className="flex items-center gap-1.5 rounded-full bg-[#03284a] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#0b4779]"><span aria-hidden="true">▦</span><span className="hidden sm:inline">View QR code</span><span className="sm:hidden">QR code</span></button>
                     : <span className="hidden text-xs text-ink/40 lg:inline">Not available</span>}
@@ -136,7 +136,7 @@ export function OrderHistory() {
                   <div className="grid gap-1.5 text-sm lg:max-w-xl">
                     {order.items.map((item, index) => <div key={`${item.name}-${index}`} className="flex justify-between gap-3"><span className="min-w-0 text-ink/75">{itemLabel(item)} × {item.quantity}</span><span className="shrink-0 tabular-nums">{naira(item.line_total)}</span></div>)}
                   </div>
-                  <p className="mt-2 font-mono text-xs text-ink/45 lg:hidden">{order.reference}</p>
+                  <p className="mt-2 font-mono text-xs text-ink/65 lg:hidden">{order.reference}</p>
                   {order.status === 'pending' && <p className="mt-2 text-xs text-[#9a6814]">Payment not confirmed yet. If you paid, it will update shortly.</p>}
                   {order.status === 'failed' && <p className="mt-2 text-xs text-coral">This payment did not go through. No pickup code was issued.</p>}
                 </div>
@@ -148,7 +148,7 @@ export function OrderHistory() {
 
       {filtered.length > 0 && (
         <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row">
-          <span className="text-xs text-ink/50">Showing {(current - 1) * PAGE_SIZE + 1}–{(current - 1) * PAGE_SIZE + shown.length} of {filtered.length} order{filtered.length === 1 ? '' : 's'}</span>
+          <span className="text-xs text-ink/65">Showing {(current - 1) * PAGE_SIZE + 1}–{(current - 1) * PAGE_SIZE + shown.length} of {filtered.length} order{filtered.length === 1 ? '' : 's'}</span>
           {pages > 1 && (
             <nav className="flex items-center gap-1" aria-label="Order pages">
               <button type="button" onClick={() => setPage(current - 1)} disabled={current === 1} className="h-9 rounded-full px-3 text-xs font-bold ring-1 ring-ink/10 disabled:opacity-35">← Prev</button>
@@ -205,22 +205,22 @@ export function Profile({ profile, onSaved, onLogout }: { profile: AccountUser; 
     }
   };
 
-  const field = 'mt-2 w-full rounded-lg border-2 border-ink/15 bg-white px-4 py-3 text-base outline-none focus:border-[#1469a9]';
+  const field = 'mt-2 w-full rounded-lg border-2 border-ink/20 bg-white px-4 py-3 text-base font-normal outline-none focus:border-[#1469a9]';
   return (
-    <form onSubmit={save} className="rounded-[1.5rem] border border-ink/10 bg-white p-5 sm:p-8">
+    <form onSubmit={save} className="max-w-4xl rounded-xl border border-ink/10 bg-white p-5 sm:p-8">
       <div className="flex items-center gap-5">
         <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full bg-[#e2edf6] text-2xl font-bold text-[#1469a9]">{photoUrl ? <img src={photoUrl} alt="Your photo" className="h-full w-full object-cover" /> : name.slice(0, 1).toUpperCase()}</span>
         <div><p className="font-bold">{profile.name}</p><p className="text-sm text-ink/60">Your photo is used on your attending cards.</p><input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(changeEvent) => { void changePhoto(changeEvent.target.files?.[0]); changeEvent.target.value = ''; }} /><button type="button" onClick={() => fileInput.current?.click()} className="mt-2 rounded-full border-2 border-ink/15 px-4 py-2 text-xs font-bold text-[#0b4779]">{photoUrl ? 'Change photo' : 'Upload photo'}</button></div>
       </div>
       <div className="mt-7 grid gap-4 sm:grid-cols-2 sm:gap-5">
         <label className="form-label sm:col-span-2">Full name<input required value={name} onChange={(changeEvent) => setName(changeEvent.target.value)} className={field} /></label>
-        <label className="form-label">Email<input value={profile.email} disabled className={`${field} bg-ink/5 text-ink/50`} /></label>
+        <label className="form-label">Email<input value={profile.email} disabled className={`${field} bg-ink/5 text-ink/65`} /></label>
         <label className="form-label">Phone / WhatsApp<input required value={phone} onChange={(changeEvent) => setPhone(changeEvent.target.value)} className={field} /></label>
         <label className="form-label">I attend as<Combobox value={role} onValueChange={setRole} options={ROLES} className={field} /></label>
         <label className="form-label">Church / ministry<input value={church} onChange={(changeEvent) => setChurch(changeEvent.target.value)} className={field} /></label>
         <label className="form-label sm:col-span-2">State / country<input value={stateCountry} onChange={(changeEvent) => setStateCountry(changeEvent.target.value)} className={field} /></label>
       </div>
-      <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><button type="submit" disabled={saving} className="rounded-full bg-[#1469a9] px-7 py-3 text-sm font-bold text-white disabled:opacity-60">{saving ? 'Saving…' : 'Save profile'}</button><button type="button" onClick={onLogout} className="rounded-full border border-ink/15 px-6 py-3 text-sm font-bold text-coral lg:hidden">Log out</button></div>
+      <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><button type="submit" disabled={saving} className="rounded-lg bg-[#03284a] px-7 py-3 text-[15px] font-bold text-white disabled:opacity-60">{saving ? 'Saving…' : 'Save profile'}</button><button type="button" onClick={onLogout} className="rounded-full border border-ink/15 px-6 py-3 text-sm font-bold text-coral lg:hidden">Log out</button></div>
     </form>
   );
 }

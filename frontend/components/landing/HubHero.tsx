@@ -169,10 +169,10 @@ function Countdown({ event }: { event: HubEvent }) {
           </span>
         ))}
       </span>
-      <Link href={`/events/${event.slug}`} className="group flex flex-col">
-        <span className="text-[17px] font-bold leading-snug underline-offset-4 group-hover:underline">{event.short_name}</span>
+      <div className="flex flex-col">
+        <span className="text-[17px] font-bold leading-snug">{event.short_name}</span>
         <span className="text-[15px] leading-snug text-[#c9d8e8]">{event.date_label}</span>
-      </Link>
+      </div>
     </div>
   );
 }

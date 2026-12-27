@@ -11,6 +11,9 @@ import NotificationBell from './NotificationBell';
 import InAppShop from '../shop/InAppShop';
 import { Countdown, api } from './ui';
 import QRCode from '../shop/QRCode';
+import { landingFonts } from '../landing/fonts';
+import { dateStub } from '../landing/hub-data';
+import { photoSet } from '../../lib/photos';
 
 type Route =
   | { kind: 'home' }
@@ -106,7 +109,7 @@ export default function UserDashboardFunctional() {
   };
 
   if (loading || !profile) {
-    return <main className="grid h-dvh place-items-center bg-[#f6f2e9]"><div className="flex flex-col items-center gap-3"><img src="/images/miv-logo.png" alt="" className="h-12 w-12 animate-pulse object-contain" /><span className="text-sm font-bold text-[#0b4779]">Loading your dashboard…</span></div></main>;
+    return <main className="grid h-dvh place-items-center bg-[#eef2f6]"><div className="flex flex-col items-center gap-3"><img src="/images/miv-logo.png" alt="" className="h-12 w-12 animate-pulse object-contain" /><span className="text-sm font-bold text-[#0b4779]">Loading your dashboard…</span></div></main>;
   }
 
   const activeTab: EventTab | null = activeRegistration ? tabFromSlug(activeRegistration.event, route.kind === 'event' ? route.tabSlug : undefined) : null;
@@ -117,7 +120,7 @@ export default function UserDashboardFunctional() {
   // Inside an event the workspace shows its own bottom bar; elsewhere the dashboard one.
   const eventNavShown = route.kind === 'event' && Boolean(activeRegistration && activeTab);
 
-  const sideLink = (active: boolean) => `flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold transition ${active ? 'bg-[#e7f1fa] text-[#0b4779]' : 'text-ink/70 hover:bg-ink/5 hover:text-ink'}`;
+  const sideLink = (active: boolean) => `flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-base font-semibold transition ${active ? 'bg-white text-[#06142b]' : 'text-[#c9d8e8] hover:bg-white/10 hover:text-white'}`;
   const bottomItems = [
     { key: 'home', label: 'Home', icon: 'home' as const, active: route.kind === 'home', onClick: () => go('/dashboard') },
     { key: 'events', label: 'Events', icon: 'compass' as const, active: route.kind === 'events', onClick: () => go('/dashboard/events') },
@@ -127,31 +130,31 @@ export default function UserDashboardFunctional() {
   ];
 
   return (
-    <main className="flex h-dvh overflow-hidden bg-[#f6f2e9] text-ink">
+    <main className={`${landingFonts} flex h-dvh overflow-hidden bg-[#eef2f6] text-ink`} style={{ fontFamily: "'Barlow', var(--font-inter), system-ui, sans-serif" }}>
       <RegistrationModal />
 
       {/* Desktop sidebar: fixed height, never scrolls. */}
-      <aside className="hidden h-full w-[264px] shrink-0 flex-col border-r border-ink/10 bg-white px-4 py-5 lg:flex">
+      <aside className="hidden h-full w-[264px] shrink-0 flex-col bg-[#06142b] px-4 py-6 text-white lg:flex">
         <Logo />
         <nav className="mt-8 flex flex-col gap-1" aria-label="Dashboard navigation">
-          <button type="button" onClick={() => go('/dashboard')} className={sideLink(route.kind === 'home')}><Icon name="home" className="text-[#1469a9]" />Home</button>
+          <button type="button" onClick={() => go('/dashboard')} className={sideLink(route.kind === 'home')}><Icon name="home" />Home</button>
           {registrations.length > 0 && (
             <div className="mt-3">
-              <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-[.14em] text-ink/40">Current event</p>
+              <p className="mb-2 px-3 text-sm font-medium text-[#8fa9c4]">Current event</p>
               <EventSwitcher registrations={registrations} activeSlug={activeSlug} go={go} />
             </div>
           )}
-          <button type="button" onClick={() => go('/dashboard/events')} className={`${sideLink(route.kind === 'events')} mt-2`}><Icon name="compass" className="text-[#1469a9]" />All events</button>
+          <button type="button" onClick={() => go('/dashboard/events')} className={`${sideLink(route.kind === 'events')} mt-2`}><Icon name="compass" />All events</button>
 
-          <p className="mb-1 mt-6 px-3 text-[11px] font-bold uppercase tracking-[.14em] text-ink/40">Account</p>
-          <button type="button" onClick={() => go('/dashboard/profile')} className={sideLink(route.kind === 'profile')}><Icon name="user" className="text-[#1469a9]" />Profile</button>
-          <button type="button" onClick={() => go('/dashboard/shop')} className={sideLink(route.kind === 'shop')}><Icon name="bag" className="text-[#1469a9]" />Shop</button>
-          <button type="button" onClick={() => go('/dashboard/order-history')} className={sideLink(route.kind === 'order-history')}><Icon name="receipt" className="text-[#1469a9]" />Order history</button>
+          <p className="mb-1 mt-6 px-3 text-sm font-medium text-[#8fa9c4]">Account</p>
+          <button type="button" onClick={() => go('/dashboard/profile')} className={sideLink(route.kind === 'profile')}><Icon name="user" />Profile</button>
+          <button type="button" onClick={() => go('/dashboard/shop')} className={sideLink(route.kind === 'shop')}><Icon name="bag" />Shop</button>
+          <button type="button" onClick={() => go('/dashboard/order-history')} className={sideLink(route.kind === 'order-history')}><Icon name="receipt" />Order history</button>
         </nav>
-        <div className="mt-auto flex items-center gap-3 rounded-2xl bg-[#f5ecd9] p-3">
+        <div className="mt-auto flex items-center gap-3 rounded-lg bg-white/10 p-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-[#e2edf6] text-sm font-bold text-[#1469a9]">{photoUrl ? <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : initials}</span>
-          <div className="min-w-0 flex-1"><strong className="block truncate text-sm">{profile.name}</strong><span className="block truncate text-xs text-ink/50">{profile.role || 'Delegate'}</span></div>
-          <button type="button" onClick={() => void logout()} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink/55 transition hover:bg-white hover:text-coral" aria-label="Log out" title="Log out"><Icon name="logout" size={18} /></button>
+          <div className="min-w-0 flex-1"><strong className="block truncate text-sm">{profile.name}</strong><span className="block truncate text-sm text-[#c9d8e8]">{profile.role || 'Delegate'}</span></div>
+          <button type="button" onClick={() => void logout()} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#c9d8e8] transition hover:bg-white hover:text-[#a82e26]" aria-label="Log out" title="Log out"><Icon name="logout" size={18} /></button>
         </div>
       </aside>
 
@@ -162,10 +165,10 @@ export default function UserDashboardFunctional() {
           {route.kind === 'event' && registrations.length > 0 ? (
             <div className="min-w-0 flex-1 lg:hidden"><EventSwitcher registrations={registrations} activeSlug={activeSlug} go={go} compact /></div>
           ) : (
-            <div className="min-w-0 flex-1 lg:hidden"><strong className="block truncate text-base leading-tight">{title}</strong>{subtitle && <span className="block truncate text-xs text-ink/50">{subtitle}</span>}</div>
+            <div className="min-w-0 flex-1 lg:hidden"><strong className="block truncate text-base leading-tight">{title}</strong>{subtitle && <span className="block truncate text-xs text-ink/65">{subtitle}</span>}</div>
           )}
-          <div className="hidden min-w-0 flex-1 lg:block"><h1 className="truncate text-2xl font-bold leading-tight text-[#0b2c4a]">{title}</h1>{subtitle && <p className="truncate text-sm text-ink/50">{subtitle}</p>}</div>
-          {route.kind === 'home' && joinable.length > 0 && <button type="button" onClick={() => document.getElementById('join')?.scrollIntoView({ behavior: 'smooth' })} className="hidden shrink-0 rounded-full border border-ink/15 px-4 py-2 text-xs font-bold text-[#0b4779] transition hover:border-[#1469a9] sm:inline-flex">Join another event</button>}
+          <div className="hidden min-w-0 flex-1 lg:block"><h1 className="truncate font-display text-[30px] uppercase leading-[1.2] text-[#00203f]">{title}</h1>{subtitle && <p className="truncate text-base text-ink/65">{subtitle}</p>}</div>
+          {route.kind === 'home' && joinable.length > 0 && <button type="button" onClick={() => document.getElementById('join')?.scrollIntoView({ behavior: 'smooth' })} className="hidden shrink-0 rounded-lg border-2 border-ink/15 px-4 py-2 text-[15px] font-bold text-[#00203f] transition hover:border-[#00203f] sm:inline-flex">Join another event</button>}
           <NotificationBell go={go} />
           <AccountMenu name={profile.name} initials={initials} photoUrl={photoUrl} onProfile={() => go('/dashboard/profile')} onLogout={() => void logout()} />
         </header>
@@ -205,16 +208,17 @@ function Announcements() {
   if (items.length === 0) return null;
   const shown = expanded ? items : items.slice(0, 2);
   return (
-    <section className="rounded-[1.5rem] border border-ink/10 bg-white p-4 sm:p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-[.12em] text-ink/45"><span className="h-2 w-2 rounded-full bg-coral" />Announcements</h2>
-        {items.length > 2 && <button type="button" onClick={() => setExpanded((value) => !value)} className="text-xs font-bold text-[#1469a9]">{expanded ? 'Show less' : `View all ${items.length}`}</button>}
+    <section>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className={sectionHeading}>Announcements</h2>
+        {items.length > 2 && <button type="button" onClick={() => setExpanded((value) => !value)} className="py-1 text-[15px] font-bold text-[#0b4779] underline-offset-4 hover:underline">{expanded ? 'Show less' : `View all ${items.length}`}</button>}
       </div>
-      <ul className="m-0 mt-3 grid list-none gap-2 p-0 lg:grid-cols-2">
+      <ul className="m-0 mt-3 list-none divide-y divide-ink/10 rounded-xl bg-white p-0">
         {shown.map((item) => (
-          <li key={item.id} className="rounded-xl bg-[#f6f2e9] p-3.5">
-            <div className="flex items-baseline justify-between gap-3"><strong className="text-sm">{item.title}</strong><span className="shrink-0 text-[11px] text-ink/45">{new Date(item.scheduled_at ?? item.created_at ?? Date.now()).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}</span></div>
-            <p className={`mt-1 whitespace-pre-line text-sm leading-6 text-ink/70 ${expanded ? '' : 'line-clamp-3'}`}>{item.body}</p>
+          <li key={item.id} className="p-5">
+            <span className="text-sm text-ink/65">{new Date(item.scheduled_at ?? item.created_at ?? Date.now()).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}</span>
+            <strong className="block text-lg leading-snug text-[#00203f]">{item.title}</strong>
+            <p className={`mt-1 whitespace-pre-line text-base leading-[1.5] text-ink/75 ${expanded ? '' : 'line-clamp-3'}`}>{item.body}</p>
           </li>
         ))}
       </ul>
@@ -222,67 +226,137 @@ function Announcements() {
   );
 }
 
-function MyEvents({ registrations, joinable, go }: { registrations: EventRegistration[]; joinable: MivEvent[]; go: (href: string) => void }) {
-  const next = registrations.find((registration) => registration.event.starts_at && new Date(registration.event.ends_at ?? registration.event.starts_at).getTime() > Date.now());
+const sectionHeading = 'm-0 font-display text-[24px] uppercase leading-[1.2] text-[#00203f]';
+const redButton = '-skew-x-6 bg-[#c8322a] px-7 py-3.5 text-base font-bold text-white transition-colors duration-300 hover:bg-white hover:text-[#06142b]';
+
+const SHORTCUTS = [
+  { tab: 'programme', label: 'Programme', hint: 'Sessions and times', icon: 'calendar' },
+  { tab: 'live', label: 'Watch live', hint: 'Join from anywhere', icon: 'live' },
+  { tab: 'attending-card', label: 'Attending card', hint: 'Add your photo and share', icon: 'badge' },
+  { tab: 'team', label: 'My team', hint: 'Invite people to come', icon: 'users' },
+] as const;
+
+/** The next event as an admission ticket: what it is on the left, the code to show at the door on the stub. */
+function NextTicket({ registration, go }: { registration: EventRegistration; go: (href: string) => void }) {
+  const { event } = registration;
+  const home = `/dashboard/events/${event.slug}`;
+  const started = Boolean(event.starts_at && new Date(event.starts_at).getTime() <= Date.now());
   return (
-    <div className="grid gap-7">
-      <Announcements />
-      {next?.event.starts_at && (
-        <section className="relative overflow-hidden rounded-[1.5rem] bg-[#03284a] p-5 text-white sm:p-7">
-          {next.event.image && <img src={next.event.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25" />}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#001428] via-[#001428]/85 to-[#001428]/40" />
-          <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[.16em] text-[#9bc4e5]">Next up · {next.event.date_label}</p>
-              <h2 className="mt-1.5 text-xl font-bold leading-tight sm:text-2xl">{next.event.title}</h2>
-              <div className="mt-4"><Countdown startsAt={next.event.starts_at} compact /></div>
+    <section aria-label="Your next event">
+      <div className="grid overflow-hidden rounded-xl bg-[#06142b] text-white md:grid-cols-[minmax(0,1fr)_260px]">
+        <div className="relative flex min-h-[330px] flex-col justify-end p-5 pt-[185px] sm:p-8 lg:min-h-[380px]">
+          {event.image && <img src={event.image} {...photoSet(event.image, '(min-width: 1024px) 60vw, 100vw')} alt="" className="absolute inset-x-0 top-0 h-[210px] w-full object-cover sm:h-full" />}
+          <div className="absolute inset-x-0 top-0 h-[211px] bg-[linear-gradient(0deg,#06142b,transparent_60%)] sm:hidden" />
+          <div className="absolute inset-0 hidden sm:block bg-[linear-gradient(0deg,rgba(6,20,43,.97)_18%,rgba(6,20,43,.72)_55%,rgba(6,20,43,.12)_90%)]" />
+          <div className="relative">
+            <p className="m-0 text-lg font-semibold text-[#ffb3a9]">{event.date_label}</p>
+            <h2 className="m-0 mt-1 max-w-[640px] font-display text-[30px] uppercase leading-[1.12] [text-wrap:balance] sm:text-[42px]">{event.title}</h2>
+            <div className="mt-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+              {started ? <p className="m-0 text-xl font-bold">Happening now</p> : event.starts_at && <Countdown startsAt={event.starts_at} compact />}
+              <button type="button" onClick={() => go(home)} className={redButton}><span className="block skew-x-6">Open my event</span></button>
             </div>
-            <button type="button" onClick={() => go(`/dashboard/events/${next.event.slug}`)} className="w-full shrink-0 rounded-full bg-white px-5 py-3 text-sm font-bold text-[#03284a] transition hover:bg-[#fffaf0] md:w-auto">Open my pass →</button>
+          </div>
+        </div>
+        <button type="button" onClick={() => go(home)} aria-label={`Open your pass, ticket ${registration.ticket_code}`} className="flex items-center gap-4 border-t-2 border-dashed border-[#06142b]/40 bg-white p-5 text-left text-[#06142b] transition-colors hover:bg-[#f3f7fb] md:flex-col md:justify-center md:border-l-2 md:border-t-0 md:text-center">
+          <span className="shrink-0 md:hidden"><QRCode value={registration.ticket_code} size={96} /></span>
+          <span className="hidden md:block"><QRCode value={registration.ticket_code} size={180} /></span>
+          <span className="min-w-0"><strong className="block truncate font-mono text-xl">{registration.ticket_code}</strong><span className="mt-1 block text-base leading-snug text-ink/70">Show this at the welcome desk</span></span>
+        </button>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {SHORTCUTS.map((item) => (
+          <button key={item.tab} type="button" onClick={() => go(`${home}/${item.tab}`)} className="group flex flex-col gap-3 rounded-xl bg-white p-4 text-left transition-colors duration-200 hover:bg-[#03284a] hover:text-white sm:flex-row sm:items-center">
+            <Icon name={item.icon} size={26} className="shrink-0 text-[#c8322a] group-hover:text-white" />
+            <span className="min-w-0"><strong className="block text-[17px] leading-tight">{item.label}</strong><span className="mt-0.5 block text-[15px] leading-snug text-ink/65 group-hover:text-white/80">{item.hint}</span></span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function MyEvents({ registrations, joinable, go }: { registrations: EventRegistration[]; joinable: MivEvent[]; go: (href: string) => void }) {
+  const next = registrations
+    .filter((registration) => registration.event.starts_at && new Date(registration.event.ends_at ?? registration.event.starts_at).getTime() > Date.now())
+    .sort((a, b) => Date.parse(a.event.starts_at as string) - Date.parse(b.event.starts_at as string))[0];
+  return (
+    <div className="grid gap-8">
+      {next && <NextTicket registration={next} go={go} />}
+
+      {registrations.length === 0 && (
+        <section className="relative flex min-h-[320px] items-end overflow-hidden rounded-xl bg-[#06142b] p-6 pt-[190px] text-white sm:p-10">
+          <img src={emptyPhoto} {...photoSet(emptyPhoto, '(min-width: 1024px) 50vw, 100vw')} alt="" className="absolute right-0 top-0 h-[200px] w-full object-cover sm:h-full sm:w-3/5" />
+          <div className="absolute inset-x-0 top-0 h-[201px] bg-[linear-gradient(0deg,#06142b,transparent_50%)] sm:inset-0 sm:h-full sm:bg-[linear-gradient(90deg,#06142b_41%,rgba(6,20,43,.25)_70%,transparent)]" />
+          <div className="relative max-w-md">
+            <h2 className="m-0 font-display text-[34px] uppercase leading-[1.12] sm:text-[46px]">Find your next gathering</h2>
+            <p className="mb-5 mt-2 text-lg leading-[1.5] text-[#dbe6f1]">Register for an event and your ticket, programme and attending card will appear here.</p>
+            <button type="button" onClick={() => go('/dashboard/events')} className={redButton}><span className="block skew-x-6">See all events</span></button>
           </div>
         </section>
       )}
 
-      {registrations.length === 0
-        ? <section className="rounded-[1.5rem] border border-ink/10 bg-white p-6 sm:p-9"><p className="eyebrow">No events yet</p><h2 className="mt-3 font-display text-4xl uppercase leading-none text-[#0b2c4a]">Find your next gathering</h2><p className="mt-4 leading-7 text-ink/60">Pick an event below. Your ticket, programme and attending card will appear here.</p></section>
-        : (
-          <section>
-            <h2 className="mb-3 text-sm font-bold uppercase tracking-[.12em] text-ink/45">My events</h2>
-            <div className="grid gap-3 sm:gap-4 md:grid-cols-2 2xl:grid-cols-3">{registrations.map((registration) => <EventCard key={registration.id} registration={registration} go={go} />)}</div>
+      <div className="flex flex-wrap items-start gap-8">
+        {registrations.length > 0 && (
+          <section className="min-w-0 flex-[2_1_min(100%,480px)]">
+            <h2 className={sectionHeading}>My events</h2>
+            <ul className="m-0 mt-3 grid list-none gap-3 p-0">{registrations.map((registration) => <EventRow key={registration.id} registration={registration} go={go} />)}</ul>
           </section>
         )}
+        <div className="min-w-0 flex-[1_1_300px] empty:hidden"><Announcements /></div>
+      </div>
 
       {joinable.length > 0 && (
         <section id="join" className="scroll-mt-4">
-          <h2 className="text-sm font-bold uppercase tracking-[.12em] text-ink/45">Join another event</h2>
-          <p className="mt-1 text-sm text-ink/55">Your details are already saved. Registering takes a few seconds.</p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {joinable.map((event) => <article key={event.slug} className="flex items-center gap-3 rounded-2xl border border-ink/10 bg-white p-2.5"><div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#03284a]">{event.image && <img src={event.image} alt="" className="h-full w-full object-cover" />}</div><div className="min-w-0 flex-1"><span className="block text-xs font-semibold text-ink/50">{event.date_label}</span><strong className="line-clamp-2 text-sm leading-snug">{event.title}</strong></div><button type="button" onClick={() => openRegistration(event.slug)} className="shrink-0 rounded-full bg-coral px-4 py-2 text-xs font-bold text-white">Register</button></article>)}
-          </div>
+          <h2 className={sectionHeading}>Join another event</h2>
+          <p className="m-0 mt-1 text-base text-ink/70">Your details are already saved, so registering takes a few seconds.</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">{joinable.map((event) => <EventPhotoCard key={event.slug} event={event} isMine={false} go={go} />)}</div>
         </section>
       )}
     </div>
   );
 }
 
-function EventCard({ registration, go }: { registration: EventRegistration; go: (href: string) => void }) {
+const emptyPhoto = '/images/photos/hd/choir-1600.webp';
+
+function EventRow({ registration, go }: { registration: EventRegistration; go: (href: string) => void }) {
   const { event } = registration;
+  const date = event.starts_at ? dateStub(event) : null;
   return (
-    <article className="flex overflow-hidden rounded-[1.25rem] border border-ink/10 bg-white sm:flex-col">
-      <button type="button" onClick={() => go(`/dashboard/events/${event.slug}`)} className="relative w-28 shrink-0 bg-[#03284a] sm:h-36 sm:w-full" aria-label={`Open ${event.short_name}`}>
-        {event.image && <img src={event.image} alt="" className="absolute inset-0 h-full w-full object-cover" />}
-        <span className="absolute left-2 top-2 hidden rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-ink sm:inline-block">{event.date_label}</span>
-      </button>
-      <div className="flex min-w-0 flex-1 flex-col p-3.5 sm:p-5">
-        <span className="text-xs font-semibold text-ink/50 sm:hidden">{event.date_label}</span>
-        <h3 className="line-clamp-2 text-[15px] font-bold leading-snug sm:text-lg">{event.title}</h3>
-        <p className="mt-0.5 truncate text-xs text-ink/55 sm:text-sm">{[event.location, registration.attendance_mode].filter(Boolean).join(' · ') || 'Details coming soon'}</p>
-        <div className="mt-3 rounded-xl bg-[#f6f2e9] p-2 sm:mt-4 sm:p-3">
-          <div className="hidden overflow-hidden rounded-md sm:block"><QRCode value={registration.ticket_code} size={72} /></div>
-          <span className="block text-[10px] font-bold uppercase tracking-[.12em] text-ink/45 sm:mt-2">Ticket</span><strong className="block truncate font-mono text-sm font-bold tracking-[.1em] text-[#0b2c4a] sm:text-base">{registration.ticket_code}</strong>
+    <li className="grid grid-cols-[84px_minmax(0,1fr)] overflow-hidden rounded-xl bg-white sm:grid-cols-[112px_minmax(0,1fr)]">
+      <div className="flex flex-col items-center justify-center bg-[#a3211b] px-2 py-4 text-center text-white">
+        <span className={`whitespace-nowrap font-display leading-[1.1] ${date && date.days.length < 3 ? 'text-[40px]' : 'text-[27px] sm:text-[34px]'}`}>{date?.days ?? 'TBA'}</span>
+        {date && <span className="text-base font-semibold">{date.month}</span>}
+      </div>
+      <div className="flex min-w-0 flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
+        <div className="min-w-0">
+          <h3 className="m-0 text-lg font-bold leading-[1.25] text-[#00203f]">{event.title}</h3>
+          <p className="m-0 mt-1 text-[15px] text-ink/70">{[event.location, registration.attendance_mode].filter(Boolean).join(', ') || 'Details coming soon'}</p>
+          <p className="m-0 mt-1 text-[15px] text-ink/70">Ticket <strong className="font-mono text-ink">{registration.ticket_code}</strong></p>
         </div>
-        <div className="mt-3 flex flex-wrap gap-2 sm:mt-4">
-          <button type="button" onClick={() => go(`/dashboard/events/${event.slug}`)} className="rounded-full bg-[#1469a9] px-4 py-2 text-xs font-bold text-white">Manage</button>
-          <button type="button" onClick={() => go(`/dashboard/events/${event.slug}/attending-card`)} className="rounded-full border border-ink/15 px-4 py-2 text-xs font-bold text-[#0b4779]">Attending card</button>
+        <button type="button" onClick={() => go(`/dashboard/events/${event.slug}`)} aria-label={`Open ${event.title}`} className="w-fit shrink-0 rounded-lg bg-[#03284a] px-5 py-3 text-base font-bold text-white transition-colors hover:bg-[#0b4779]">Open</button>
+      </div>
+    </li>
+  );
+}
+
+/** An event with its photo and the one thing the person can do next: open it or register. */
+function EventPhotoCard({ event, isMine, go }: { event: MivEvent; isMine: boolean; go: (href: string) => void }) {
+  return (
+    <article className="flex flex-col overflow-hidden rounded-xl bg-white">
+      <div className="relative aspect-[2/1] bg-[#06142b] sm:aspect-[16/9]">
+        {event.image && <img src={event.image} {...photoSet(event.image, '(min-width: 1536px) 28vw, (min-width: 640px) 45vw, 100vw')} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
+        {isMine && <span className="absolute left-0 top-4 bg-[#23653f] px-3.5 py-1 text-[15px] font-semibold text-white">Registered</span>}
+      </div>
+      <div className="flex flex-1 flex-col items-start p-5">
+        <p className="m-0 text-base font-semibold text-[#a82e26]">{event.date_label}</p>
+        <h3 className="m-0 mt-0.5 text-xl font-bold leading-[1.25] text-[#00203f] [text-wrap:balance]">{event.title}</h3>
+        {(event.summary || event.location) && <p className="m-0 mt-1.5 line-clamp-2 text-base leading-[1.5] text-ink/70">{event.summary || event.location}</p>}
+        <div className="mt-auto pt-4">
+          {isMine
+            ? <button type="button" onClick={() => go(`/dashboard/events/${event.slug}`)} aria-label={`Open ${event.title}`} className="rounded-lg bg-[#03284a] px-5 py-3 text-base font-bold text-white transition-colors hover:bg-[#0b4779]">Open</button>
+            : event.registration_open
+              ? <button type="button" onClick={() => openRegistration(event.slug)} aria-label={`Register for ${event.title}`} className="rounded-lg bg-[#c8322a] px-5 py-3 text-base font-bold text-white transition-colors hover:bg-[#a3211b]">Register</button>
+              : <span className="block py-3 text-base font-semibold text-ink/65">Registration closed</span>}
         </div>
       </div>
     </article>
@@ -294,52 +368,27 @@ function AllEvents({ catalog, registrations, go }: { catalog: MivEvent[]; regist
   const [filter, setFilter] = useState<'all' | 'mine' | 'open'>('all');
   const registered = new Set(registrations.map((registration) => registration.event.slug));
   const events = catalog.filter((event) => filter === 'all' || (filter === 'mine' ? registered.has(event.slug) : event.registration_open && !registered.has(event.slug)));
-  const chip = (value: typeof filter, label: string) => <button type="button" onClick={() => setFilter(value)} aria-pressed={filter === value} className={`min-h-10 shrink-0 rounded-full px-4 text-xs font-bold transition ${filter === value ? 'bg-[#03284a] text-white' : 'bg-white text-ink/65 ring-1 ring-ink/10'}`}>{label}</button>;
+  const chip = (value: typeof filter, label: string) => <button type="button" onClick={() => setFilter(value)} aria-pressed={filter === value} className={`min-h-11 shrink-0 rounded-lg px-5 text-base font-bold transition ${filter === value ? 'bg-[#03284a] text-white' : 'bg-white text-ink/65 ring-1 ring-ink/10'}`}>{label}</button>;
 
   return (
     <div className="grid gap-4">
       <div className="no-scrollbar flex gap-2 overflow-x-auto">{chip('all', 'All events')}{chip('mine', 'Registered')}{chip('open', 'Open to join')}</div>
-      {catalog.length === 0 && <div className="h-40 animate-pulse rounded-[1.25rem] bg-white" />}
-      {catalog.length > 0 && events.length === 0 && <p className="rounded-2xl bg-white p-6 text-sm text-ink/55">No events here yet.</p>}
-      <div className="grid gap-3 sm:gap-4 md:grid-cols-2 2xl:grid-cols-3">
-        {events.map((event) => {
-          const isMine = registered.has(event.slug);
-          return (
-            <article key={event.slug} className="flex overflow-hidden rounded-[1.25rem] border border-ink/10 bg-white sm:flex-col">
-              <div className="relative w-28 shrink-0 bg-[#03284a] sm:h-40 sm:w-full">
-                {event.image && <img src={event.image} alt="" className="absolute inset-0 h-full w-full object-cover" />}
-                {isMine && <span className="absolute left-2 top-2 rounded-full bg-[#dff2e5] px-2.5 py-1 text-[11px] font-bold text-[#2f7d4f]">Registered</span>}
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col p-3.5 sm:p-5">
-                <span className="text-xs font-semibold text-ink/50">{event.date_label}</span>
-                <h3 className="line-clamp-2 text-[15px] font-bold leading-snug sm:text-lg">{event.title}</h3>
-                {event.location && <p className="mt-0.5 truncate text-xs text-ink/55 sm:text-sm">{event.location}</p>}
-                {event.summary && <p className="mt-2 line-clamp-2 hidden text-sm text-ink/60 sm:block">{event.summary}</p>}
-                <div className="mt-auto flex flex-wrap gap-2 pt-3">
-                  {isMine
-                    ? <button type="button" onClick={() => go(`/dashboard/events/${event.slug}`)} className="min-h-10 rounded-full bg-[#1469a9] px-4 text-xs font-bold text-white">Open</button>
-                    : event.registration_open
-                      ? <button type="button" onClick={() => openRegistration(event.slug)} className="min-h-10 rounded-full bg-coral px-4 text-xs font-bold text-white">Register</button>
-                      : <span className="inline-flex min-h-10 items-center rounded-full bg-[#f1f2f4] px-4 text-xs font-bold text-ink/50">Registration closed</span>}
-                </div>
-              </div>
-            </article>
-          );
-        })}
-      </div>
+      {catalog.length === 0 && <div className="h-40 animate-pulse rounded-xl bg-white" />}
+      {catalog.length > 0 && events.length === 0 && <p className="rounded-2xl bg-white p-6 text-sm text-ink/65">No events here yet.</p>}
+      <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">{events.map((event) => <EventPhotoCard key={event.slug} event={event} isMine={registered.has(event.slug)} go={go} />)}</div>
     </div>
   );
 }
 
 function NotRegistered({ slug, event }: { slug: string; event?: MivEvent }) {
-  return <section className="max-w-2xl rounded-[1.5rem] border border-ink/10 bg-white p-6 sm:p-10"><h2 className="font-display text-4xl uppercase leading-none text-[#0b2c4a]">{event ? event.title : 'Event not found'}</h2><p className="mt-4 leading-7 text-ink/60">{event ? 'You aren’t registered for this event yet.' : 'We couldn’t find this event.'}</p>{event?.registration_open && <button type="button" onClick={() => openRegistration(slug)} className="mt-7 rounded-full bg-coral px-6 py-3 text-sm font-bold text-white">Register now</button>}</section>;
+  return <section className="max-w-2xl rounded-xl border border-ink/10 bg-white p-6 sm:p-10"><h2 className="font-display text-4xl uppercase leading-none text-[#0b2c4a]">{event ? event.title : 'Event not found'}</h2><p className="mt-4 leading-7 text-ink/60">{event ? 'You aren’t registered for this event yet.' : 'We couldn’t find this event.'}</p>{event?.registration_open && <button type="button" onClick={() => openRegistration(slug)} className="mt-7 rounded-full bg-coral px-6 py-3 text-sm font-bold text-white">Register now</button>}</section>;
 }
 
 function NotFound({ text, action, actionLabel }: { text: string; action: () => void; actionLabel: string }) {
-  return <section className="max-w-2xl rounded-[1.75rem] border border-ink/10 bg-white p-7 shadow-sm"><p className="text-ink/60">{text}</p><button type="button" onClick={action} className="inline-flex min-h-10 items-center justify-center mt-5 rounded-full bg-[#1469a9] px-5 py-2.5 text-sm font-bold text-white">{actionLabel}</button></section>;
+  return <section className="max-w-2xl rounded-xl border border-ink/10 bg-white p-7 shadow-sm"><p className="text-ink/60">{text}</p><button type="button" onClick={action} className="inline-flex min-h-10 items-center justify-center mt-5 rounded-lg bg-[#03284a] px-5 py-2.5 text-[15px] font-bold text-white">{actionLabel}</button></section>;
 }
 
 
 function Logo() {
-  return <a href="/" className="flex items-center gap-3 px-1"><img src="/images/miv-logo.png" alt="MIV" className="h-10 w-10 rounded-full object-contain" /><span className="font-display text-xl uppercase leading-none tracking-wide text-[#0b2c4a]">MIV Events</span></a>;
+  return <a href="/" className="flex items-center gap-3 px-1"><img src="/images/miv-logo.png" alt="MIV" className="h-10 w-10 rounded-full object-contain" /><span className="font-display text-xl uppercase leading-none tracking-wide text-white">MIV Events</span></a>;
 }
