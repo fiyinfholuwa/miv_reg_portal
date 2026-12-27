@@ -1,11 +1,18 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
+import { Plus, X, ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react';
 import { defaultSiteContent, loadSiteContent, type GalleryItem, type SiteContent, type SiteSection } from '../../lib/site-content';
 import { errorMessage, toast } from '../../lib/toast';
 import { api } from './adminApi';
-import { Field, ImageInput, SaveBar, card, input } from './adminUi';
+import { Field, ImageInput, SaveBar, input } from './adminUi';
 import { Combobox } from '@/components/ui/combobox';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
 
 const SECTIONS: { key: SiteSection; label: string; hint: string }[] = [
   { key: 'hero', label: 'Hero', hint: 'The first screen: headline, photo and buttons. The “Next event” cards update automatically from your events.' },
@@ -19,8 +26,6 @@ const SECTIONS: { key: SiteSection; label: string; hint: string }[] = [
   { key: 'contact', label: 'Contact & footer', hint: 'Shown in the footer on every public page.' },
 ];
 
-const textarea = `${input} min-h-24`;
-
 /** Text list editor used for paragraphs and partner types. */
 function ListEditor({ items, onChange, placeholder, multiline = false, max }: { items: string[]; onChange: (items: string[]) => void; placeholder: string; multiline?: boolean; max: number }) {
   return (
@@ -28,18 +33,18 @@ function ListEditor({ items, onChange, placeholder, multiline = false, max }: { 
       {items.map((item, index) => (
         <div key={index} className="flex items-start gap-2">
           {multiline
-            ? <textarea value={item} onChange={(event) => onChange(items.map((value, position) => position === index ? event.target.value : value))} className={textarea} placeholder={placeholder} />
-            : <input value={item} onChange={(event) => onChange(items.map((value, position) => position === index ? event.target.value : value))} className={input} placeholder={placeholder} />}
-          <button type="button" onClick={() => onChange(items.filter((_, position) => position !== index))} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#fff0ee] text-lg text-coral" aria-label="Remove">×</button>
+            ? <Textarea value={item} onChange={(event) => onChange(items.map((value, position) => position === index ? event.target.value : value))} className="min-h-24" placeholder={placeholder} />
+            : <Input value={item} onChange={(event) => onChange(items.map((value, position) => position === index ? event.target.value : value))} placeholder={placeholder} />}
+          <Button type="button" onClick={() => onChange(items.filter((_, position) => position !== index))} variant="ghost" size="icon" className="shrink-0 text-destructive hover:text-destructive" aria-label="Remove"><X /></Button>
         </div>
       ))}
-      {items.length < max && <button type="button" onClick={() => onChange([...items, ''])} className="justify-self-start rounded-full border border-ink/15 px-4 py-2 text-xs font-bold text-[#0b4779]">+ Add</button>}
+      {items.length < max && <Button type="button" onClick={() => onChange([...items, ''])} variant="outline" size="sm" className="justify-self-start"><Plus />Add</Button>}
     </div>
   );
 }
 
 function Grid({ children }: { children: ReactNode }) {
-  return <div className={`${card} grid gap-4 md:grid-cols-2`}>{children}</div>;
+  return <Card className="p-5 grid gap-4 md:grid-cols-2">{children}</Card>;
 }
 
 export default function LandingContentManager() {
@@ -58,9 +63,9 @@ export default function LandingContentManager() {
   const value = content[section] as Record<string, unknown>;
   const set = (field: string, next: unknown) => setContent((current) => ({ ...current, [section]: { ...current[section], [field]: next } }));
   const text = (field: string) => (value[field] as string | null | undefined) ?? '';
-  const textInput = (field: string, title: string, placeholder = '', wide = false) => <Field title={title} className={wide ? 'md:col-span-2' : ''}><input value={text(field)} onChange={(event) => set(field, event.target.value)} className={input} placeholder={placeholder} /></Field>;
-  const textArea = (field: string, title: string, wide = true) => <Field title={title} className={wide ? 'md:col-span-2' : ''}><textarea value={text(field)} onChange={(event) => set(field, event.target.value)} className={textarea} /></Field>;
-  const image = (field: string, title: string, aspect = 'aspect-video') => <Field title={title}><ImageInput value={text(field)} onChange={(url) => set(field, url)} aspect={aspect} /></Field>;
+  const textInput = (field: string, title: string, placeholder = '', wide = false) => <Field title={title} className={wide ? 'md:col-span-2' : ''}><Input value={text(field)} onChange={(event) => set(field, event.target.value)} placeholder={placeholder} /></Field>;
+  const textArea = (field: string, title: string, wide = true) => <Field title={title} className={wide ? 'md:col-span-2' : ''}><Textarea value={text(field)} onChange={(event) => set(field, event.target.value)} className="min-h-24" /></Field>;
+  const image = (field: string, title: string, aspect = 'aspect-video') => <Field title={title} className={aspect === 'aspect-video' ? '' : 'max-w-[260px]'}><ImageInput value={text(field)} onChange={(url) => set(field, url)} aspect={aspect} /></Field>;
 
   const save = async () => {
     setSaving(true);
@@ -78,20 +83,20 @@ export default function LandingContentManager() {
     toast.info('Restored the original content. Save to publish it.');
   };
 
-  if (loading) return <div className="h-64 animate-pulse rounded-[1.5rem] bg-white" />;
+  if (loading) return <Skeleton className="h-64" />;
   const meta = SECTIONS.find((item) => item.key === section)!;
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[220px_minmax(0,1fr)]">
+    <div className="grid gap-5 xl:grid-cols-[190px_minmax(0,1fr)]">
       <nav className="no-scrollbar flex gap-1.5 overflow-x-auto xl:flex-col xl:overflow-visible" aria-label="Landing page sections">
-        {SECTIONS.map((item) => <button key={item.key} type="button" onClick={() => setSection(item.key)} aria-current={section === item.key ? 'page' : undefined} className={`shrink-0 rounded-xl px-4 py-2.5 text-left text-sm font-bold transition ${section === item.key ? 'bg-[#03284a] text-white' : 'bg-white text-ink/70 ring-1 ring-ink/10 hover:text-ink'}`}>{item.label}</button>)}
-        <a href="/" target="_blank" rel="noreferrer" className="shrink-0 rounded-xl px-4 py-2.5 text-sm font-bold text-[#1469a9]">View website ↗</a>
+        {SECTIONS.map((item) => <Button key={item.key} variant="ghost" onClick={() => setSection(item.key)} aria-current={section === item.key ? 'page' : undefined} className={cn('shrink-0 justify-start', section === item.key ? 'bg-secondary' : 'font-normal text-muted-foreground')}>{item.label}</Button>)}
+        <Button variant="ghost" asChild className="shrink-0 justify-start xl:mt-3"><a href="/" target="_blank" rel="noreferrer">View website<ExternalLink /></a></Button>
       </nav>
 
       <div className="grid content-start gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <p className="max-w-2xl text-sm text-ink/60">{meta.hint}</p>
-          <button type="button" onClick={reset} className="rounded-full border border-ink/15 px-4 py-2 text-xs font-bold text-ink/60">Restore original</button>
+          <p className="max-w-2xl text-sm text-muted-foreground">{meta.hint}</p>
+          <Button type="button" onClick={reset} variant="outline" size="sm">Restore original</Button>
         </div>
 
         {section === 'hero' && <Grid>
@@ -117,16 +122,16 @@ export default function LandingContentManager() {
 
         {section === 'stats' && <div className="grid gap-4">
           <Grid>{textInput('heading', 'Heading', '', true)}{textArea('subheading', 'Text beside the heading')}</Grid>
-          <div className={`${card} grid gap-2`}>
+          <Card className="p-5 grid gap-2">
             {content.stats.items.map((item, index) => (
               <div key={index} className="grid grid-cols-[120px_minmax(0,1fr)_auto] gap-2">
-                <input value={item.value} onChange={(event) => set('items', content.stats.items.map((stat, position) => position === index ? { ...stat, value: event.target.value } : stat))} className={`${input} font-bold`} placeholder="37th" aria-label="Number" />
-                <input value={item.label} onChange={(event) => set('items', content.stats.items.map((stat, position) => position === index ? { ...stat, label: event.target.value } : stat))} className={input} placeholder="What it means" aria-label="Label" />
-                <button type="button" onClick={() => set('items', content.stats.items.filter((_, position) => position !== index))} className="grid h-10 w-10 place-items-center rounded-full bg-[#fff0ee] text-lg text-coral" aria-label="Remove stat">×</button>
+                <Input value={item.value} onChange={(event) => set('items', content.stats.items.map((stat, position) => position === index ? { ...stat, value: event.target.value } : stat))} className="font-semibold" placeholder="37th" aria-label="Number" />
+                <Input value={item.label} onChange={(event) => set('items', content.stats.items.map((stat, position) => position === index ? { ...stat, label: event.target.value } : stat))} placeholder="What it means" aria-label="Label" />
+                <Button type="button" onClick={() => set('items', content.stats.items.filter((_, position) => position !== index))} variant="ghost" size="icon" className="text-destructive hover:text-destructive" aria-label="Remove stat"><X /></Button>
               </div>
             ))}
-            {content.stats.items.length < 6 && <button type="button" onClick={() => set('items', [...content.stats.items, { value: '', label: '' }])} className="justify-self-start rounded-full border border-ink/15 px-4 py-2 text-xs font-bold text-[#0b4779]">+ Add stat</button>}
-          </div>
+            {content.stats.items.length < 6 && <Button type="button" onClick={() => set('items', [...content.stats.items, { value: '', label: '' }])} variant="outline" size="sm" className="justify-self-start"><Plus />Add stat</Button>}
+          </Card>
         </div>}
 
         {section === 'events' && <Grid>{textInput('eyebrow', 'Label')}{textInput('heading', 'Heading')}{textArea('subheading', 'Text beside the heading')}</Grid>}
@@ -138,7 +143,7 @@ export default function LandingContentManager() {
             {image('image', 'Photo', 'aspect-[4/5]')}
             <div className="grid content-start gap-4">{textInput('link_label', 'Button text')}{textInput('link_url', 'Button link', 'https://…')}</div>
           </Grid>
-          <div className={card}><span className="mb-2 block text-xs font-bold uppercase tracking-[.08em] text-ink/50">Biography paragraphs</span><ListEditor items={content.hosts.paragraphs} onChange={(items) => set('paragraphs', items)} placeholder="Paragraph" multiline max={5} /></div>
+          <Card className="p-5"><span className="mb-3 block text-sm font-medium">Biography paragraphs</span><ListEditor items={content.hosts.paragraphs} onChange={(items) => set('paragraphs', items)} placeholder="Paragraph" multiline max={5} /></Card>
         </div>}
 
         {section === 'gallery' && <div className="grid gap-4">
@@ -147,21 +152,21 @@ export default function LandingContentManager() {
             {content.gallery.items.map((item, index) => {
               const update = (patch: Partial<GalleryItem>) => set('items', content.gallery.items.map((tile, position) => position === index ? { ...tile, ...patch } : tile));
               return (
-                <div key={index} className={`${card} grid gap-2.5`}>
+                <Card key={index} className="p-5 grid gap-2.5">
                   <ImageInput value={item.image} onChange={(url) => update({ image: url })} aspect="aspect-[4/5]" />
-                  <input value={item.caption} onChange={(event) => update({ caption: event.target.value })} className={input} placeholder="Caption" />
+                  <Input value={item.caption} onChange={(event) => update({ caption: event.target.value })} placeholder="Caption" />
                   <Combobox value={item.event ?? ''} onValueChange={(slug) => update({ event: slug || null })} options={[{ value: '', label: 'No event' }, ...events.map((event) => ({ value: event.slug, label: event.short_name }))]} searchPlaceholder="Search events" className={input} aria-label="Event" />
-                  <input value={item.video_url ?? ''} onChange={(event) => update({ video_url: event.target.value || null })} className={input} placeholder="Video link (optional)" />
-                  {item.video_url && <input value={item.duration ?? ''} onChange={(event) => update({ duration: event.target.value || null })} className={input} placeholder="Length, e.g. 1:48" />}
+                  <Input value={item.video_url ?? ''} onChange={(event) => update({ video_url: event.target.value || null })} placeholder="Video link (optional)" />
+                  {item.video_url && <Input value={item.duration ?? ''} onChange={(event) => update({ duration: event.target.value || null })} placeholder="Length, e.g. 1:48" />}
                   <div className="flex gap-2">
-                    <button type="button" disabled={index === 0} onClick={() => { const items = [...content.gallery.items]; [items[index - 1], items[index]] = [items[index], items[index - 1]]; set('items', items); }} className="flex-1 rounded-full border border-ink/15 py-2 text-xs font-bold disabled:opacity-30" aria-label="Move earlier">←</button>
-                    <button type="button" disabled={index === content.gallery.items.length - 1} onClick={() => { const items = [...content.gallery.items]; [items[index + 1], items[index]] = [items[index], items[index + 1]]; set('items', items); }} className="flex-1 rounded-full border border-ink/15 py-2 text-xs font-bold disabled:opacity-30" aria-label="Move later">→</button>
-                    <button type="button" onClick={() => set('items', content.gallery.items.filter((_, position) => position !== index))} className="flex-1 rounded-full bg-[#fff0ee] py-2 text-xs font-bold text-coral">Remove</button>
+                    <Button type="button" disabled={index === 0} onClick={() => { const items = [...content.gallery.items]; [items[index - 1], items[index]] = [items[index], items[index - 1]]; set('items', items); }} variant="outline" size="sm" className="flex-1" aria-label="Move earlier"><ArrowLeft /></Button>
+                    <Button type="button" disabled={index === content.gallery.items.length - 1} onClick={() => { const items = [...content.gallery.items]; [items[index + 1], items[index]] = [items[index], items[index + 1]]; set('items', items); }} variant="outline" size="sm" className="flex-1" aria-label="Move later"><ArrowRight /></Button>
+                    <Button type="button" onClick={() => set('items', content.gallery.items.filter((_, position) => position !== index))} variant="ghost" size="sm" className="flex-1 text-destructive hover:text-destructive">Remove</Button>
                   </div>
-                </div>
+                </Card>
               );
             })}
-            <button type="button" onClick={() => set('items', [...content.gallery.items, { image: '', caption: '', event: null, video_url: null, duration: null }])} className="grid min-h-[220px] place-items-center rounded-[1.25rem] border-2 border-dashed border-ink/15 text-sm font-bold text-[#0b4779] hover:border-[#1469a9]">+ Add photo or video</button>
+            <Button type="button" variant="outline" onClick={() => set('items', [...content.gallery.items, { image: '', caption: '', event: null, video_url: null, duration: null }])} className="min-h-[220px] h-full rounded-xl border-dashed shadow-none"><Plus />Add photo or video</Button>
           </div>
         </div>}
 
@@ -169,7 +174,7 @@ export default function LandingContentManager() {
 
         {section === 'partner' && <div className="grid gap-4">
           <Grid>{textInput('heading', 'Heading', '', true)}{textArea('body', 'Text')}{textInput('button_label', 'Button text')}<div />{image('image', 'Photo')}</Grid>
-          <div className={card}><span className="mb-2 block text-xs font-bold uppercase tracking-[.08em] text-ink/50">Partnership types in the form</span><ListEditor items={content.partner.types} onChange={(items) => set('types', items)} placeholder="e.g. Prayer partner" max={10} /></div>
+          <Card className="p-5"><span className="mb-3 block text-sm font-medium">Partnership types in the form</span><ListEditor items={content.partner.types} onChange={(items) => set('types', items)} placeholder="e.g. Prayer partner" max={10} /></Card>
         </div>}
 
         {section === 'contact' && <Grid>{textInput('email', 'Email')}{textInput('phone', 'Phone')}{textArea('address', 'Address')}{textInput('copyright', 'Copyright line', '', true)}</Grid>}

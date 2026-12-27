@@ -1,15 +1,23 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { Plus, ScanLine } from 'lucide-react';
 import { errorMessage, toast } from '../../lib/toast';
 import { api } from './adminApi';
-import { Field, card, input } from './adminUi';
+import { Field, Stats, input } from './adminUi';
 import { useEventOptions } from './PeopleViews';
 import QrScanner from './QrScanner';
 import { PartnerForm } from './EngagementViews';
-import { Badge, DataTable, Modal, Pagination, StatusBadge, StatusTabs, TableToolbar, dangerButton, formatDate, primaryButton, secondaryButton, useClientTable, type Column } from './table';
+import { Badge, DataTable, Modal, Pagination, StatusBadge, StatusTabs, TableToolbar, formatDate, useClientTable, type Column } from './table';
 import { Combobox } from '@/components/ui/combobox';
 import { confirmAction } from '../../lib/confirm';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
 
 const MEALS = ['Breakfast', 'Lunch', 'Dinner'] as const;
 
@@ -101,34 +109,35 @@ export function CheckInView({ desk = 'check-in' }: { desk?: 'check-in' | 'meals'
 
   return (
     <div className="grid gap-5">
-      <div className={`grid grid-cols-2 gap-3 ${isMeals ? 'xl:grid-cols-4' : 'xl:grid-cols-3'}`}>
-        <div className={`${card} ${isMeals ? 'hidden' : ''}`}><span className="text-xs font-bold uppercase tracking-[.1em] text-ink/45">Present today</span><strong className="mt-1 block text-3xl">{stats?.checked_in_today ?? '—'}<span className="text-base font-semibold text-ink/40"> / {stats?.registered ?? '—'}</span></strong><span className="text-xs text-ink/50">{stats?.checked_in ?? 0} arrived on any day</span></div>
-        {!isMeals && <div className={card}><span className="text-xs font-bold uppercase tracking-[.1em] text-ink/45">Not in yet today</span><strong className="mt-1 block text-3xl">{stats ? Math.max(0, stats.registered - stats.checked_in_today) : '—'}</strong></div>}
-        {isMeals && MEALS.map((meal) => <div key={meal} className={`${card} ${meal === mode ? 'ring-2 ring-[#1469a9]' : ''}`}><span className="text-xs font-bold uppercase tracking-[.1em] text-ink/45">{meal} today</span><strong className="mt-1 block text-3xl">{stats?.meals_today[meal] ?? 0}</strong></div>)}
-        <div className={card}><span className="text-xs font-bold uppercase tracking-[.1em] text-ink/45">Desk date</span><strong className="mt-1 block text-lg">{stats ? new Date(`${stats.date}T12:00:00Z`).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' }) : '—'}</strong><span className="text-xs text-ink/50">Lagos time · refreshes every 30s</span></div>
-      </div>
+      <Stats items={[
+        ...(isMeals
+          ? MEALS.map((meal) => ({ label: `${meal} today`, value: stats?.meals_today[meal] ?? 0, active: meal === mode }))
+          : [
+            { label: 'Present today', value: <>{stats?.checked_in_today ?? '—'}<span className="text-base font-normal text-muted-foreground"> of {stats?.registered ?? '—'}</span></>, note: `${stats?.checked_in ?? 0} arrived on any day` },
+            { label: 'Not in yet today', value: stats ? Math.max(0, stats.registered - stats.checked_in_today) : '—' },
+          ]),
+        { label: 'Desk date', value: stats ? dayLabel(stats.date) : '—', note: 'Lagos time, updates every 30 seconds' },
+      ]} />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <section className={`${card} grid content-start gap-4 transition ${flash === 'ok' ? 'ring-4 ring-[#2f7d4f]/40' : flash === 'error' ? 'ring-4 ring-coral/40' : ''}`}>
-          <div className="grid gap-3 sm:grid-cols-2">
+        <Card className={cn('grid content-start gap-5 rounded-xl border bg-card p-5 transition', flash === 'ok' && 'ring-4 ring-[#1f6b3b]/40', flash === 'error' && 'ring-4 ring-destructive/40')}>
+          <div className={cn('grid gap-4', isMeals && 'sm:grid-cols-2')}>
             <Field title="Event"><Combobox value={eventSlug} onValueChange={setEventSlug} options={events.map((item) => ({ value: item.slug, label: item.short_name }))} searchPlaceholder="Search events" className={input} /></Field>
-            {isMeals
-              ? <Field title="Serving"><Combobox value={mode} onValueChange={(value) => setMode(value as typeof mode)} options={MEALS} className={input} /></Field>
-              : <div className="grid content-end"><span className="rounded-xl bg-[#e7f1fa] px-4 py-3 text-sm font-bold text-[#0b4779]">Welcome desk · check-in</span></div>}
+            {isMeals && <Field title="Serving"><Combobox value={mode} onValueChange={(value) => setMode(value as typeof mode)} options={MEALS} className={input} /></Field>}
           </div>
           {scanning
             ? <QrScanner paused={busy} onDetect={(scanned) => void lookupCode(scanned)} onClose={() => setScanning(false)} />
-            : <button type="button" onClick={() => setScanning(true)} className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-[#03284a] text-base font-bold text-white"><span aria-hidden="true">⌗</span> Scan with camera</button>}
+            : <Button onClick={() => setScanning(true)} className="h-14 text-base"><ScanLine />Scan with camera</Button>}
           <form onSubmit={lookup} className="flex gap-2">
-            <input ref={codeInput} autoFocus={!scanning} value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} className="h-14 min-w-0 flex-1 rounded-2xl border-2 border-[#03284a]/20 bg-white px-4 font-mono text-lg font-bold tracking-[.08em] outline-none focus:border-[#1469a9]" placeholder="Scan or type ticket code" aria-label="Ticket code" autoComplete="off" />
-            <button type="submit" disabled={busy || !code.trim()} className={`${primaryButton} h-14 px-6`}>{busy ? '…' : 'Find'}</button>
+            <Input ref={codeInput} autoFocus={!scanning} value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} className="h-12 min-w-0 flex-1 font-mono text-base md:text-base" placeholder="Scan or type ticket code" aria-label="Ticket code" autoComplete="off" />
+            <Button type="submit" variant="outline" className="h-12 px-6" disabled={busy || !code.trim()}>{busy ? '…' : 'Find'}</Button>
           </form>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={autoAction} onChange={(event) => setAutoAction(event.target.checked)} className="h-4 w-4" />{mode === 'checkin' ? 'Check in automatically after each scan' : `Serve ${mode.toLowerCase()} automatically after each scan`}</label>
+          <label className="flex items-center gap-2 text-sm"><Checkbox checked={autoAction} onCheckedChange={(checked) => setAutoAction(checked === true)} />{mode === 'checkin' ? 'Check in automatically after each scan' : `Serve ${mode.toLowerCase()} automatically after each scan`}</label>
 
           {current ? (
-            <div className="rounded-2xl border border-ink/10 bg-[#fafaf8] p-4">
+            <div className="rounded-lg border bg-muted/40 p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0"><strong className="block text-xl">{current.name}</strong><span className="block text-sm text-ink/55">{[current.role, current.church].filter(Boolean).join(' · ')}</span><span className="mt-1 block font-mono text-xs text-ink/50">{current.ticket_code} · {current.event.short_name}</span></div>
+                <div className="min-w-0"><strong className="block text-xl">{current.name}</strong><span className="block text-sm text-muted-foreground">{[current.role, current.church].filter(Boolean).join(', ')}</span><span className="mt-1 block font-mono text-[13px] text-muted-foreground">{current.ticket_code}, {current.event.short_name}</span></div>
                 {current.checked_in_today_at ? <Badge tone="green">Checked in today {time(current.checked_in_today_at)}</Badge> : <Badge tone="amber">Not checked in today</Badge>}
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5">
@@ -141,21 +150,21 @@ export function CheckInView({ desk = 'check-in' }: { desk?: 'check-in' | 'meals'
                 {current.attendance_days.length > 0 && <Badge>{current.attendance_days.join(', ')}</Badge>}
               </div>
               <div className={`mt-4 grid gap-2 ${isMeals ? 'sm:grid-cols-3' : ''}`}>
-                {!isMeals && <button type="button" disabled={busy || Boolean(current.checked_in_today_at)} onClick={() => void act(current, 'checkin')} className={primaryButton}>{current.checked_in_today_at ? `✓ Checked in today ${time(current.checked_in_today_at)}` : 'Check in for today'}</button>}
-                {isMeals && MEALS.map((meal) => <button key={meal} type="button" disabled={busy || Boolean(current.meals_today[meal])} onClick={() => void act(current, meal)} className={current.meals_today[meal] ? 'rounded-full bg-[#dff2e5] px-3 py-2.5 text-sm font-bold text-[#2f7d4f]' : secondaryButton}>{current.meals_today[meal] ? `✓ ${meal} ${time(current.meals_today[meal])}` : `Serve ${meal}`}</button>)}
+                {!isMeals && <Button type="button" disabled={busy || Boolean(current.checked_in_today_at)} onClick={() => void act(current, 'checkin')}>{current.checked_in_today_at ? `Checked in today ${time(current.checked_in_today_at)}` : 'Check in for today'}</Button>}
+                {isMeals && MEALS.map((meal) => <Button key={meal} variant={current.meals_today[meal] ? 'secondary' : meal === mode ? 'default' : 'outline'} disabled={busy || Boolean(current.meals_today[meal])} onClick={() => void act(current, meal)}>{current.meals_today[meal] ? `${meal} served ${time(current.meals_today[meal])}` : `Serve ${meal.toLowerCase()}`}</Button>)}
               </div>
-              {!isMeals && current.checked_in_today_at && <button type="button" onClick={() => void undo()} className="mt-3 text-xs font-bold text-coral">Undo today’s check-in</button>}
+              {!isMeals && current.checked_in_today_at && <Button type="button" onClick={() => void undo()} variant="ghost" size="sm" className="mt-3 text-destructive hover:text-destructive">Undo today’s check-in</Button>}
             </div>
-          ) : <p className="rounded-2xl border-2 border-dashed border-ink/10 p-6 text-center text-sm text-ink/50">Scan the ticket QR code from the delegate’s pass (My pass on their dashboard).</p>}
-        </section>
+          ) : <p className="rounded-lg border border-dashed p-6 text-center text-[15px] leading-6 text-muted-foreground">Scan the ticket QR code from the delegate’s pass (My pass on their dashboard).</p>}
+        </Card>
 
-        <section className={card}>
-          <h3 className="text-sm font-bold">Latest activity</h3>
+        <Card className="p-5">
+          <h3 className="text-base font-semibold">Latest activity</h3>
           <ul className="m-0 mt-3 grid list-none gap-1.5 p-0">
-            {recent.length === 0 && <li className="text-sm text-ink/50">No scans yet today.</li>}
-            {recent.map((item, index) => <li key={`${item.at}-${index}`} className="flex items-center gap-3 rounded-xl bg-[#fafaf8] px-3 py-2 text-sm"><Badge tone={item.type === 'Check-in' ? 'navy' : 'green'}>{item.type}</Badge><span className="min-w-0 flex-1 truncate font-semibold">{item.name}</span><span className="shrink-0 text-xs text-ink/50">{time(item.at)}</span></li>)}
+            {recent.length === 0 && <li className="text-sm text-muted-foreground">No scans yet today.</li>}
+            {recent.map((item, index) => <li key={`${item.at}-${index}`} className="flex items-center gap-3 border-b py-2.5 text-sm last:border-0"><Badge tone={item.type === 'Check-in' ? 'navy' : 'green'}>{item.type}</Badge><span className="min-w-0 flex-1 truncate font-semibold">{item.name}</span><span className="shrink-0 text-[13px] text-muted-foreground">{time(item.at)}</span></li>)}
           </ul>
-        </section>
+        </Card>
       </div>
 
       {!isMeals && eventSlug && <DailyAttendance eventSlug={eventSlug} refreshKey={stats?.checked_in_today ?? 0} />}
@@ -192,19 +201,17 @@ function DailyAttendance({ eventSlug, refreshKey }: { eventSlug: string; refresh
   };
 
   return (
-    <section className={card}>
+    <Card className="p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h3 className="text-sm font-bold">Daily attendance</h3><p className="text-xs text-ink/50">{report.present.length} of {report.registered} registered present on {dayLabel(report.date)}</p></div>
-        <div className="flex gap-2"><input value={search} onChange={(event) => setSearch(event.target.value)} className={`${input} w-48`} placeholder="Search present" aria-label="Search people present" /><button type="button" onClick={download} disabled={report.present.length === 0} className={secondaryButton}>Download CSV</button></div>
+        <div><h3 className="text-base font-semibold">Daily attendance</h3><p className="text-sm text-muted-foreground">{report.present.length} of {report.registered} registered present on {dayLabel(report.date)}</p></div>
+        <div className="flex gap-2"><Input value={search} onChange={(event) => setSearch(event.target.value)} className="w-48" placeholder="Search present" aria-label="Search people present" /><Button type="button" onClick={download} disabled={report.present.length === 0} variant="outline">Download CSV</Button></div>
       </div>
-      <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Attendance day">
-        {days.map((day) => <button key={day.date} type="button" role="tab" aria-selected={day.date === report.date} onClick={() => setDate(day.date)} className={`rounded-full px-3 py-1.5 text-xs font-bold ${day.date === report.date ? 'bg-[#03284a] text-white' : 'bg-[#f4f5f7] text-ink/70'}`}>{dayLabel(day.date)} · {day.present}</button>)}
-      </div>
+      <Tabs value={report.date} onValueChange={setDate} className="mt-4"><TabsList className="no-scrollbar h-11 max-w-full justify-start overflow-x-auto" aria-label="Attendance day">{days.map((day) => <TabsTrigger key={day.date} value={day.date} className="h-9 gap-1.5">{dayLabel(day.date)}<span className="text-muted-foreground">{day.present}</span></TabsTrigger>)}</TabsList></Tabs>
       <ul className="m-0 mt-3 grid max-h-[360px] list-none gap-1 overflow-y-auto p-0">
-        {people.length === 0 && <li className="p-3 text-sm text-ink/50">No one checked in on this day{needle ? ' matches' : ''}.</li>}
-        {people.map((person) => <li key={person.registration_id} className="flex items-center gap-3 rounded-xl bg-[#fafaf8] px-3 py-2 text-sm"><span className="min-w-0 flex-1"><strong className="block truncate">{person.name}</strong><span className="block truncate text-xs text-ink/50">{[person.church, person.team].filter(Boolean).join(' · ') || person.email}</span></span><span className="shrink-0 font-mono text-xs text-ink/50">{person.ticket_code}</span><span className="w-16 shrink-0 text-right text-xs text-ink/60">{time(person.checked_in_at)}</span></li>)}
+        {people.length === 0 && <li className="p-3 text-sm text-muted-foreground">No one checked in on this day{needle ? ' matches' : ''}.</li>}
+        {people.map((person) => <li key={person.registration_id} className="flex items-center gap-3 border-b py-2.5 text-sm last:border-0"><span className="min-w-0 flex-1"><strong className="font-medium block truncate">{person.name}</strong><span className="block truncate text-[13px] text-muted-foreground">{[person.church, person.team].filter(Boolean).join(', ') || person.email}</span></span><span className="shrink-0 font-mono text-[13px] text-muted-foreground">{person.ticket_code}</span><span className="w-16 shrink-0 text-right text-[13px] text-muted-foreground">{time(person.checked_in_at)}</span></li>)}
       </ul>
-    </section>
+    </Card>
   );
 }
 
@@ -252,32 +259,32 @@ export function BroadcastsView() {
   };
 
   const columns: Column<Broadcast>[] = [
-    { key: 'title', header: 'Title', cell: (item) => <div className="min-w-0 max-w-[460px]"><strong className="block truncate">{item.title}</strong><span className="block truncate text-xs text-ink/50">{item.body}</span></div> },
+    { key: 'title', header: 'Title', cell: (item) => <div className="min-w-0 max-w-[460px]"><strong className="font-medium block truncate">{item.title}</strong><span className="block truncate text-[13px] text-muted-foreground">{item.body}</span></div> },
     { key: 'status', header: 'Status', cell: (item) => <StatusBadge status={item.status} /> },
-    { key: 'when', header: 'Date', cell: (item) => <span className="whitespace-nowrap text-ink/60">{item.status === 'scheduled' && item.scheduled_at ? `For ${formatDate(item.scheduled_at, true)}` : formatDate(item.created_at, true)}</span> },
-    { key: 'actions', header: <span className="sr-only">Actions</span>, className: 'text-right', cell: (item) => <div onClick={(event) => event.stopPropagation()}><button type="button" onClick={() => void remove(item)} className={dangerButton}>Delete</button></div> },
+    { key: 'when', header: 'Date', cell: (item) => <span className="whitespace-nowrap text-muted-foreground">{item.status === 'scheduled' && item.scheduled_at ? `For ${formatDate(item.scheduled_at, true)}` : formatDate(item.created_at, true)}</span> },
+    { key: 'actions', header: <span className="sr-only">Actions</span>, className: 'text-right', cell: (item) => <div onClick={(event) => event.stopPropagation()}><Button type="button" onClick={() => void remove(item)} variant="ghost" className="text-destructive hover:text-destructive">Delete</Button></div> },
   ];
 
   return (
     <div className="grid gap-4">
       <StatusTabs options={[{ value: '', label: 'All' }, { value: 'sent', label: 'Sent' }, { value: 'scheduled', label: 'Scheduled' }, { value: 'draft', label: 'Drafts' }, { value: 'failed', label: 'Failed' }]} value={table.values.status ?? ''} onChange={(value) => table.setFilter('status', value)} counts={counts} />
-      <TableToolbar query={table.query} onQuery={table.setQuery} placeholder="Search title or message" values={table.values} onFilter={table.setFilter} dateRange={table.range} onDateRange={table.setRange} onReset={table.reset} actions={<button type="button" onClick={() => setComposing(true)} className={primaryButton}>+ New broadcast</button>} />
+      <TableToolbar query={table.query} onQuery={table.setQuery} placeholder="Search title or message" values={table.values} onFilter={table.setFilter} dateRange={table.range} onDateRange={table.setRange} onReset={table.reset} actions={<Button type="button" onClick={() => setComposing(true)}><Plus />New broadcast</Button>} />
       <DataTable columns={columns} rows={table.shown} rowKey={(item) => item.id} loading={loading} onRowClick={setReading} empty="No broadcasts yet." />
       <Pagination page={table.page} pages={table.pages} total={table.total} pageSize={table.pageSize} onPage={table.setPage} onPageSize={table.setPageSize} />
 
       {composing && (
-        <Modal title="New broadcast" subtitle="Shows on every delegate’s dashboard. “Send now” also emails verified delegates." onClose={() => setComposing(false)} footer={<><button type="button" onClick={() => setComposing(false)} className={secondaryButton}>Cancel</button><button type="submit" form="broadcast-form" disabled={saving} className={primaryButton}>{saving ? 'Saving…' : form.status === 'sent' ? 'Send now' : form.status === 'scheduled' ? 'Schedule' : 'Save draft'}</button></>}>
+        <Modal title="New broadcast" subtitle="Shows on every delegate’s dashboard. “Send now” also emails verified delegates." onClose={() => setComposing(false)} footer={<><Button type="button" onClick={() => setComposing(false)} variant="outline">Cancel</Button><Button type="submit" form="broadcast-form" disabled={saving}>{saving ? 'Saving…' : form.status === 'sent' ? 'Send now' : form.status === 'scheduled' ? 'Schedule' : 'Save draft'}</Button></>}>
           <form id="broadcast-form" onSubmit={submit} className="grid gap-4">
-            <Field title="Title"><input required maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} className={input} /></Field>
-            <Field title="Message"><textarea required maxLength={4000} value={form.body} onChange={(event) => setForm({ ...form, body: event.target.value })} className={`${input} min-h-36`} /></Field>
+            <Field title="Title"><Input required maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></Field>
+            <Field title="Message"><Textarea required maxLength={4000} value={form.body} onChange={(event) => setForm({ ...form, body: event.target.value })} className="min-h-36" /></Field>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field title="When"><Combobox value={form.status} onValueChange={(status) => setForm({ ...form, status })} options={[{ value: 'draft', label: 'Save as draft' }, { value: 'scheduled', label: 'Schedule for later' }, { value: 'sent', label: 'Send now' }]} className={input} /></Field>
-              {form.status === 'scheduled' && <Field title="Show from (Lagos time)"><input required type="datetime-local" value={form.scheduled_at} onChange={(event) => setForm({ ...form, scheduled_at: event.target.value })} className={input} /></Field>}
+              {form.status === 'scheduled' && <Field title="Show from (Lagos time)"><Input required type="datetime-local" value={form.scheduled_at} onChange={(event) => setForm({ ...form, scheduled_at: event.target.value })} /></Field>}
             </div>
           </form>
         </Modal>
       )}
-      {reading && <Modal title={reading.title} subtitle={`${reading.status} · ${formatDate(reading.scheduled_at ?? reading.created_at, true)}`} onClose={() => setReading(null)}><p className="whitespace-pre-line text-sm leading-7 text-ink/80">{reading.body}</p></Modal>}
+      {reading && <Modal title={reading.title} subtitle={`${reading.status}, ${formatDate(reading.scheduled_at ?? reading.created_at, true)}`} onClose={() => setReading(null)}><p className="whitespace-pre-line text-sm leading-7">{reading.body}</p></Modal>}
     </div>
   );
 }
@@ -311,16 +318,16 @@ export function TestimoniesView() {
   };
 
   const actions = (item: Testimony) => <div className="flex justify-end gap-1.5" onClick={(event) => event.stopPropagation()}>
-    {item.status !== 'published' && <button type="button" onClick={() => void review(item, 'approved')} className="rounded-full bg-[#dff2e5] px-3 py-1 text-xs font-bold text-[#2f7d4f]">Publish</button>}
-    {item.status !== 'rejected' && <button type="button" onClick={() => void review(item, 'rejected')} className="rounded-full bg-[#fff0ee] px-3 py-1 text-xs font-bold text-coral">{item.status === 'published' ? 'Unpublish' : 'Decline'}</button>}
+    {item.status !== 'published' && <Button type="button" onClick={() => void review(item, 'approved')} variant="outline" size="sm">Publish</Button>}
+    {item.status !== 'rejected' && <Button type="button" onClick={() => void review(item, 'rejected')} variant="ghost" size="sm" className="text-destructive hover:text-destructive">{item.status === 'published' ? 'Unpublish' : 'Decline'}</Button>}
   </div>;
 
   const columns: Column<Testimony>[] = [
-    { key: 'who', header: 'From', cell: (item) => <div className="min-w-0"><strong className="block truncate">{item.name}{!item.show_name && <span className="ml-1 text-xs font-normal text-ink/45">(anonymous)</span>}</strong><span className="block truncate text-xs text-ink/50">{item.email}</span></div> },
-    { key: 'text', header: 'Testimony', cell: (item) => <span className="line-clamp-2 max-w-[420px] text-ink/75">{item.content}</span> },
+    { key: 'who', header: 'From', cell: (item) => <div className="min-w-0"><strong className="font-medium block truncate">{item.name}{!item.show_name && <span className="ml-1 text-[13px] font-normal text-muted-foreground">(anonymous)</span>}</strong><span className="block truncate text-[13px] text-muted-foreground">{item.email}</span></div> },
+    { key: 'text', header: 'Testimony', cell: (item) => <span className="line-clamp-2 max-w-[420px]">{item.content}</span> },
     { key: 'meta', header: 'Event / topic', cell: (item) => <div className="flex flex-wrap justify-end gap-1 md:justify-start">{item.event && <Badge tone="blue">{item.event}</Badge>}{item.topic && <Badge>{item.topic}</Badge>}</div> },
     { key: 'status', header: 'Status', cell: (item) => <StatusBadge status={item.status} /> },
-    { key: 'date', header: 'Submitted', cell: (item) => <span className="whitespace-nowrap text-ink/60">{formatDate(item.created_at)}</span> },
+    { key: 'date', header: 'Submitted', cell: (item) => <span className="whitespace-nowrap text-muted-foreground">{formatDate(item.created_at)}</span> },
     { key: 'actions', header: <span className="sr-only">Actions</span>, className: 'text-right', cell: actions },
   ];
 
@@ -331,9 +338,9 @@ export function TestimoniesView() {
       <DataTable columns={columns} rows={table.shown} rowKey={(item) => item.id} loading={loading} onRowClick={setReading} empty="No testimonies match." />
       <Pagination page={table.page} pages={table.pages} total={table.total} pageSize={table.pageSize} onPage={table.setPage} onPageSize={table.setPageSize} />
       {reading && (
-        <Modal title={`Testimony from ${reading.name}`} subtitle={`${reading.event ?? 'General'} · ${reading.topic ?? 'No topic'} · ${formatDate(reading.created_at, true)}`} onClose={() => setReading(null)} footer={<><StatusBadge status={reading.status} /><span className="flex-1" />{reading.status !== 'pending' && <button type="button" onClick={() => void review(reading, 'pending')} className={secondaryButton}>Back to pending</button>}{actions(reading)}</>}>
-          <p className="whitespace-pre-line leading-7 text-ink/80">{reading.content}</p>
-          <p className="mt-4 text-xs text-ink/50">{reading.show_name ? 'Name will be shown when published.' : 'Will be published anonymously as “A delegate”.'} · {reading.email}</p>
+        <Modal title={`Testimony from ${reading.name}`} subtitle={`${reading.event ?? 'General'}, ${reading.topic ?? 'No topic'}, ${formatDate(reading.created_at, true)}`} onClose={() => setReading(null)} footer={<><StatusBadge status={reading.status} /><span className="flex-1" />{reading.status !== 'pending' && <Button type="button" onClick={() => void review(reading, 'pending')} variant="outline">Back to pending</Button>}{actions(reading)}</>}>
+          <p className="whitespace-pre-line leading-7">{reading.content}</p>
+          <p className="mt-4 text-sm text-muted-foreground">{reading.show_name ? 'Name will be shown when published.' : 'Will be published anonymously as “A delegate”.'}, {reading.email}</p>
         </Modal>
       )}
     </div>
@@ -366,11 +373,11 @@ export function PartnerEnquiriesView({ canAddPartner = false }: { canAddPartner?
   };
 
   const columns: Column<Enquiry>[] = [
-    { key: 'who', header: 'Partner', cell: (item) => <div className="min-w-0"><strong className="block truncate">{item.name}</strong><span className="block truncate text-xs text-ink/50">{item.organization ?? item.email}</span></div> },
+    { key: 'who', header: 'Partner', cell: (item) => <div className="min-w-0"><strong className="font-medium block truncate">{item.name}</strong><span className="block truncate text-[13px] text-muted-foreground">{item.organization ?? item.email}</span></div> },
     { key: 'type', header: 'Type', cell: (item) => <Badge tone="blue">{typeOf(item)}</Badge> },
-    { key: 'contact', header: 'Contact', cell: (item) => <div className="text-xs"><a href={`mailto:${item.email}`} onClick={(event) => event.stopPropagation()} className="block text-[#1469a9]">{item.email}</a>{item.phone && <a href={`tel:${item.phone}`} onClick={(event) => event.stopPropagation()} className="block text-ink/60">{item.phone}</a>}</div> },
-    { key: 'status', header: 'Status', cell: (item) => <Combobox value={item.status} onValueChange={(status) => void setStatus(item, status as Enquiry['status'])} options={[{ value: 'new', label: 'New' }, { value: 'contacted', label: 'Contacted' }, { value: 'closed', label: 'Closed' }]} className="rounded-full border border-ink/15 bg-white px-2.5 py-1 text-xs font-bold" aria-label="Status" /> },
-    { key: 'date', header: 'Received', cell: (item) => <span className="whitespace-nowrap text-ink/60">{formatDate(item.created_at)}</span> },
+    { key: 'contact', header: 'Contact', cell: (item) => <div className="text-sm"><a href={`mailto:${item.email}`} onClick={(event) => event.stopPropagation()} className="block text-primary underline-offset-4 hover:underline">{item.email}</a>{item.phone && <a href={`tel:${item.phone}`} onClick={(event) => event.stopPropagation()} className="block text-muted-foreground">{item.phone}</a>}</div> },
+    { key: 'status', header: 'Status', cell: (item) => <Combobox value={item.status} onValueChange={(status) => void setStatus(item, status as Enquiry['status'])} options={[{ value: 'new', label: 'New' }, { value: 'contacted', label: 'Contacted' }, { value: 'closed', label: 'Closed' }]} className={cn(input, 'h-9 w-32')} aria-label="Status" /> },
+    { key: 'date', header: 'Received', cell: (item) => <span className="whitespace-nowrap text-muted-foreground">{formatDate(item.created_at)}</span> },
   ];
 
   return (
@@ -380,16 +387,16 @@ export function PartnerEnquiriesView({ canAddPartner = false }: { canAddPartner?
       <DataTable columns={columns} rows={table.shown} rowKey={(item) => item.id} loading={loading} onRowClick={setReading} empty="No enquiries match." />
       <Pagination page={table.page} pages={table.pages} total={table.total} pageSize={table.pageSize} onPage={table.setPage} onPageSize={table.setPageSize} />
       {reading && (
-        <Modal title={reading.name} subtitle={`${reading.organization ?? 'Individual'} · ${formatDate(reading.created_at, true)}`} onClose={() => setReading(null)} footer={<>
-          <a href={`mailto:${reading.email}?subject=${encodeURIComponent('Partnering with MIV')}`} className={secondaryButton}>Email</a>
-          {reading.phone && <a href={`https://wa.me/${reading.phone.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer" className={secondaryButton}>WhatsApp</a>}
-          {reading.status !== 'contacted' && <button type="button" onClick={() => void setStatus(reading, 'contacted')} className={primaryButton}>Mark contacted</button>}
-          {reading.status !== 'closed' && <button type="button" onClick={() => void setStatus(reading, 'closed')} className={secondaryButton}>Close</button>}
-          {canAddPartner && <button type="button" onClick={() => { setConverting(reading); setReading(null); }} className={primaryButton}>Add as partner</button>}
+        <Modal title={reading.name} subtitle={`${reading.organization ?? 'Individual'}, ${formatDate(reading.created_at, true)}`} onClose={() => setReading(null)} footer={<>
+          <Button variant="outline" asChild><a href={`mailto:${reading.email}?subject=${encodeURIComponent('Partnering with MIV')}`}>Email</a></Button>
+          {reading.phone && <Button variant="outline" asChild><a href={`https://wa.me/${reading.phone.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer">WhatsApp</a></Button>}
+          {reading.status !== 'contacted' && <Button type="button" onClick={() => void setStatus(reading, 'contacted')}>Mark contacted</Button>}
+          {reading.status !== 'closed' && <Button type="button" onClick={() => void setStatus(reading, 'closed')} variant="outline">Close</Button>}
+          {canAddPartner && <Button type="button" onClick={() => { setConverting(reading); setReading(null); }}>Add as partner</Button>}
         </>}>
           <div className="flex flex-wrap gap-1.5"><StatusBadge status={reading.status} /><Badge tone="blue">{typeOf(reading)}</Badge></div>
-          <p className="mt-4 whitespace-pre-line leading-7 text-ink/80">{reading.message.includes(':') ? reading.message.slice(reading.message.indexOf(':') + 1).trim() : reading.message}</p>
-          <p className="mt-4 text-sm text-ink/60">{reading.email}{reading.phone ? ` · ${reading.phone}` : ''}</p>
+          <p className="mt-4 whitespace-pre-line leading-7">{reading.message.includes(':') ? reading.message.slice(reading.message.indexOf(':') + 1).trim() : reading.message}</p>
+          <p className="mt-4 text-sm text-muted-foreground">{reading.email}{reading.phone ? `, ${reading.phone}` : ''}</p>
         </Modal>
       )}
       {converting && <PartnerForm partner={null} draft={{ name: converting.organization || converting.name, contact_email: converting.email, partner_inquiry_id: converting.id }} onClose={() => setConverting(null)} onSaved={load} />}

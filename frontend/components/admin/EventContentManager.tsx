@@ -1,13 +1,22 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
 import type { Hotel, MivEvent } from '../../lib/events';
 import { errorMessage, toast } from '../../lib/toast';
 import { api } from './adminApi';
-import { Field, ImageInput, SaveBar, card, input, label } from './adminUi';
-import { Modal, primaryButton, secondaryButton } from './table';
+import { Field, ImageInput, SaveBar, SwitchRow, input } from './adminUi';
+import { Modal } from './table';
 import { Combobox } from '@/components/ui/combobox';
 import { confirmAction } from '../../lib/confirm';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
 
 type AdminEvent = MivEvent & { publicity: { caption: string | null; assets: { title: string; image: string }[] }; registrations_count: number };
 type Tab = 'Programme' | 'Live' | 'Publicity kit' | 'Hotels';
@@ -79,48 +88,48 @@ function ProgrammeEditor({ event, onSaved }: { event: AdminEvent; onSaved: (even
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-ink/60">Delegates see today first, with the current session highlighted (Lagos time).</p>
-        <button type="button" onClick={openNewDay} className={primaryButton}>+ Add day</button>
+        <p className="text-sm text-muted-foreground">Delegates see today first, with the current session highlighted (Lagos time).</p>
+        <Button type="button" onClick={openNewDay}><Plus />Add day</Button>
       </div>
-      {days.length === 0 && <div className={`${card} text-sm text-ink/55`}>No programme yet. Add the first day.</div>}
+      {days.length === 0 && <Card className="p-5 text-sm text-muted-foreground">No programme yet. Add the first day.</Card>}
       {days.map((day, dayIndex) => (
-        <section key={`${day.date}-${dayIndex}`} className={card}>
+        <Card key={`${day.date}-${dayIndex}`} className="p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div><strong className="text-base">{day.day}</strong><span className="ml-2 text-xs text-ink/50">{day.date}</span></div>
+            <div><strong className="font-medium text-base">{day.day}</strong><span className="ml-2 text-[13px] text-muted-foreground">{day.date}</span></div>
             <div className="flex gap-1.5">
-              <button type="button" onClick={() => newSession(dayIndex)} className="rounded-full bg-[#03284a] px-3 py-1.5 text-xs font-bold text-white">+ Session</button>
-              <button type="button" onClick={() => setDayModal({ index: dayIndex, date: day.date, label: day.day })} className="rounded-full border border-ink/15 px-3 py-1.5 text-xs font-bold">Edit day</button>
-              <button type="button" disabled={saving} onClick={() => void removeDay(dayIndex)} className="rounded-full bg-[#fff0ee] px-3 py-1.5 text-xs font-bold text-coral">Remove</button>
+              <Button type="button" onClick={() => newSession(dayIndex)} size="sm"><Plus />Add session</Button>
+              <Button type="button" onClick={() => setDayModal({ index: dayIndex, date: day.date, label: day.day })} variant="outline" size="sm">Edit day</Button>
+              <Button type="button" disabled={saving} onClick={() => void removeDay(dayIndex)} variant="ghost" size="sm" className="text-destructive hover:text-destructive">Remove</Button>
             </div>
           </div>
-          <ul className="m-0 mt-3 grid list-none gap-1.5 p-0">
-            {day.sessions.length === 0 && <li className="rounded-xl bg-[#fafaf8] p-3 text-sm text-ink/50">No sessions yet.</li>}
+          <ul className="m-0 mt-3 list-none divide-y border-t p-0">
+            {day.sessions.length === 0 && <li className="pt-4 text-sm text-muted-foreground">No sessions yet.</li>}
             {day.sessions.map((session, index) => (
-              <li key={index} className="grid items-center gap-2 rounded-xl bg-[#fafaf8] px-3 py-2.5 text-sm sm:grid-cols-[150px_minmax(0,1fr)_auto]">
-                <span className="font-bold">{to12h(session.start)}{session.end && <span className="font-normal text-ink/50"> – {to12h(session.end)}</span>}</span>
-                <span className="min-w-0"><strong className="block truncate">{session.title}</strong>{session.detail && <span className="block truncate text-xs text-ink/55">{session.detail}</span>}</span>
-                <span className="flex gap-2"><button type="button" onClick={() => setSessionModal({ dayIndex, index, session })} className="text-xs font-bold text-[#1469a9]">Edit</button><button type="button" disabled={saving} onClick={() => void removeSession(dayIndex, index)} className="text-xs font-bold text-coral">Remove</button></span>
+              <li key={index} className="grid items-center gap-x-4 gap-y-1 py-2.5 text-sm sm:grid-cols-[170px_minmax(0,1fr)_auto]">
+                <span className="font-semibold">{to12h(session.start)}{session.end && <span className="font-normal text-muted-foreground"> – {to12h(session.end)}</span>}</span>
+                <span className="min-w-0"><strong className="font-medium block truncate">{session.title}</strong>{session.detail && <span className="block truncate text-[13px] text-muted-foreground">{session.detail}</span>}</span>
+                <span className="flex gap-2"><Button type="button" onClick={() => setSessionModal({ dayIndex, index, session })} variant="ghost" size="sm">Edit</Button><Button type="button" disabled={saving} onClick={() => void removeSession(dayIndex, index)} variant="ghost" size="sm" className="text-destructive hover:text-destructive">Remove</Button></span>
               </li>
             ))}
           </ul>
-        </section>
+        </Card>
       ))}
 
       {dayModal && (
-        <Modal title={dayModal.index === null ? 'Add a programme day' : 'Edit day'} onClose={() => setDayModal(null)} size="sm" footer={<><button type="button" onClick={() => setDayModal(null)} className={secondaryButton}>Cancel</button><button type="submit" form="day-form" disabled={saving} className={primaryButton}>{saving ? 'Saving…' : 'Save day'}</button></>}>
+        <Modal title={dayModal.index === null ? 'Add a programme day' : 'Edit day'} onClose={() => setDayModal(null)} size="sm" footer={<><Button type="button" onClick={() => setDayModal(null)} variant="outline">Cancel</Button><Button type="submit" form="day-form" disabled={saving}>{saving ? 'Saving…' : 'Save day'}</Button></>}>
           <form id="day-form" onSubmit={saveDay} className="grid gap-4">
-            <Field title="Date"><input required type="date" value={dayModal.date} onChange={(change) => setDayModal({ ...dayModal, date: change.target.value, label: change.target.value ? dayName(change.target.value) : dayModal.label })} className={input} /></Field>
-            <Field title="Label shown to delegates"><input required value={dayModal.label} onChange={(change) => setDayModal({ ...dayModal, label: change.target.value })} className={input} placeholder="e.g. Day 1 · Tue 19" /></Field>
+            <Field title="Date"><Input required type="date" value={dayModal.date} onChange={(change) => setDayModal({ ...dayModal, date: change.target.value, label: change.target.value ? dayName(change.target.value) : dayModal.label })} /></Field>
+            <Field title="Label shown to delegates"><Input required value={dayModal.label} onChange={(change) => setDayModal({ ...dayModal, label: change.target.value })} placeholder="e.g. Day 1, Tue 19" /></Field>
           </form>
         </Modal>
       )}
       {sessionModal && (
-        <Modal title={sessionModal.index === null ? `Add a session · ${days[sessionModal.dayIndex].day}` : 'Edit session'} onClose={() => setSessionModal(null)} footer={<><button type="button" onClick={() => setSessionModal(null)} className={secondaryButton}>Cancel</button><button type="submit" form="session-form" disabled={saving} className={primaryButton}>{saving ? 'Saving…' : 'Save session'}</button></>}>
+        <Modal title={sessionModal.index === null ? `Add a session, ${days[sessionModal.dayIndex].day}` : 'Edit session'} onClose={() => setSessionModal(null)} footer={<><Button type="button" onClick={() => setSessionModal(null)} variant="outline">Cancel</Button><Button type="submit" form="session-form" disabled={saving}>{saving ? 'Saving…' : 'Save session'}</Button></>}>
           <form id="session-form" onSubmit={saveSession} className="grid gap-4 sm:grid-cols-2">
-            <Field title="Starts"><input required type="time" value={sessionModal.session.start} onChange={(change) => setSessionModal({ ...sessionModal, session: { ...sessionModal.session, start: change.target.value } })} className={input} /></Field>
-            <Field title="Ends (optional)"><input type="time" value={sessionModal.session.end} onChange={(change) => setSessionModal({ ...sessionModal, session: { ...sessionModal.session, end: change.target.value } })} className={input} /></Field>
-            <Field title="Title" className="sm:col-span-2"><input required maxLength={120} value={sessionModal.session.title} onChange={(change) => setSessionModal({ ...sessionModal, session: { ...sessionModal.session, title: change.target.value } })} className={input} placeholder="Morning plenary" /></Field>
-            <Field title="Details (optional)" className="sm:col-span-2"><input maxLength={240} value={sessionModal.session.detail} onChange={(change) => setSessionModal({ ...sessionModal, session: { ...sessionModal.session, detail: change.target.value } })} className={input} placeholder="Main hall · Rev. Samson Ajetomobi" /></Field>
+            <Field title="Starts"><Input required type="time" value={sessionModal.session.start} onChange={(change) => setSessionModal({ ...sessionModal, session: { ...sessionModal.session, start: change.target.value } })} /></Field>
+            <Field title="Ends (optional)"><Input type="time" value={sessionModal.session.end} onChange={(change) => setSessionModal({ ...sessionModal, session: { ...sessionModal.session, end: change.target.value } })} /></Field>
+            <Field title="Title" className="sm:col-span-2"><Input required maxLength={120} value={sessionModal.session.title} onChange={(change) => setSessionModal({ ...sessionModal, session: { ...sessionModal.session, title: change.target.value } })} placeholder="Morning plenary" /></Field>
+            <Field title="Details (optional)" className="sm:col-span-2"><Input maxLength={240} value={sessionModal.session.detail} onChange={(change) => setSessionModal({ ...sessionModal, session: { ...sessionModal.session, detail: change.target.value } })} placeholder="Main hall, Rev. Samson Ajetomobi" /></Field>
           </form>
         </Modal>
       )}
@@ -151,21 +160,18 @@ function LiveEditor({ event, onSaved }: { event: AdminEvent; onSaved: (event: Ad
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <div className={`${card} grid content-start gap-4`}>
-        <Field title="YouTube link"><input value={url} onChange={(event) => setUrl(event.target.value)} className={input} placeholder="https://www.youtube.com/live/…" /></Field>
-        {url && !videoId && <p className="text-xs text-[#9a6814]">Not a YouTube link. Delegates will get a button to open it instead of an embedded player.</p>}
-        <Field title="Title shown above the player"><input value={title} onChange={(event) => setTitle(event.target.value)} className={input} placeholder="e.g. Opening night · Day 1" /></Field>
-        <label className="flex items-center justify-between gap-4 rounded-xl bg-[#f6f2e9] p-4">
-          <span><strong className="block text-sm">Live now</strong><span className="text-xs text-ink/55">Shows a red LIVE badge. Turn off afterwards to show it as a replay.</span></span>
-          <button type="button" role="switch" aria-checked={live} onClick={() => setLive((value) => !value)} disabled={!url} className={`relative h-7 w-12 shrink-0 rounded-full transition disabled:opacity-40 ${live ? 'bg-[#e0352b]' : 'bg-ink/20'}`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition ${live ? 'left-6' : 'left-1'}`} /></button>
-        </label>
-      </div>
-      <div className={card}>
-        <span className={label}>Preview</span>
-        <div className="mt-2 aspect-video overflow-hidden rounded-xl bg-[#001b31]">
+      <Card className="p-5 grid content-start gap-4">
+        <Field title="YouTube link"><Input value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://www.youtube.com/live/…" /></Field>
+        {url && !videoId && <p className="text-sm text-[#80560d]">Not a YouTube link. Delegates will get a button to open it instead of an embedded player.</p>}
+        <Field title="Title shown above the player"><Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Opening night, Day 1" /></Field>
+        <SwitchRow checked={live} onChange={setLive} disabled={!url} label="Live now" hint="Shows a red Live badge. Turn off afterwards to show it as a replay." />
+      </Card>
+      <Card className="p-5">
+        <h3 className="text-base font-semibold">Preview</h3>
+        <div className="mt-2 aspect-video overflow-hidden rounded-xl bg-primary">
           {videoId ? <iframe className="h-full w-full" src={`https://www.youtube-nocookie.com/embed/${videoId}`} title="Preview" allow="encrypted-media; picture-in-picture" allowFullScreen /> : <div className="grid h-full place-items-center text-sm text-white/60">Paste a YouTube link to preview</div>}
         </div>
-      </div>
+      </Card>
       <div className="lg:col-span-2"><SaveBar saving={saving} onSave={() => void save()} /></div>
     </div>
   );
@@ -195,26 +201,26 @@ function PublicityEditor({ event, onSaved }: { event: AdminEvent; onSaved: (even
 
   return (
     <div className="grid gap-4">
-      <div className={`${card} grid gap-3`}>
-        <Field title="Share caption"><textarea value={caption} onChange={(change) => setCaption(change.target.value)} maxLength={600} className={`${input} min-h-20`} placeholder={`Leave empty to use: I'm attending ${event.title}… #MIV`} /></Field>
-        <div className="flex items-center justify-between"><span className="text-[11px] text-ink/40">{caption.length}/600</span><button type="button" disabled={saving || caption === (event.publicity.caption ?? '')} onClick={() => void persist(assets, caption, 'Caption saved.')} className={secondaryButton}>Save caption</button></div>
-      </div>
-      <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-bold">Flyers ({assets.length})</h3><button type="button" onClick={() => setModal({ index: null, title: '', image: '' })} className={primaryButton}>+ Add flyer</button></div>
-      {assets.length === 0 && <div className={`${card} text-sm text-ink/55`}>No flyers yet.</div>}
+      <Card className="p-5 grid gap-3">
+        <Field title="Share caption"><Textarea value={caption} onChange={(change) => setCaption(change.target.value)} maxLength={600} className="min-h-20" placeholder={`Leave empty to use: I'm attending ${event.title}… #MIV`} /></Field>
+        <div className="flex items-center justify-between"><span className="text-[11px] text-muted-foreground">{caption.length}/600</span><Button type="button" disabled={saving || caption === (event.publicity.caption ?? '')} onClick={() => void persist(assets, caption, 'Caption saved.')} variant="outline">Save caption</Button></div>
+      </Card>
+      <div className="flex items-center justify-between gap-3"><h3 className="text-base font-semibold">Flyers ({assets.length})</h3><Button type="button" onClick={() => setModal({ index: null, title: '', image: '' })}><Plus />Add flyer</Button></div>
+      {assets.length === 0 && <Card className="p-5 text-sm text-muted-foreground">No flyers yet.</Card>}
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
         {assets.map((asset, index) => (
-          <div key={`${asset.image}-${index}`} className="rounded-[1.1rem] border border-ink/10 bg-white p-2">
-            <img src={asset.image} alt={asset.title} className="aspect-square w-full rounded-lg bg-[#f6f2e9] object-cover" />
-            <strong className="mt-2 block truncate px-1 text-sm">{asset.title}</strong>
-            <div className="mt-1 flex gap-3 px-1 pb-1"><button type="button" onClick={() => setModal({ index, ...asset })} className="text-xs font-bold text-[#1469a9]">Edit</button><button type="button" disabled={saving} onClick={() => void remove(index)} className="text-xs font-bold text-coral">Remove</button></div>
+          <div key={`${asset.image}-${index}`} className="min-w-0">
+            <img src={asset.image} alt={asset.title} className="aspect-square w-full rounded-lg bg-muted object-cover" />
+            <strong className="font-medium mt-2 block truncate px-1 text-sm">{asset.title}</strong>
+            <div className="mt-1 flex gap-3 px-1 pb-1"><Button type="button" onClick={() => setModal({ index, ...asset })} variant="ghost" size="sm">Edit</Button><Button type="button" disabled={saving} onClick={() => void remove(index)} variant="ghost" size="sm" className="text-destructive hover:text-destructive">Remove</Button></div>
           </div>
         ))}
       </div>
       {modal && (
-        <Modal title={modal.index === null ? 'Add a flyer' : 'Edit flyer'} onClose={() => setModal(null)} size="sm" footer={<><button type="button" onClick={() => setModal(null)} className={secondaryButton}>Cancel</button><button type="submit" form="flyer-form" disabled={saving} className={primaryButton}>{saving ? 'Saving…' : 'Save flyer'}</button></>}>
+        <Modal title={modal.index === null ? 'Add a flyer' : 'Edit flyer'} onClose={() => setModal(null)} size="sm" footer={<><Button type="button" onClick={() => setModal(null)} variant="outline">Cancel</Button><Button type="submit" form="flyer-form" disabled={saving}>{saving ? 'Saving…' : 'Save flyer'}</Button></>}>
           <form id="flyer-form" onSubmit={saveAsset} className="grid gap-4">
             <Field title="Image"><ImageInput value={modal.image} onChange={(image) => setModal({ ...modal, image })} /></Field>
-            <Field title="Title"><input required maxLength={80} value={modal.title} onChange={(change) => setModal({ ...modal, title: change.target.value })} className={input} placeholder="WhatsApp status" /></Field>
+            <Field title="Title"><Input required maxLength={80} value={modal.title} onChange={(change) => setModal({ ...modal, title: change.target.value })} placeholder="WhatsApp status" /></Field>
           </form>
         </Modal>
       )}
@@ -247,35 +253,32 @@ function HotelsEditor({ event, onSaved }: { event: AdminEvent; onSaved: (event: 
 
   return (
     <div className="grid gap-4">
-      <label className={`${card} flex items-center justify-between gap-4`}>
-        <span><strong className="block text-sm">Offer accommodation</strong><span className="text-xs text-ink/55">Shows Hotels & travel on the dashboard and lets onsite delegates ask for accommodation.</span></span>
-        <button type="button" role="switch" aria-checked={event.offers_accommodation} disabled={saving} onClick={() => void persist({ offers_accommodation: !event.offers_accommodation }, event.offers_accommodation ? 'Accommodation turned off.' : 'Accommodation turned on.')} className={`relative h-7 w-12 shrink-0 rounded-full transition ${event.offers_accommodation ? 'bg-[#1469a9]' : 'bg-ink/20'}`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition ${event.offers_accommodation ? 'left-6' : 'left-1'}`} /></button>
-      </label>
-      <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-bold">Hotels ({hotels.length})</h3><button type="button" onClick={() => setModal({ index: null, hotel: emptyHotel() })} className={primaryButton}>+ Add hotel</button></div>
-      <div className="overflow-hidden rounded-[1.25rem] border border-ink/10 bg-white">
-        {hotels.length === 0 && <p className="p-6 text-sm text-ink/55">No hotels yet.</p>}
+      <Card className="p-5"><SwitchRow checked={event.offers_accommodation} disabled={saving} onChange={(offers) => void persist({ offers_accommodation: offers }, offers ? 'Accommodation turned on.' : 'Accommodation turned off.')} label="Offer accommodation" hint="Shows Hotels & travel on the dashboard and lets onsite delegates ask for accommodation." /></Card>
+      <div className="flex items-center justify-between gap-3"><h3 className="text-base font-semibold">Hotels ({hotels.length})</h3><Button type="button" onClick={() => setModal({ index: null, hotel: emptyHotel() })}><Plus />Add hotel</Button></div>
+      <div className="overflow-hidden rounded-xl border bg-card">
+        {hotels.length === 0 && <p className="p-6 text-sm text-muted-foreground">No hotels yet.</p>}
         {hotels.map((hotel, index) => (
-          <div key={`${hotel.name}-${index}`} className="flex flex-wrap items-center gap-3 border-b border-ink/5 px-4 py-3 last:border-0">
-            <img src={hotel.image || '/images/photos/lp-hotel.webp'} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
-            <span className="min-w-0 flex-1"><strong className="block truncate text-sm">{hotel.name}{hotel.conference_rate && <span className="ml-2 rounded-full bg-[#e7f1fa] px-2 py-0.5 text-[10px] font-bold text-[#0b4779]">Conference rate</span>}</strong><span className="block truncate text-xs text-ink/50">{[hotel.area, hotel.distance, hotel.phone].filter(Boolean).join(' · ')}</span></span>
-            <strong className="text-sm">{hotel.price !== null ? `₦${hotel.price.toLocaleString()}` : '—'}</strong>
-            <span className="flex gap-3"><button type="button" onClick={() => setModal({ index, hotel: { ...emptyHotel(), ...hotel } })} className="text-xs font-bold text-[#1469a9]">Edit</button><button type="button" disabled={saving} onClick={() => void remove(index)} className="text-xs font-bold text-coral">Remove</button></span>
+          <div key={`${hotel.name}-${index}`} className="flex flex-wrap items-center gap-3 border-b px-4 py-3 last:border-0">
+            <img src={hotel.image || '/images/photos/lp-hotel.webp'} alt="" className="h-12 w-16 shrink-0 rounded-md object-cover" />
+            <span className="min-w-0 flex-1"><strong className="font-medium block truncate text-sm">{hotel.name}{hotel.conference_rate && <Badge variant="success" className="ml-2">Conference rate</Badge>}</strong><span className="block truncate text-[13px] text-muted-foreground">{[hotel.area, hotel.distance, hotel.phone].filter(Boolean).join(', ')}</span></span>
+            <strong className="font-medium text-sm">{hotel.price !== null ? `₦${hotel.price.toLocaleString()}` : '—'}</strong>
+            <span className="flex gap-3"><Button type="button" onClick={() => setModal({ index, hotel: { ...emptyHotel(), ...hotel } })} variant="ghost" size="sm">Edit</Button><Button type="button" disabled={saving} onClick={() => void remove(index)} variant="ghost" size="sm" className="text-destructive hover:text-destructive">Remove</Button></span>
           </div>
         ))}
       </div>
       {modal && (
-        <Modal title={modal.index === null ? 'Add a hotel' : `Edit ${modal.hotel.name}`} onClose={() => setModal(null)} size="lg" footer={<><button type="button" onClick={() => setModal(null)} className={secondaryButton}>Cancel</button><button type="submit" form="hotel-form" disabled={saving} className={primaryButton}>{saving ? 'Saving…' : 'Save hotel'}</button></>}>
+        <Modal title={modal.index === null ? 'Add a hotel' : `Edit ${modal.hotel.name}`} onClose={() => setModal(null)} size="lg" footer={<><Button type="button" onClick={() => setModal(null)} variant="outline">Cancel</Button><Button type="submit" form="hotel-form" disabled={saving}>{saving ? 'Saving…' : 'Save hotel'}</Button></>}>
           <form id="hotel-form" onSubmit={saveHotel} className="grid gap-4 sm:grid-cols-[200px_minmax(0,1fr)]">
             <Field title="Photo"><ImageInput value={modal.hotel.image ?? ''} onChange={(image) => set({ image })} aspect="aspect-[4/3]" /></Field>
             <div className="grid content-start gap-3 sm:grid-cols-2">
-              <Field title="Name" className="sm:col-span-2"><input required value={modal.hotel.name} onChange={(change) => set({ name: change.target.value })} className={input} /></Field>
-              <Field title="Area"><input value={modal.hotel.area ?? ''} onChange={(change) => set({ area: change.target.value })} className={input} placeholder="Ojoo, Ibadan" /></Field>
-              <Field title="Distance to venue"><input value={modal.hotel.distance ?? ''} onChange={(change) => set({ distance: change.target.value })} className={input} placeholder="2.4 km" /></Field>
-              <Field title="Price per night (₦)"><input type="number" min="0" value={modal.hotel.price ?? ''} onChange={(change) => set({ price: change.target.value === '' ? null : Number(change.target.value) })} className={input} /></Field>
-              <Field title="Phone / WhatsApp"><input value={modal.hotel.phone ?? ''} onChange={(change) => set({ phone: change.target.value })} className={input} placeholder="+234…" /></Field>
-              <Field title="Website or booking link" className="sm:col-span-2"><input type="url" value={modal.hotel.url ?? ''} onChange={(change) => set({ url: change.target.value })} className={input} placeholder="https://" /></Field>
-              <Field title="Notes" className="sm:col-span-2"><input value={modal.hotel.notes ?? ''} onChange={(change) => set({ notes: change.target.value })} className={input} placeholder="Breakfast included, shuttle to venue…" /></Field>
-              <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-2"><input type="checkbox" checked={modal.hotel.conference_rate} onChange={(change) => set({ conference_rate: change.target.checked })} className="h-4 w-4" />Offers a conference rate</label>
+              <Field title="Name" className="sm:col-span-2"><Input required value={modal.hotel.name} onChange={(change) => set({ name: change.target.value })} /></Field>
+              <Field title="Area"><Input value={modal.hotel.area ?? ''} onChange={(change) => set({ area: change.target.value })} placeholder="Ojoo, Ibadan" /></Field>
+              <Field title="Distance to venue"><Input value={modal.hotel.distance ?? ''} onChange={(change) => set({ distance: change.target.value })} placeholder="2.4 km" /></Field>
+              <Field title="Price per night (₦)"><Input type="number" min="0" value={modal.hotel.price ?? ''} onChange={(change) => set({ price: change.target.value === '' ? null : Number(change.target.value) })} /></Field>
+              <Field title="Phone / WhatsApp"><Input value={modal.hotel.phone ?? ''} onChange={(change) => set({ phone: change.target.value })} placeholder="+234…" /></Field>
+              <Field title="Website or booking link" className="sm:col-span-2"><Input type="url" value={modal.hotel.url ?? ''} onChange={(change) => set({ url: change.target.value })} placeholder="https://" /></Field>
+              <Field title="Notes" className="sm:col-span-2"><Input value={modal.hotel.notes ?? ''} onChange={(change) => set({ notes: change.target.value })} placeholder="Breakfast included, shuttle to venue…" /></Field>
+              <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-2"><Checkbox checked={modal.hotel.conference_rate} onCheckedChange={(checked) => set({ conference_rate: checked === true })} />Offers a conference rate</label>
             </div>
           </form>
         </Modal>
@@ -303,19 +306,17 @@ export default function EventContentManager() {
   const event = events.find((item) => item.slug === slug);
   const saved = (updated: AdminEvent) => setEvents((current) => current.map((item) => item.slug === updated.slug ? { ...item, ...updated } : item));
 
-  if (loading) return <div className="h-64 animate-pulse rounded-[1.5rem] bg-white" />;
-  if (!event) return <div className={card}>No events found.</div>;
+  if (loading) return <Skeleton className="h-64" />;
+  if (!event) return <Card className="p-5">No events found.</Card>;
 
   return (
     <div className="grid gap-5">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <label className="flex items-center gap-3">
-          <span className="text-sm font-bold text-ink/60">Event</span>
-          <Combobox value={slug} onValueChange={setSlug} options={events.map((item) => ({ value: item.slug, label: `${item.short_name} · ${item.date_label} (${item.registrations_count} registered)` }))} searchPlaceholder="Search events" className={`${input} font-semibold sm:min-w-[260px]`} />
+          <span className="text-sm font-medium">Event</span>
+          <Combobox value={slug} onValueChange={setSlug} options={events.map((item) => ({ value: item.slug, label: `${item.short_name}, ${item.date_label} (${item.registrations_count} registered)` }))} searchPlaceholder="Search events" className={`${input} font-semibold sm:min-w-[260px]`} />
         </label>
-        <div className="flex flex-wrap gap-1.5" role="tablist">
-          {TABS.map((item) => <button key={item} type="button" role="tab" aria-selected={tab === item} onClick={() => setTab(item)} className={`rounded-full px-4 py-2 text-sm font-bold transition ${tab === item ? 'bg-[#03284a] text-white' : 'bg-white text-ink/65 ring-1 ring-ink/10 hover:text-ink'}`}>{item}{item === 'Live' && event.stream_live && <span className="ml-1.5 inline-block h-2 w-2 rounded-full bg-[#e0352b]" />}</button>)}
-        </div>
+        <Tabs value={tab} onValueChange={(next) => setTab(next as Tab)} className="min-w-0"><TabsList className="no-scrollbar h-11 max-w-full justify-start overflow-x-auto" aria-label="Event content">{TABS.map((item) => <TabsTrigger key={item} value={item} className="h-9 gap-1.5">{item}{item === 'Live' && event.stream_live && <Badge variant="destructive">On</Badge>}</TabsTrigger>)}</TabsList></Tabs>
       </div>
       {/* Keyed so each editor reloads its form when the event changes. */}
       {tab === 'Programme' && <ProgrammeEditor key={event.slug} event={event} onSaved={saved} />}

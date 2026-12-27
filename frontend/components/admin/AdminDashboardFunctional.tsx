@@ -10,22 +10,29 @@ import { PasswordInput } from './adminUi';
 import EventContentManager from './EventContentManager';
 import EventsManager from './EventsManager';
 import LandingContentManager from './LandingContentManager';
-import { RegistrantsView, TeamsView, useEventOptions } from './PeopleViews';
+import { RegistrantsView, TeamsView } from './PeopleViews';
 import { FollowUpsView, PartnersView } from './EngagementViews';
 import { BroadcastsView, CheckInView, PartnerEnquiriesView, TestimoniesView } from './OperationsViews';
+import OverviewView from './OverviewView';
 import { AdminOrdersView, ShopProductsView } from './ShopAdminViews';
 import { SettingsView } from './SettingsView';
 import { AdminIcon, type AdminIconName } from './AdminIcons';
 import { hasPermission, permissionSummary, type AdminPermission, type AdminPermissions } from './adminPermissions';
 import { landingFonts } from '../landing/fonts';
 import { photoSet } from '../../lib/photos';
-import { Combobox } from '@/components/ui/combobox';
+import { ExternalLink, LogOut, Menu, RefreshCw, Search } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Sheet, SheetCloseButton, SheetContent, SheetTitle } from '@/components/ui/sheet';
 
-
-type AdminPage = 'Overview' | 'Registrants' | 'Teams' | 'Accommodation' | 'Events' | 'Event content' | 'Broadcasts' | 'Testimonies' | 'Check-in' | 'Meals' | 'Landing page' | 'Partners' | 'Partner enquiries' | 'Follow-ups' | 'Shop products' | 'Store orders' | 'Settings';
-type Overview = { event: { slug: string; short_name: string } | null; registered: number; onsite: number; online: number; checked_in: number; accommodation: number; daily: { label: string; value: number }[]; capacity: { label: string; value: number }[] };
-
+export type AdminPage = 'Overview' | 'Registrants' | 'Teams' | 'Accommodation' | 'Events' | 'Event content' | 'Broadcasts' | 'Testimonies' | 'Check-in' | 'Meals' | 'Landing page' | 'Partners' | 'Partner enquiries' | 'Follow-ups' | 'Shop products' | 'Store orders' | 'Settings';
 /** Each page and the permission(s) that unlock it. `null` = every admin. */
 const navigation: { group: string; items: { label: AdminPage; icon: AdminIconName; permission: AdminPermission | AdminPermission[] | null }[] }[] = [
   { group: '', items: [{ label: 'Overview', icon: 'home', permission: null }] },
@@ -37,7 +44,7 @@ const navigation: { group: string; items: { label: AdminPage; icon: AdminIconNam
   { group: '', items: [{ label: 'Settings', icon: 'settings', permission: null }] },
 ];
 const PAGE_PERMISSION = Object.fromEntries(navigation.flatMap((section) => section.items.map((item) => [item.label, item.permission]))) as Record<AdminPage, AdminPermission | AdminPermission[] | null>;
-const canOpen = (permissions: AdminPermissions, page: AdminPage) => PAGE_PERMISSION[page] === null || hasPermission(permissions, PAGE_PERMISSION[page] as AdminPermission | AdminPermission[]);
+export const canOpen = (permissions: AdminPermissions, page: AdminPage) => PAGE_PERMISSION[page] === null || hasPermission(permissions, PAGE_PERMISSION[page] as AdminPermission | AdminPermission[]);
 
 /** URL segment for each admin page: /admin/<slug>. Overview is /admin. */
 const PAGE_SLUGS: Record<AdminPage, string> = {
@@ -59,7 +66,6 @@ const PAGE_HINTS: Partial<Record<AdminPage, string>> = {
   Broadcasts: 'Announcements appear on every delegate’s dashboard.',
   'Check-in': 'Welcome desk: scan passes with the camera as delegates arrive each day.',
   Partners: 'Partners and sponsors shown on each event page.',
-  'Follow-ups': 'Email and push follow-ups to an event’s participants.',
   Meals: 'Meal points: scan tickets to serve breakfast, lunch or dinner.',
   Accommodation: 'Delegates who asked for a room, by event.',
   'Store orders': 'Paid orders and what to hand over at the store.',
@@ -73,6 +79,7 @@ export default function AdminDashboardFunctional() {
   const routed = pageFromPath(pathname);
   const active: AdminPage = routed ?? 'Overview';
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loginRequired, setLoginRequired] = useState(false);
   const [account, setAccount] = useState<Account | null>(null);
@@ -115,35 +122,39 @@ export default function AdminDashboardFunctional() {
   useEffect(() => { if (account && !allowed) { toast.warning(`You don't have access to ${active}.`); router.replace('/admin'); } }, [account, allowed, active, router]);
   useEffect(() => { document.title = `${active} · MIV Admin`; setMobileNavOpen(false); }, [active]);
 
+  // Ctrl/Cmd + K opens the page search.
+  useEffect(() => {
+    const open = (event: KeyboardEvent) => { if (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); setSearchOpen((value) => !value); } };
+    window.addEventListener('keydown', open);
+    return () => window.removeEventListener('keydown', open);
+  }, []);
+
   const select = (page: AdminPage) => {
     router.push(pageHref(page));
     setMobileNavOpen(false);
   };
 
   if (loginRequired) return <AdminLogin onLoggedIn={() => { setLoginRequired(false); void load(); }} />;
-  if (loading || !account) return <main className="grid min-h-screen place-items-center bg-cream text-sm font-bold text-[#0b4779]">Loading admin dashboard…</main>;
+  if (loading || !account) return <LoadingShell />;
 
   return (
-    <main className="flex h-dvh overflow-hidden bg-cream text-ink">
-      {/* Sidebar: fixed height, never scrolls on a normal screen. */}
-      <aside className="hidden h-full w-[272px] shrink-0 flex-col bg-[#001a2d] px-4 py-5 text-white lg:flex">
+    <main data-app className="flex h-dvh overflow-hidden bg-background text-foreground">
+      <aside className="hidden h-full w-64 shrink-0 flex-col bg-primary px-3 py-4 text-primary-foreground lg:flex">
         <Brand />
         <AdminNav active={active} permissions={permissions} onNavigate={() => setMobileNavOpen(false)} />
-        <AccountFooter account={account} onLogout={() => void logout()} />
       </aside>
       <div className="flex h-full min-w-0 flex-1 flex-col">
-        {/* Top bar: stays put while the page scrolls. */}
-        <header className="z-30 flex shrink-0 items-center gap-3 border-b border-ink/10 bg-cream/95 px-4 py-3 backdrop-blur sm:px-6 lg:px-8">
-          <button type="button" onClick={() => setMobileNavOpen(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#001a2d] text-lg text-white lg:hidden" aria-label="Open menu">☰</button>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-xl font-bold leading-tight text-[#03284a] sm:text-2xl">{active}</h1>
-            <p className="hidden truncate text-xs text-ink/50 sm:block">{PAGE_HINTS[active] ?? 'Conference operations'}</p>
-          </div>
-          <a href="/" target="_blank" rel="noreferrer" className="hidden rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold sm:inline-flex">View site ↗</a>
-          <button type="button" onClick={() => void load()} className="grid h-10 w-10 place-items-center rounded-full border border-ink/15 bg-white text-base font-bold sm:h-auto sm:w-auto sm:px-4 sm:py-2 sm:text-xs" aria-label="Refresh"><span className="sm:hidden" aria-hidden="true">↻</span><span className="hidden sm:inline">Refresh</span></button>
+        <header className="z-30 flex h-16 shrink-0 items-center gap-2 border-b px-4 lg:px-8">
+          <Button variant="outline" size="icon" onClick={() => setMobileNavOpen(true)} className="mr-1 shrink-0 lg:hidden" aria-label="Open menu"><Menu /></Button>
+          <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{active}</h1>
+          <Button variant="outline" onClick={() => setSearchOpen(true)} className="hidden w-56 justify-start font-normal text-muted-foreground md:flex"><Search />Go to page<kbd className="ml-auto font-sans text-[13px]">⌘K</kbd></Button>
+          <Button variant="ghost" size="icon" onClick={() => setSearchOpen(true)} className="md:hidden" aria-label="Go to page"><Search /></Button>
+          <Button variant="ghost" size="icon" onClick={() => void load()} aria-label="Refresh" title="Refresh"><RefreshCw /></Button>
+          <AccountMenu account={account} onSettings={() => select('Settings')} onLogout={() => void logout()} />
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <section className="p-3 sm:p-6 lg:p-8"><div key={`${active}-${refreshKey}`}>
+          <section className="mx-auto max-w-[1400px] px-4 py-6 lg:px-8"><div key={`${active}-${refreshKey}`}>
+            {PAGE_HINTS[active] && <p className="mb-5 max-w-prose text-[15px] leading-6 text-muted-foreground">{PAGE_HINTS[active]}</p>}
             {allowed && <>
               {active === 'Overview' && <OverviewView permissions={permissions} select={select} />}
               {active === 'Registrants' && <RegistrantsView canDelete={hasPermission(permissions, 'delete_people')} />}
@@ -168,23 +179,66 @@ export default function AdminDashboardFunctional() {
       </div>
 
       <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-        <SheetContent side="left" className="bg-[#001a2d] px-4 pb-[max(env(safe-area-inset-bottom),20px)] pt-5 text-white lg:hidden">
-            <SheetTitle className="sr-only">Admin menu</SheetTitle>
-            <div className="flex items-center justify-between"><Brand /><SheetCloseButton label="Close menu" className="bg-white/10 text-white hover:bg-white hover:text-[#001a2d]" /></div>
-            <AdminNav active={active} permissions={permissions} onNavigate={() => setMobileNavOpen(false)} />
-            <AccountFooter account={account} onLogout={() => void logout()} />
+        <SheetContent side="left" data-app className="bg-primary px-3 pb-[max(env(safe-area-inset-bottom),20px)] pt-4 text-primary-foreground lg:hidden">
+          <SheetTitle className="sr-only">Admin menu</SheetTitle>
+          <div className="flex items-center justify-between"><Brand /><SheetCloseButton label="Close menu" className="rounded-md bg-transparent text-primary-foreground hover:bg-white/10" /></div>
+          <AdminNav active={active} permissions={permissions} onNavigate={() => setMobileNavOpen(false)} />
         </SheetContent>
       </Sheet>
+      <PageSearch open={searchOpen} onOpenChange={setSearchOpen} permissions={permissions} onSelect={select} />
     </main>
   );
 }
 
-function AccountFooter({ account, onLogout }: { account: Account; onLogout: () => void }) {
+/** Jump to any page this admin can open. */
+function PageSearch({ open, onOpenChange, permissions, onSelect }: { open: boolean; onOpenChange: (open: boolean) => void; permissions: AdminPermissions; onSelect: (page: AdminPage) => void }) {
   return (
-    <div className="mt-2 flex shrink-0 items-center gap-3 rounded-xl bg-white/5 p-2.5">
-      <span className="min-w-0 flex-1"><strong className="block truncate text-sm">{account.name}</strong><span className="block truncate text-[11px] text-[#9bb4ca]">{permissionSummary(account.permissions)}</span></span>
-      <button type="button" onClick={onLogout} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#c6d7e6] hover:bg-white/10 hover:text-white" aria-label="Log out" title="Log out"><AdminIcon name="logout" size={19} /></button>
-    </div>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg overflow-hidden rounded-t-xl sm:mt-[14vh] sm:rounded-xl">
+        <DialogTitle className="sr-only">Go to page</DialogTitle>
+        <Command>
+          <CommandInput placeholder="Which page do you need?" className="h-12" />
+          <CommandList className="max-h-[min(420px,60dvh)]">
+            <CommandEmpty>No page by that name.</CommandEmpty>
+            <CommandGroup>
+              {navigation.flatMap((section) => section.items).filter((item) => canOpen(permissions, item.label)).map((item) => (
+                <CommandItem key={item.label} value={item.label} keywords={[PAGE_HINTS[item.label] ?? '']} onSelect={() => { onOpenChange(false); onSelect(item.label); }} className="gap-3 py-2.5"><AdminIcon name={item.icon} size={18} />{item.label}</CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AccountMenu({ account, onSettings, onLogout }: { account: Account; onSettings: () => void; onLogout: () => void }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="ml-1 rounded-full" aria-label="Your account"><Avatar className="size-9"><AvatarFallback className="bg-primary text-sm font-medium text-primary-foreground">{account.name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</AvatarFallback></Avatar></Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuLabel className="font-normal"><span className="block truncate font-medium">{account.name}</span><span className="block truncate text-sm text-muted-foreground">{permissionSummary(account.permissions)}</span></DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={onSettings}><AdminIcon name="settings" size={16} />Settings</DropdownMenuItem>
+        <DropdownMenuItem asChild><a href="/" target="_blank" rel="noreferrer"><ExternalLink />View website</a></DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={onLogout}><LogOut />Log out</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function LoadingShell() {
+  return (
+    <main data-app className="flex h-dvh bg-background" aria-busy="true" aria-label="Loading admin dashboard">
+      <div className="hidden w-64 bg-primary lg:block" />
+      <div className="flex-1">
+        <div className="flex h-16 items-center border-b px-4 lg:px-8"><Skeleton className="h-6 w-40" /></div>
+        <div className="grid gap-6 px-4 py-6 lg:grid-cols-3 lg:px-8"><Skeleton className="h-80 lg:col-span-2" /><Skeleton className="h-80" /></div>
+      </div>
+    </main>
   );
 }
 
@@ -205,9 +259,8 @@ function AdminLogin({ onLoggedIn }: { onLoggedIn: () => void }) {
     } catch (loginError) { setFailed(errorMessage(loginError, 'We could not log you in. Check your email and password.')); }
     finally { setSubmitting(false); }
   };
-  const field = 'mt-2 w-full border-2 border-[#b8c3cf] bg-white px-4 py-3.5 text-[17px] font-normal text-[#0c0d10] outline-none transition focus:border-[#1460a1] focus:ring-2 focus:ring-[#1460a1]/25';
   return (
-    <main className={`${landingFonts} grid min-h-dvh bg-white lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]`} style={{ fontFamily: "'Barlow', var(--font-inter), system-ui, sans-serif" }}>
+    <main className={`${landingFonts} grid min-h-dvh bg-white text-foreground lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]`} data-app>
       <aside className="relative hidden bg-[#06142b] text-white lg:block">
         <img src={loginPhoto} {...photoSet(loginPhoto, '100vw')} alt="" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(6,20,43,.95)_6%,rgba(6,20,43,.35)_45%,transparent_70%)]" />
@@ -218,85 +271,34 @@ function AdminLogin({ onLoggedIn }: { onLoggedIn: () => void }) {
           <img src="/images/miv-logo.png" alt="" className="h-12 w-12 object-contain" />
           <span className="text-lg font-bold leading-[1.1]">The Men of<br />Issachar Vision</span>
         </header>
-        <form onSubmit={submit} className="mx-auto flex w-full max-w-[520px] flex-1 flex-col justify-center px-6 py-10 lg:px-12">
-          <h1 className="m-0 font-display text-[46px] uppercase leading-[1.05] text-[#00203f] sm:text-[60px]">Admin log in</h1>
-          <p className="m-0 mt-2 text-lg leading-[1.5] text-[#4d5460]">Use the email and password for your admin account.</p>
-          {failed && <p role="alert" className="m-0 mt-6 border-l-4 border-[#c8322a] bg-[#fdf0ee] px-4 py-3 text-base font-semibold text-[#8c1f1c]">{failed}</p>}
-          <label className="mt-7 block text-base font-semibold text-[#22262e]">Email address<input required type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} className={field} /></label>
-          <label className="mt-5 block text-base font-semibold text-[#22262e]">Password<PasswordInput required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className={field} /></label>
-          <button type="submit" disabled={submitting} className="mt-7 w-full bg-[#03284a] px-7 py-[18px] text-lg font-bold text-white transition-colors duration-300 hover:bg-[#c8322a] disabled:cursor-wait disabled:opacity-60">{submitting ? 'Logging in…' : 'Log in'}</button>
-          <p className="m-0 mt-6 text-base text-[#4d5460]">Looking for your event ticket? <a href="/" className="font-bold text-[#0c4c8a] underline-offset-4 hover:underline">Go to the MIV site</a></p>
+        <form onSubmit={submit} className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-5 px-6 py-10">
+          <div>
+            <h1 className="m-0 text-3xl font-semibold tracking-tight">Admin log in</h1>
+            <p className="m-0 mt-1.5 text-base text-muted-foreground">Use the email and password for your admin account.</p>
+          </div>
+          {failed && <p role="alert" className="m-0 rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-[15px] font-medium leading-6 text-destructive">{failed}</p>}
+          <div className="grid gap-2"><Label htmlFor="admin-email">Email address</Label><Input id="admin-email" required type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} className="h-12 md:text-base" /></div>
+          <div className="grid gap-2"><Label htmlFor="admin-password">Password</Label><PasswordInput id="admin-password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="h-12 md:text-base" /></div>
+          <Button type="submit" size="lg" disabled={submitting} className="h-12 text-base">{submitting ? 'Logging in…' : 'Log in'}</Button>
+          <p className="m-0 text-[15px] text-muted-foreground">Looking for your event ticket? <a href="/" className="font-medium text-foreground underline underline-offset-4">Go to the MIV site</a></p>
         </form>
       </div>
     </main>
   );
 }
 
-function Brand() { return <div className="flex items-center gap-3 text-white"><img src="/images/miv-logo.png" alt="" className="h-10 w-10 object-contain" /><span className="font-display text-xl uppercase leading-none">MIV Admin</span></div>; }
+function Brand() { return <div className="flex h-10 items-center gap-3 px-2"><img src="/images/miv-logo.png" alt="" className="size-9 object-contain" /><span className="text-[17px] font-semibold">MIV Admin</span></div>; }
+
 function AdminNav({ active, permissions, onNavigate }: { active: AdminPage; permissions: AdminPermissions; onNavigate: () => void }) {
   const sections = navigation.map((section) => ({ ...section, items: section.items.filter((item) => canOpen(permissions, item.label)) })).filter((section) => section.items.length > 0);
   return (
-    <nav className="no-scrollbar mt-6 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto" aria-label="Admin navigation">
+    <nav className="no-scrollbar mt-3 flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto" aria-label="Admin navigation">
       {sections.map((section, index) => (
-        <div key={`${section.group}-${index}`} className={section.group || index > 0 ? 'mt-3' : ''}>
-          {section.group && <p className="mb-1 px-3 text-[11px] font-bold uppercase tracking-[.16em] text-[#6f8aa3]">{section.group}</p>}
-          {section.items.map((item) => <Link key={item.label} href={pageHref(item.label)} onClick={onNavigate} aria-current={active === item.label ? 'page' : undefined} className={`flex w-full items-center gap-3 rounded-xl px-3 py-[7px] text-left text-[15px] font-semibold transition ${active === item.label ? 'bg-[#304457] text-white' : 'text-[#c6d7e6] hover:bg-white/10 hover:text-white'}`}><AdminIcon name={item.icon} size={21} className={active === item.label ? 'text-[#9bc4e5]' : 'text-[#7f9ab2]'} /><span className="flex-1">{item.label}</span></Link>)}
+        <div key={`${section.group}-${index}`} className="grid gap-px">
+          {section.group && <p className="mb-0.5 px-3 text-[13px] leading-5 text-white/60">{section.group}</p>}
+          {section.items.map((item) => <Link key={item.label} href={pageHref(item.label)} onClick={onNavigate} aria-current={active === item.label ? 'page' : undefined} className={cn('flex items-center gap-3 rounded-md px-3 py-1 text-[15px] leading-6 text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white', active === item.label && 'bg-white font-medium text-primary hover:bg-white hover:text-primary')}><AdminIcon name={item.icon} size={18} />{item.label}</Link>)}
         </div>
       ))}
     </nav>
   );
 }
-
-/** Headline numbers for every event, or one event picked from the filter. */
-function OverviewView({ permissions, select }: { permissions: AdminPermissions; select: (page: AdminPage) => void }) {
-  const events = useEventOptions();
-  const [eventSlug, setEventSlug] = useState('');
-  const [overview, setOverview] = useState<Overview | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    setOverview(null);
-    void api(`/admin/overview${eventSlug ? `?event=${encodeURIComponent(eventSlug)}` : ''}`)
-      .then((data) => { if (!cancelled) setOverview(data); })
-      .catch((error) => toast.error(errorMessage(error, 'Could not load the overview.')));
-    return () => { cancelled = true; };
-  }, [eventSlug]);
-
-  const max = Math.max(...(overview?.daily ?? []).map((day) => day.value), 1);
-  const actions: { title: string; value: string; action: string; page: AdminPage }[] = [
-    { title: 'Registrants', value: 'People', action: 'Open registrants', page: 'Registrants' },
-    { title: 'Check-in', value: 'Desk', action: 'Open welcome desk', page: 'Check-in' },
-    { title: 'Meals', value: 'Serve', action: 'Open meal point', page: 'Meals' },
-    { title: 'Accommodation', value: String(overview?.accommodation ?? '—'), action: 'See who needs a room', page: 'Accommodation' },
-    { title: 'Testimonies', value: 'Review', action: 'Open testimonies', page: 'Testimonies' },
-    { title: 'Broadcasts', value: 'Manage', action: 'Create update', page: 'Broadcasts' },
-    { title: 'Store orders', value: 'Shop', action: 'Open orders', page: 'Store orders' },
-  ];
-  const shortcuts = actions.filter((item) => canOpen(permissions, item.page)).slice(0, 3);
-
-  return (
-    <>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <label className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none"><span className="text-xs font-bold uppercase tracking-[.12em] text-ink/45">Event</span>
-          <Combobox value={eventSlug} onValueChange={setEventSlug} options={[{ value: '', label: 'All events' }, ...events.map((item) => ({ value: item.slug, label: item.short_name }))]} searchPlaceholder="Search events" className="flex-1 rounded-full border border-ink/15 bg-white px-4 py-2 text-sm font-semibold sm:w-64 sm:flex-none" aria-label="Filter overview by event" />
-        </label>
-        {overview?.event && <span className="text-xs text-ink/50">Showing {overview.event.short_name} registrations only</span>}
-      </div>
-      {!overview ? <div className="h-64 animate-pulse rounded-[1.4rem] bg-white" /> : <>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          <Metric label="Registered" value={overview.registered} detail={overview.event ? 'Event registrations' : 'Verified accounts'} />
-          <Metric label="Onsite" value={overview.onsite} detail="Physical attendance" />
-          <Metric label="Online" value={overview.online} detail="Livestream access" />
-          <Metric label="Checked in" value={overview.checked_in} detail="Arrived at the venue" />
-        </div>
-        <div className="mt-4 grid gap-4 sm:mt-6 xl:grid-cols-[1.45fr_1fr]">
-          <section className="rounded-[1.4rem] border border-ink/10 bg-white p-4 shadow-sm sm:p-6"><div className="flex items-center justify-between gap-3"><h2 className="font-display text-2xl uppercase sm:text-3xl">Registrations · last 14 days</h2><span className="shrink-0 text-xs font-bold text-ink/45">Live data</span></div><div className="mt-5 flex h-48 items-end gap-1 border-b border-ink/10 sm:mt-7 sm:h-64 sm:gap-3">{overview.daily.map((day, index) => <div key={day.label + index} className="flex h-full flex-1 flex-col items-center justify-end gap-2"><div className={`w-full rounded-t-lg ${index === overview.daily.length - 1 ? 'bg-[#b52e28]' : 'bg-[#b9d5ec]'}`} style={{ height: Math.max(4, (day.value / max) * 90) + '%' }} title={`${day.value}`} /><span className="text-[10px] font-semibold text-ink/45 sm:text-xs">{day.label}</span></div>)}</div></section>
-          <section className="rounded-[1.4rem] border border-ink/10 bg-white p-4 shadow-sm sm:p-6"><h2 className="font-display text-2xl uppercase sm:text-3xl">Who’s coming</h2><div className="mt-5 grid gap-4">{[...overview.capacity, { label: 'Need accommodation', value: overview.accommodation }].map((item) => <div key={item.label} className="flex items-center justify-between text-sm font-semibold"><span>{item.label}</span><strong>{item.value}</strong></div>)}</div></section>
-        </div>
-      </>}
-      {shortcuts.length > 0 && <div className="mt-4 grid gap-3 sm:mt-6 sm:gap-4 md:grid-cols-3">{shortcuts.map((item) => <ActionPanel key={item.page} title={item.title} value={item.value} action={item.action} onClick={() => select(item.page)} />)}</div>}
-    </>
-  );
-}
-function Metric({ label, value, detail }: { label: string; value: number; detail: string }) { return <article className="rounded-[1.25rem] border border-ink/10 bg-white p-4 shadow-sm sm:p-6"><p className="text-sm font-semibold text-ink/60">{label}</p><strong className="mt-2 block font-display text-4xl sm:text-5xl">{value.toLocaleString()}</strong><p className="mt-3 text-xs font-bold text-[#34865e] sm:text-sm">{detail}</p></article>; }
-function ActionPanel({ title, value, action, onClick }: { title: string; value: number | string; action: string; onClick: () => void }) { return <article className="rounded-[1.25rem] border border-ink/10 bg-white p-5 shadow-sm"><p className="text-sm font-semibold text-ink/55">{title}</p><strong className="mt-1 block font-display text-4xl">{value}</strong><button type="button" onClick={onClick} className="mt-5 text-sm font-bold text-[#1469a9]">{action} →</button></article>; }

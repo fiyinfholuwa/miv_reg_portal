@@ -1,12 +1,19 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
 import { errorMessage, toast } from '../../lib/toast';
 import { api } from './adminApi';
-import { Field, PasswordInput, card, input } from './adminUi';
-import { Badge, Modal, formatDate, primaryButton, secondaryButton } from './table';
+import { Field, PasswordInput } from './adminUi';
+import { Badge, Modal, formatDate } from './table';
 import { PermissionPicker, hasPermission, permissionSummary, type AdminPermissions } from './adminPermissions';
 import { confirmAction } from '../../lib/confirm';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 type Profile = { id: number; name: string; email: string; phone: string | null; permissions: AdminPermissions; sessions: number; created_at: string | null };
 type AdminUser = { id: number; name: string; email: string; permissions: AdminPermissions; created_at: string | null };
@@ -26,10 +33,10 @@ const SETTINGS_TABS: { id: SettingsTab; label: string }[] = [
 
 function Section({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
-    <section className={`${card} grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)]`}>
-      <div><h2 className="text-base font-bold">{title}</h2><p className="mt-1 text-sm text-ink/55">{description}</p></div>
+    <Card className="p-5 grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
+      <div><h2 className="text-base font-semibold">{title}</h2><p className="mt-1 text-sm text-muted-foreground">{description}</p></div>
       <div>{children}</div>
-    </section>
+    </Card>
   );
 }
 
@@ -134,88 +141,86 @@ export function SettingsView({ onProfileChange }: { onProfileChange?: (profile: 
     });
   };
 
-  if (!profile) return <div className="h-64 animate-pulse rounded-[1.5rem] bg-white" />;
+  if (!profile) return <Skeleton className="h-64" />;
 
   return (
     <div className="grid gap-5">
-      <div role="tablist" aria-label="Settings sections" className="no-scrollbar flex gap-1.5 overflow-x-auto rounded-2xl bg-white p-1.5 shadow-sm">
-        {tabs.map((tab) => <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} className={activeTab === tab.id ? 'shrink-0 rounded-xl bg-[#03284a] px-4 py-2.5 text-sm font-bold text-white transition' : 'shrink-0 rounded-xl px-4 py-2.5 text-sm font-bold text-ink/55 transition hover:bg-[#f4f5f7] hover:text-ink'}>{tab.label}</button>)}
-      </div>
+      <Tabs value={activeTab} onValueChange={(tab) => setActiveTab(tab as SettingsTab)}><TabsList className="no-scrollbar h-11 max-w-full justify-start overflow-x-auto" aria-label="Settings sections">{tabs.map((tab) => <TabsTrigger key={tab.id} value={tab.id} className="h-9">{tab.label}</TabsTrigger>)}</TabsList></Tabs>
 
       {activeTab === 'profile' && <Section title="Profile" description="Your name and the email you sign in with.">
         <form onSubmit={saveProfile} className="grid gap-4 sm:grid-cols-2">
-          <Field title="Full name"><input required value={details.name} onChange={(event) => setDetails({ ...details, name: event.target.value })} className={input} /></Field>
-          <Field title="Phone"><input value={details.phone} onChange={(event) => setDetails({ ...details, phone: event.target.value })} className={input} /></Field>
-          <Field title="Email (sign-in)" className="sm:col-span-2"><input required type="email" value={details.email} onChange={(event) => setDetails({ ...details, email: event.target.value })} className={input} /></Field>
-          <div className="sm:col-span-2"><button type="submit" disabled={busy === 'profile'} className={primaryButton}>{busy === 'profile' ? 'Saving…' : 'Save profile'}</button></div>
+          <Field title="Full name"><Input required value={details.name} onChange={(event) => setDetails({ ...details, name: event.target.value })} /></Field>
+          <Field title="Phone"><Input value={details.phone} onChange={(event) => setDetails({ ...details, phone: event.target.value })} /></Field>
+          <Field title="Email (sign-in)" className="sm:col-span-2"><Input required type="email" value={details.email} onChange={(event) => setDetails({ ...details, email: event.target.value })} /></Field>
+          <div className="sm:col-span-2"><Button type="submit" disabled={busy === 'profile'}>{busy === 'profile' ? 'Saving…' : 'Save profile'}</Button></div>
         </form>
       </Section>}
 
       {activeTab === 'password' && <Section title="Password" description={`${PASSWORD_HINT} Changing it signs you out everywhere.`}>
         <form onSubmit={savePassword} className="grid gap-4 sm:grid-cols-2">
-          <Field title="Current password" className="sm:col-span-2"><PasswordInput required autoComplete="current-password" value={passwords.current_password} onChange={(event) => setPasswords({ ...passwords, current_password: event.target.value })} className={input} /></Field>
-          <Field title="New password"><PasswordInput required minLength={10} autoComplete="new-password" value={passwords.password} onChange={(event) => setPasswords({ ...passwords, password: event.target.value })} className={input} /></Field>
-          <Field title="Confirm new password"><PasswordInput required minLength={10} autoComplete="new-password" value={passwords.password_confirmation} onChange={(event) => setPasswords({ ...passwords, password_confirmation: event.target.value })} className={input} /></Field>
-          <div className="sm:col-span-2"><button type="submit" disabled={busy === 'password'} className={primaryButton}>{busy === 'password' ? 'Changing…' : 'Change password'}</button></div>
+          <Field title="Current password" className="sm:col-span-2"><PasswordInput required autoComplete="current-password" value={passwords.current_password} onChange={(event) => setPasswords({ ...passwords, current_password: event.target.value })} /></Field>
+          <Field title="New password"><PasswordInput required minLength={10} autoComplete="new-password" value={passwords.password} onChange={(event) => setPasswords({ ...passwords, password: event.target.value })} /></Field>
+          <Field title="Confirm new password"><PasswordInput required minLength={10} autoComplete="new-password" value={passwords.password_confirmation} onChange={(event) => setPasswords({ ...passwords, password_confirmation: event.target.value })} /></Field>
+          <div className="sm:col-span-2"><Button type="submit" disabled={busy === 'password'}>{busy === 'password' ? 'Changing…' : 'Change password'}</Button></div>
         </form>
       </Section>}
 
       {activeTab === 'paystack' && canPaystack && <Section title="Paystack" description="Set the keys used by the backend to initialize and verify shop payments.">
         {paystack ? (
           <form onSubmit={savePaystack} className="grid gap-4 sm:grid-cols-2">
-            <Field title="Public key"><input value={paystack.public_key} onChange={(event) => setPaystack({ ...paystack, public_key: event.target.value })} className={input} placeholder="pk_live_…" autoComplete="off" /></Field>
-            <Field title="Secret key"><PasswordInput value={paystack.secret_key} onChange={(event) => setPaystack({ ...paystack, secret_key: event.target.value })} className={input} placeholder={paystack.secret_key_set ? 'Leave blank to keep the current key' : 'sk_live_…'} autoComplete="new-password" /></Field>
+            <Field title="Public key"><Input value={paystack.public_key} onChange={(event) => setPaystack({ ...paystack, public_key: event.target.value })} placeholder="pk_live_…" autoComplete="off" /></Field>
+            <Field title="Secret key"><PasswordInput value={paystack.secret_key} onChange={(event) => setPaystack({ ...paystack, secret_key: event.target.value })} placeholder={paystack.secret_key_set ? 'Leave blank to keep the current key' : 'sk_live_…'} autoComplete="new-password" /></Field>
             <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3">
-              <p className="m-0 text-xs text-ink/50">{paystack.secret_key_set ? 'Secret key is configured and stored securely. It is never displayed.' : 'No secret key is configured yet.'}</p>
-              <button type="submit" disabled={busy === 'paystack'} className={primaryButton}>{busy === 'paystack' ? 'Saving…' : 'Save Paystack keys'}</button>
+              <p className="m-0 text-sm text-muted-foreground">{paystack.secret_key_set ? 'Secret key is configured and stored securely. It is never displayed.' : 'No secret key is configured yet.'}</p>
+              <Button type="submit" disabled={busy === 'paystack'}>{busy === 'paystack' ? 'Saving…' : 'Save Paystack keys'}</Button>
             </div>
           </form>
-        ) : <div className="h-24 animate-pulse rounded-xl bg-[#fafaf8]" />}
+        ) : <Skeleton className="h-24" />}
       </Section>}
 
       {activeTab === 'push' && isSuper && <Section title="Push notifications" description="Standard Web Push, no Firebase. The keys are built into the app, so there is nothing to set up.">
         {push ? (
           <form onSubmit={savePush} className="grid gap-4">
-            <Field title="Contact (sent to browser push services)"><input value={push.subject} onChange={(event) => setPush({ ...push, subject: event.target.value })} className={input} placeholder="mailto:you@example.com" autoComplete="off" /></Field>
-            <Field title="Public key (built in)"><input readOnly value={push.public_key} className={`${input} font-mono text-xs`} onFocus={(event) => event.target.select()} /></Field>
-            <div><button type="submit" disabled={busy === 'push'} className={primaryButton}>{busy === 'push' ? 'Saving…' : 'Save'}</button></div>
+            <Field title="Contact (sent to browser push services)"><Input value={push.subject} onChange={(event) => setPush({ ...push, subject: event.target.value })} placeholder="mailto:you@example.com" autoComplete="off" /></Field>
+            <Field title="Public key (built in)"><Input readOnly value={push.public_key} className="font-mono" onFocus={(event) => event.target.select()} /></Field>
+            <div><Button type="submit" disabled={busy === 'push'}>{busy === 'push' ? 'Saving…' : 'Save'}</Button></div>
           </form>
-        ) : <div className="h-24 animate-pulse rounded-xl bg-[#fafaf8]" />}
+        ) : <Skeleton className="h-24" />}
       </Section>}
 
       {activeTab === 'sessions' && <Section title="Sessions" description="Devices currently signed in to admin with your account.">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#fafaf8] p-4">
-          <span className="text-sm"><strong>{profile.sessions}</strong> active session{profile.sessions === 1 ? '' : 's'} (including this one)</span>
-          <button type="button" onClick={signOutOthers} disabled={busy === 'sessions' || profile.sessions <= 1} className={secondaryButton}>{busy === 'sessions' ? 'Signing out…' : 'Sign out other sessions'}</button>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-sm"><strong className="font-semibold">{profile.sessions}</strong> active session{profile.sessions === 1 ? '' : 's'} (including this one)</span>
+          <Button type="button" onClick={signOutOthers} disabled={busy === 'sessions' || profile.sessions <= 1} variant="outline">{busy === 'sessions' ? 'Signing out…' : 'Sign out other sessions'}</Button>
         </div>
       </Section>}
 
       {activeTab === 'team' && isSuper && <Section title="Admin team" description="People who can sign in to this admin dashboard, and which pages each one can use.">
-        <ul className="m-0 grid list-none gap-2 p-0">
+        <ul className="m-0 list-none divide-y p-0">
           {admins.map((admin) => (
-            <li key={admin.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-[#fafaf8] p-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#03284a] text-xs font-bold text-white">{admin.name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</span>
-              <span className="min-w-0 flex-1"><strong className="block truncate text-sm">{admin.name}{admin.id === profile.id && <span className="ml-2 text-xs font-normal text-ink/45">(you)</span>}</strong><span className="block truncate text-xs text-ink/50">{admin.email} · since {formatDate(admin.created_at)}</span><span className="mt-1 flex flex-wrap gap-1"><Badge tone={admin.permissions === null ? "navy" : "blue"}>{permissionSummary(admin.permissions)}</Badge></span></span>
-              {admin.id !== profile.id && <span className="flex w-full justify-end gap-3 sm:w-auto"><button type="button" onClick={() => setEditingAccess({ admin, permissions: admin.permissions })} className="text-xs font-bold text-[#1469a9]">Edit access</button><button type="button" onClick={() => removeAdmin(admin)} disabled={busy === `remove-${admin.id}`} className="text-xs font-bold text-coral">Remove</button></span>}
+            <li key={admin.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0">
+              <Avatar className="size-9"><AvatarFallback className="bg-primary text-sm font-medium text-primary-foreground">{admin.name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>
+              <span className="min-w-0 flex-1"><strong className="font-medium block truncate text-sm">{admin.name}{admin.id === profile.id && <span className="ml-2 text-[13px] font-normal text-muted-foreground">(you)</span>}</strong><span className="block truncate text-[13px] text-muted-foreground">{admin.email}, since {formatDate(admin.created_at)}</span><span className="mt-1 flex flex-wrap gap-1"><Badge tone={admin.permissions === null ? 'navy' : 'blue'}>{permissionSummary(admin.permissions)}</Badge></span></span>
+              {admin.id !== profile.id && <span className="flex w-full justify-end gap-3 sm:w-auto"><Button type="button" onClick={() => setEditingAccess({ admin, permissions: admin.permissions })} variant="ghost" size="sm">Edit access</Button><Button type="button" onClick={() => removeAdmin(admin)} disabled={busy === `remove-${admin.id}`} variant="ghost" size="sm" className="text-destructive hover:text-destructive">Remove</Button></span>}
             </li>
           ))}
         </ul>
-        <button type="button" onClick={() => setAdding(true)} className={`${secondaryButton} mt-3`}>+ Add admin</button>
+        <Button type="button" onClick={() => setAdding(true)} variant="outline" className="mt-3"><Plus />Add admin</Button>
       </Section>}
 
       {adding && (
-        <Modal title="Add an admin" subtitle="They can sign in at /admin with this email and password." onClose={() => setAdding(false)} footer={<><button type="button" onClick={() => setAdding(false)} className={secondaryButton}>Cancel</button><button type="submit" form="admin-form" disabled={busy === 'admin'} className={primaryButton}>{busy === 'admin' ? 'Adding…' : 'Add admin'}</button></>}>
+        <Modal title="Add an admin" subtitle="They can sign in at /admin with this email and password." onClose={() => setAdding(false)} footer={<><Button type="button" onClick={() => setAdding(false)} variant="outline">Cancel</Button><Button type="submit" form="admin-form" disabled={busy === 'admin'}>{busy === 'admin' ? 'Adding…' : 'Add admin'}</Button></>}>
           <form id="admin-form" onSubmit={addAdmin} className="grid gap-4">
-            <Field title="Full name"><input required value={newAdmin.name} onChange={(event) => setNewAdmin({ ...newAdmin, name: event.target.value })} className={input} /></Field>
-            <Field title="Email"><input required type="email" value={newAdmin.email} onChange={(event) => setNewAdmin({ ...newAdmin, email: event.target.value })} className={input} /></Field>
-            <Field title="Temporary password"><PasswordInput required minLength={10} autoComplete="new-password" value={newAdmin.password} onChange={(event) => setNewAdmin({ ...newAdmin, password: event.target.value })} className={input} /><span className="text-xs text-ink/50">{PASSWORD_HINT} Ask them to change it in Settings.</span></Field>
+            <Field title="Full name"><Input required value={newAdmin.name} onChange={(event) => setNewAdmin({ ...newAdmin, name: event.target.value })} /></Field>
+            <Field title="Email"><Input required type="email" value={newAdmin.email} onChange={(event) => setNewAdmin({ ...newAdmin, email: event.target.value })} /></Field>
+            <Field title="Temporary password"><PasswordInput required minLength={10} autoComplete="new-password" value={newAdmin.password} onChange={(event) => setNewAdmin({ ...newAdmin, password: event.target.value })} /><span className="text-[13px] text-muted-foreground">{PASSWORD_HINT} Ask them to change it in Settings.</span></Field>
             <PermissionPicker value={newAdmin.permissions} onChange={(permissions) => setNewAdmin({ ...newAdmin, permissions })} />
           </form>
         </Modal>
       )}
 
       {editingAccess && (
-        <Modal title={`${editingAccess.admin.name}'s access`} subtitle="They see only the pages for the areas you tick." onClose={() => setEditingAccess(null)} footer={<><button type="button" onClick={() => setEditingAccess(null)} className={secondaryButton}>Cancel</button><button type="button" onClick={saveAccess} disabled={busy === 'access'} className={primaryButton}>{busy === 'access' ? 'Saving…' : 'Save access'}</button></>}>
+        <Modal title={`${editingAccess.admin.name}'s access`} subtitle="They see only the pages for the areas you tick." onClose={() => setEditingAccess(null)} footer={<><Button type="button" onClick={() => setEditingAccess(null)} variant="outline">Cancel</Button><Button type="button" onClick={saveAccess} disabled={busy === 'access'}>{busy === 'access' ? 'Saving…' : 'Save access'}</Button></>}>
           <PermissionPicker value={editingAccess.permissions} onChange={(permissions) => setEditingAccess({ ...editingAccess, permissions })} />
         </Modal>
       )}

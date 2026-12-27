@@ -6,9 +6,21 @@ import { AccountUser, EventRegistration, Hotel, MivEvent, eventPageUrl, needsAtt
 import { SessionState, dayLabel, defaultDayIndex, formatTime, lagosNow, sessionStart, sessionStates } from '../../lib/programme';
 import QRCode from '../shop/QRCode';
 import { photoSet } from '../../lib/photos';
-import { Countdown, api } from './ui';
+import { Countdown, Empty, EventThumb, Field, api, choice } from './ui';
 import { errorMessage, toast } from '../../lib/toast';
 import { BottomNav, Icon } from './DashboardChrome';
+import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Sheet, SheetCloseButton, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { confirmAction } from '../../lib/confirm';
 
@@ -64,30 +76,28 @@ export default function EventWorkspace({ registration, profile, tab, welcome, go
   }, [welcome, event.short_name]);
 
   return (
-    <div>
-      <header className="relative overflow-hidden rounded-xl bg-[#06142b] text-white">
-        {event.image && <div className="absolute inset-y-0 right-0 hidden w-3/5 sm:block"><img src={event.image} {...photoSet(event.image, '(min-width: 1024px) 50vw, 100vw')} alt="" className="h-full w-full object-cover" /></div>}
-        <div className="absolute inset-0 hidden sm:block bg-[linear-gradient(90deg,#06142b_40%,rgba(6,20,43,.75)_60%,rgba(6,20,43,.15))]" />
-        <div className="relative flex flex-col justify-end gap-4 p-5 sm:min-h-[210px] sm:flex-row sm:items-end sm:justify-between sm:p-8">
-          <div className="min-w-0 max-w-xl">
-            <p className="m-0 text-base font-semibold text-[#ffb3a9]">{[event.date_label, registration.attendance_mode, daysLabel(registration)].filter(Boolean).join(', ')}</p>
-            <h2 className="mt-1 font-display text-[28px] uppercase leading-[1.12] [text-wrap:balance] sm:text-[40px]">{event.title}</h2>
-          </div>
-          <p className="m-0 w-fit shrink-0 bg-white px-4 py-2 text-[#06142b]"><span className="block text-sm font-medium text-ink/65">Ticket</span><strong className="font-mono text-lg">{registration.ticket_code}</strong></p>
+    <Tabs value={tab} onValueChange={(next) => go(eventTabHref(event, next as EventTab))} activationMode="manual">
+      <header className="flex items-center gap-4">
+        <EventThumb image={event.image} className="size-16 sm:h-20 sm:w-28" />
+        <div className="min-w-0">
+          <h2 className="text-xl font-semibold leading-snug tracking-[-0.01em] sm:text-[26px]">{event.title}</h2>
+          <p className="mt-0.5 text-[15px] text-muted-foreground">{[event.date_label, registration.attendance_mode, daysLabel(registration)].filter(Boolean).join(', ')}</p>
         </div>
       </header>
 
       <SectionNav event={event} tab={tab} go={go} />
 
-      {tab === 'pass' && <PassPanel registration={registration} profile={profile} go={go} onRegistrationChange={onRegistrationChange} />}
-      {tab === 'programme' && <ProgrammePanel event={event} />}
-      {tab === 'live' && <LivePanel event={event} />}
-      {tab === 'attending-card' && <section className="rounded-xl bg-white p-5 shadow-sm sm:p-8"><h2 className="mb-6 mt-2 font-display text-4xl uppercase text-[#03284a]">I will be attending</h2><AttendingCardStudio event={event} name={profile.name} hasSavedPhoto={profile.has_photo} onPhotoSaved={onPhotoSaved} /></section>}
-      {tab === 'team' && <TeamPanel registration={registration} onChange={onRegistrationChange} />}
-      {tab === 'publicity-kit' && <PublicityPanel event={event} go={go} />}
-      {tab === 'testimonials' && <TestimonialsPanel event={event} />}
-      {tab === 'hotels-travel' && <HotelsPanel event={event} />}
-    </div>
+      <TabsContent value={tab} className="mt-6">
+        {tab === 'pass' && <PassPanel registration={registration} profile={profile} onRegistrationChange={onRegistrationChange} />}
+        {tab === 'programme' && <ProgrammePanel event={event} />}
+        {tab === 'live' && <LivePanel event={event} />}
+        {tab === 'attending-card' && <Card><CardHeader><CardTitle>I will be attending</CardTitle><CardDescription>Add your photo, then share the card with friends.</CardDescription></CardHeader><CardContent><AttendingCardStudio event={event} name={profile.name} hasSavedPhoto={profile.has_photo} onPhotoSaved={onPhotoSaved} /></CardContent></Card>}
+        {tab === 'team' && <TeamPanel registration={registration} onChange={onRegistrationChange} />}
+        {tab === 'publicity-kit' && <PublicityPanel event={event} go={go} />}
+        {tab === 'testimonials' && <TestimonialsPanel event={event} />}
+        {tab === 'hotels-travel' && <HotelsPanel event={event} />}
+      </TabsContent>
+    </Tabs>
   );
 }
 
@@ -112,16 +122,13 @@ function SectionNav({ event, tab, go }: { event: MivEvent; tab: EventTab; go: (h
   const activeExtra = extra.find((item) => item.tab === tab);
 
   const open = (next: EventTab) => { setSheetOpen(false); go(eventTabHref(event, next)); };
-  const pill = (active: boolean) => `flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 sm:px-3.5 text-xs font-bold transition sm:text-sm ${active ? 'bg-[#03284a] text-white shadow-sm' : 'bg-white text-ink/70 ring-1 ring-ink/10 hover:text-ink'}`;
 
   return (
     <>
       {/* Desktop: every section in one row */}
-      <nav className="sticky top-0 z-20 -mx-8 mb-5 hidden bg-[#eef2f6]/95 px-8 py-3 backdrop-blur lg:block 2xl:-mx-10 2xl:px-10" aria-label={`${event.short_name} sections`}>
-        <div className="flex flex-wrap gap-1.5">
-          {sections.map((item) => <button key={item.tab} type="button" onClick={() => open(item.tab)} aria-current={tab === item.tab ? 'page' : undefined} className={pill(tab === item.tab)}><Icon name={item.icon} size={16} />{item.label}</button>)}
-        </div>
-      </nav>
+      <TabsList className="sticky top-0 z-20 mt-6 hidden h-auto w-full justify-start gap-1 rounded-none border-b bg-background p-0 lg:flex" aria-label={`${event.short_name} sections`}>
+        {sections.map((item) => <TabsTrigger key={item.tab} value={item.tab} className="-mb-px rounded-none border-b-2 border-transparent px-3 pb-3 pt-3 text-[15px] data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none">{item.label}</TabsTrigger>)}
+      </TabsList>
 
       {/* Phones and tablets: bottom bar */}
       <BottomNav
@@ -133,35 +140,34 @@ function SectionNav({ event, tab, go }: { event: MivEvent; tab: EventTab; go: (h
         ]}
       />
       {/* Phones: show which section is open, since the header scrolls away */}
-      <div className="mb-4 mt-4 flex items-center justify-between lg:hidden">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-[#03284a]"><Icon name={sections.find((item) => item.tab === tab)?.icon ?? 'grid'} size={20} className="text-[#1469a9]" />{sections.find((item) => item.tab === tab)?.label}</h2>
-        {extra.length > 0 && <button type="button" onClick={() => setSheetOpen(true)} className="min-h-10 rounded-full bg-white px-4 text-xs font-bold text-[#0b4779] ring-1 ring-ink/10">All sections</button>}
+      <div className="mt-6 flex items-center justify-between lg:hidden">
+        <h2 className="text-lg font-semibold">{sections.find((item) => item.tab === tab)?.label}</h2>
+        {extra.length > 0 && <Button variant="outline" size="sm" onClick={() => setSheetOpen(true)}>All sections</Button>}
       </div>
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent side="bottom" className="px-4 pb-[max(env(safe-area-inset-bottom),16px)] pt-4 lg:hidden">
             <div className="flex items-center justify-between gap-3">
-              <div><SheetTitle className="text-lg font-bold">{event.short_name}</SheetTitle><p className="text-sm text-ink/60">Everything for this event</p></div>
+              <div><SheetTitle className="text-lg font-semibold">{event.short_name}</SheetTitle><p className="text-sm text-muted-foreground">Everything for this event</p></div>
               <SheetCloseButton />
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              {sections.map((item) => {
-                const active = item.tab === tab;
-                return (
-                  <button key={item.tab} type="button" onClick={() => open(item.tab)} aria-current={active ? 'page' : undefined} className={`flex flex-col items-start gap-2 rounded-2xl p-3.5 text-left transition ${active ? 'bg-[#03284a] text-white' : 'bg-[#eef2f6] text-ink active:bg-[#efe6d2]'}`}>
-                    <span className={`grid h-9 w-9 place-items-center rounded-xl ${active ? 'bg-white/15' : 'bg-white text-[#1469a9]'}`}><Icon name={item.icon} size={18} /></span>
-                    <span><strong className="block text-sm leading-tight">{item.label}</strong><span className={`mt-0.5 block text-xs leading-snug ${active ? 'text-[#bcd6ec]' : 'text-ink/65'}`}>{item.description}</span></span>
-                  </button>
-                );
-              })}
-            </div>
+            <ul className="m-0 mt-3 list-none p-0">
+              {sections.map((item) => (
+                <li key={item.tab}>
+                  <Button variant="ghost" onClick={() => open(item.tab)} aria-current={item.tab === tab ? 'page' : undefined} className={cn('h-auto w-full justify-start gap-3 px-3 py-3 text-left', item.tab === tab && 'bg-secondary')}>
+                    <Icon name={item.icon} />
+                    <span><span className="block text-base leading-tight">{item.label}</span><span className="block text-sm font-normal text-muted-foreground">{item.description}</span></span>
+                  </Button>
+                </li>
+              ))}
+            </ul>
         </SheetContent>
       </Sheet>
     </>
   );
 }
 
-function PassPanel({ registration, profile, onRegistrationChange }: { registration: EventRegistration; profile: AccountUser; go: (href: string) => void; onRegistrationChange: (registration: EventRegistration) => void }) {
+function PassPanel({ registration, profile, onRegistrationChange }: { registration: EventRegistration; profile: AccountUser; onRegistrationChange: (registration: EventRegistration) => void }) {
   const { event } = registration;
   const upcoming = event.starts_at && new Date(event.starts_at).getTime() > Date.now();
   const addToCalendar = () => {
@@ -172,23 +178,29 @@ function PassPanel({ registration, profile, onRegistrationChange }: { registrati
     window.open(`https://calendar.google.com/calendar/render?${params.toString()}`, '_blank', 'noopener');
   };
 
+  const details = [['Name', profile.name], ['Attending as', profile.role || 'Delegate'], ['Mode', registration.attendance_mode || 'Not chosen yet'], ['Venue', event.location || 'To be announced']];
+
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,480px)_minmax(0,1fr)]">
-      <section className="h-fit rounded-xl bg-[#03284a] p-5 text-white sm:p-7">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-3xl uppercase">My pass</h2>
-          <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-[#9bc4e5]">Admit one</span>
-        </div>
-        <p className="mt-1 text-xs text-[#9bc4e5]">Show this QR code at the welcome desk.</p>
-        <div className="mt-5 overflow-hidden rounded-xl bg-white text-ink">
-          <div className="border-b border-dashed border-[#d9c99e] p-5"><p className="font-bold leading-tight">{event.short_name}</p><p className="text-xs text-ink/65">{event.date_label}{event.location ? ` · ${event.location}` : ''}</p></div>
-          <div className="px-4 pt-5 sm:px-6"><QRCode value={registration.ticket_code} size={190} /></div>
-          <p className="pb-5 pt-3 text-center font-mono text-lg font-bold tracking-[.16em] sm:text-xl">{registration.ticket_code}</p>
-          <div className="grid grid-cols-3 border-t border-[#e7dcc1] text-xs"><div className="min-w-0 p-3 sm:p-4"><span className="block uppercase text-ink/65">Name</span><strong className="mt-1 block break-words">{profile.name}</strong></div><div className="min-w-0 border-x border-[#e7dcc1] p-3 sm:p-4"><span className="block uppercase text-ink/65">Type</span><strong className="mt-1 block">{profile.role || 'Delegate'}</strong></div><div className="min-w-0 p-3 sm:p-4"><span className="block uppercase text-ink/65">Mode</span><strong className="mt-1 block break-words">{registration.attendance_mode || '—'}</strong></div></div>
-        </div>
-      </section>
-      <div className="grid content-start gap-6">
-        {upcoming && event.starts_at && <section className="rounded-xl bg-[#001b31] p-6 text-white sm:p-8"><p className="text-xs font-bold text-[#9bc4e5]">Starts in</p><div className="mt-4"><Countdown startsAt={event.starts_at} compact /></div><button type="button" onClick={addToCalendar} className="mt-6 rounded-lg bg-white px-5 py-3 text-[15px] font-bold text-ink transition hover:bg-[#e6f0f9]">Add to calendar</button></section>}
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+      <Card>
+        <CardHeader className="pb-4"><CardTitle>Your pass</CardTitle><CardDescription>Show this code at the welcome desk.</CardDescription></CardHeader>
+        <CardContent>
+          <div className="rounded-lg border p-4 text-center">
+            <QRCode value={registration.ticket_code} size={220} />
+            <p className="mt-2 font-mono text-xl font-semibold">{registration.ticket_code}</p>
+          </div>
+          <dl className="mb-0 mt-5 grid gap-3">{details.map(([label, value]) => <div key={label} className="flex justify-between gap-6 text-[15px]"><dt className="shrink-0 text-muted-foreground">{label}</dt><dd className="m-0 text-right font-medium">{value}</dd></div>)}</dl>
+        </CardContent>
+      </Card>
+      <div className="grid gap-6">
+        {upcoming && event.starts_at && (
+          <Card>
+            <CardContent className="flex flex-wrap items-center justify-between gap-5 p-6">
+              <div><h2 className="mb-2 font-semibold leading-none tracking-tight">Starts in</h2><Countdown startsAt={event.starts_at} /></div>
+              <Button variant="outline" onClick={addToCalendar}><Icon name="calendar" />Add to calendar</Button>
+            </CardContent>
+          </Card>
+        )}
         {needsAttendanceStep(event) && <AttendanceForm registration={registration} onSaved={onRegistrationChange} />}
       </div>
     </div>
@@ -221,24 +233,35 @@ function AttendanceForm({ registration, onSaved }: { registration: EventRegistra
   };
 
   return (
-    <form onSubmit={save} className="rounded-xl border border-ink/10 bg-white p-6 shadow-sm sm:p-8">
-      <h3 className="font-display text-3xl uppercase text-[#03284a]">Manage attendance</h3>
-      {event.attendance_options.length > 1 && <div className="mt-5 flex flex-wrap gap-2">{event.attendance_options.map((option) => <button key={option} type="button" aria-pressed={mode === option} onClick={() => setMode(option)} className={`rounded-full px-4 py-2.5 text-sm font-bold ${mode === option ? 'bg-[#1469a9] text-white' : 'border-2 border-ink/15 text-ink/65'}`}>{option}</button>)}</div>}
-      {event.day_options.length > 0 && <><p className="mt-5 text-xs font-bold text-ink/65">Days</p><div className="mt-2 flex flex-wrap gap-2">{event.day_options.map((day) => <button key={day} type="button" aria-pressed={days.includes(day)} onClick={() => setDays((current) => current.includes(day) ? current.filter((item) => item !== day) : [...current, day])} className={`rounded-full px-4 py-2.5 text-xs font-bold ${days.includes(day) ? 'bg-ink text-white' : 'border-2 border-ink/15 text-ink/60'}`}>{day}</button>)}</div></>}
-      {event.offers_accommodation && !/online/i.test(mode) && <label className="mt-5 flex items-center gap-3 text-sm font-semibold"><input type="checkbox" checked={accommodation} onChange={(changeEvent) => setAccommodation(changeEvent.target.checked)} className="h-5 w-5" /> I need accommodation</label>}
-      {wantsRoom && <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Accommodation type">{(['free', 'paid'] as const).map((type) => <button key={type} type="button" role="radio" aria-checked={accommodationType === type} onClick={() => setAccommodationType(type)} className={`rounded-full px-4 py-2.5 text-sm font-bold ${accommodationType === type ? 'bg-[#1469a9] text-white' : 'border-2 border-ink/15 text-ink/65'}`}>{type === 'free' ? 'Free (shared hostel)' : 'Paid (hotel)'}</button>)}</div>}
-      <label className="mt-5 flex items-center gap-3 text-sm font-semibold"><input type="checkbox" checked={isMember === true} onChange={(changeEvent) => setIsMember(changeEvent.target.checked)} className="h-5 w-5" /> I’m an MIV member</label>
-      <button type="submit" disabled={saving} className="mt-6 rounded-lg bg-[#03284a] px-6 py-3 text-[15px] font-bold text-white disabled:opacity-60">{saving ? 'Saving…' : 'Save changes'}</button>
-    </form>
+    <Card>
+      <CardHeader><CardTitle>Your attendance</CardTitle><CardDescription>Change this any time before the event.</CardDescription></CardHeader>
+      <CardContent>
+        <form onSubmit={save} className="grid gap-6">
+          {event.attendance_options.length > 1 && (
+            <div className="grid gap-2">
+              <Label id="attend-mode">How will you attend?</Label>
+              <ToggleGroup type="single" variant="outline" value={mode} onValueChange={(next) => { if (next) setMode(next); }} aria-labelledby="attend-mode" className="flex-wrap justify-start gap-2">{event.attendance_options.map((option) => <ToggleGroupItem key={option} value={option} className={choice}>{option}</ToggleGroupItem>)}</ToggleGroup>
+            </div>
+          )}
+          {event.day_options.length > 0 && (
+            <div className="grid gap-2">
+              <Label id="attend-days">Which days?</Label>
+              <ToggleGroup type="multiple" variant="outline" value={days} onValueChange={setDays} aria-labelledby="attend-days" className="flex-wrap justify-start gap-2">{event.day_options.map((day) => <ToggleGroupItem key={day} value={day} className={choice}>{day}</ToggleGroupItem>)}</ToggleGroup>
+            </div>
+          )}
+          {event.offers_accommodation && !/online/i.test(mode) && (
+            <div className="grid gap-3">
+              <div className="flex items-center justify-between gap-4"><Label htmlFor="attend-room" className="leading-snug">I need accommodation</Label><Switch id="attend-room" checked={accommodation} onCheckedChange={setAccommodation} /></div>
+              {wantsRoom && <ToggleGroup type="single" variant="outline" value={accommodationType ?? ''} onValueChange={(next) => { if (next) setAccommodationType(next as 'free' | 'paid'); }} aria-label="Accommodation type" className="flex-wrap justify-start gap-2"><ToggleGroupItem value="free" className={choice}>Free, shared hostel</ToggleGroupItem><ToggleGroupItem value="paid" className={choice}>Paid, hotel</ToggleGroupItem></ToggleGroup>}
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-4"><Label htmlFor="attend-member" className="leading-snug">I’m an MIV member</Label><Switch id="attend-member" checked={isMember === true} onCheckedChange={setIsMember} /></div>
+          <Button type="submit" disabled={saving} className="justify-self-start">{saving ? 'Saving…' : 'Save changes'}</Button>
+        </form>
+      </CardContent>
+    </Card>
   );
 }
-
-const STATE_STYLES: Record<SessionState, { card: string; badge?: string; label?: string }> = {
-  past: { card: 'border-ink/10 bg-white/60 opacity-60' },
-  now: { card: 'border-[#a82e26] bg-white shadow-[0_10px_30px_rgba(168,46,38,.12)] ring-1 ring-[#a82e26]/20', badge: 'bg-[#a82e26] text-white', label: 'Happening now' },
-  next: { card: 'border-[#1469a9] bg-white', badge: 'bg-[#e7f1fa] text-[#0b4779]', label: 'Up next' },
-  later: { card: 'border-ink/10 bg-white' },
-};
 
 function ProgrammePanel({ event }: { event: MivEvent }) {
   const programme = event.programme;
@@ -251,49 +274,36 @@ function ProgrammePanel({ event }: { event: MivEvent }) {
     return () => window.clearInterval(timer);
   }, []);
 
-  if (programme.length === 0) return <EmptyState title="Programme coming soon" text={`The ${event.short_name} programme will be published here closer to the date.`} />;
+  if (programme.length === 0) return <Empty title="Programme coming soon" text={`The ${event.short_name} programme will be published here closer to the date.`} />;
 
   const day = programme[Math.min(dayIndex, programme.length - 1)];
   const states = sessionStates(day, now);
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[260px_minmax(0,1fr)]">
-      <div className="no-scrollbar flex gap-2 overflow-x-auto xl:flex-col xl:overflow-visible" role="tablist" aria-label="Programme days">
-        {programme.map((item, index) => {
-          const selected = index === dayIndex;
-          const isToday = item.date === now.date;
-          const isPast = Boolean(item.date && item.date < now.date);
-          return (
-            <button key={`${item.date}-${item.day}`} type="button" role="tab" aria-selected={selected} onClick={() => setDayIndex(index)} className={`flex shrink-0 items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition xl:w-full ${selected ? 'bg-[#03284a] text-white' : 'bg-white text-ink ring-1 ring-ink/10 hover:ring-[#1469a9]/40'} ${isPast && !selected ? 'opacity-60' : ''}`}>
-              <span><strong className="block text-sm">{dayLabel(item)}</strong><span className={`block text-xs ${selected ? 'text-[#9bc4e5]' : 'text-ink/65'}`}>{item.sessions.length} session{item.sessions.length === 1 ? '' : 's'}</span></span>
-              {isToday && <span className="rounded-full bg-[#a82e26] px-2 py-0.5 text-xs font-bold uppercase text-white">Today</span>}
-            </button>
-          );
-        })}
-      </div>
-
-      <div>
-        {day.sessions.length === 0 && <div className="rounded-2xl bg-white p-7 text-sm text-ink/60">Sessions for this day will be announced soon.</div>}
-        <ol className="m-0 grid list-none gap-3 p-0">
-          {day.sessions.map((session, index) => {
-            const style = STATE_STYLES[states[index]];
-            return (
-              <li key={`${sessionStart(session)}-${session.title}`} className={`grid grid-cols-[76px_minmax(0,1fr)] gap-3 rounded-2xl border-l-4 p-4 transition sm:grid-cols-[110px_minmax(0,1fr)] sm:gap-5 sm:p-5 ${style.card}`}>
-                <div>
-                  <strong className="block text-sm font-bold sm:text-base">{formatTime(sessionStart(session))}</strong>
-                  {session.end && <span className="block text-xs text-ink/65">to {formatTime(session.end)}</span>}
-                </div>
-                <div className="min-w-0">
-                  {style.label && <span className={`mb-1.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${style.badge}`}>{states[index] === 'now' && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />}{style.label}</span>}
-                  <h3 className="text-base font-bold leading-snug sm:text-lg">{session.title}</h3>
-                  {session.detail && <p className="mt-0.5 text-sm text-ink/65">{session.detail}</p>}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-    </div>
+    <Tabs value={String(Math.min(dayIndex, programme.length - 1))} onValueChange={(next) => setDayIndex(Number(next))}>
+      <TabsList className="no-scrollbar h-auto max-w-full justify-start overflow-x-auto" aria-label="Programme days">
+        {programme.map((item, index) => <TabsTrigger key={`${item.date}-${item.day}`} value={String(index)} className="h-9 px-4">{dayLabel(item)}{item.date === now.date && <Badge className="ml-2">Today</Badge>}</TabsTrigger>)}
+      </TabsList>
+      <TabsContent value={String(Math.min(dayIndex, programme.length - 1))} className="mt-4">
+        {day.sessions.length === 0 ? <Empty title="No sessions yet" text="Sessions for this day will be announced soon." /> : (
+          <Card>
+            <ol className="m-0 list-none divide-y p-0">
+              {day.sessions.map((session, index) => {
+                const state: SessionState = states[index];
+                return (
+                  <li key={`${sessionStart(session)}-${session.title}`} className={cn('grid gap-x-6 gap-y-1 px-5 py-4 sm:grid-cols-[150px_minmax(0,1fr)_auto] sm:items-baseline', state === 'now' && 'bg-accent', state === 'past' && 'text-muted-foreground')}>
+                    <span className="text-[15px] tabular-nums text-muted-foreground">{formatTime(sessionStart(session))}{session.end && ` – ${formatTime(session.end)}`}</span>
+                    <span><span className="block text-base font-medium leading-snug">{session.title}</span>{session.detail && <span className="block text-[15px] text-muted-foreground">{session.detail}</span>}</span>
+                    {state === 'now' && <Badge variant="destructive" className="w-fit">Happening now</Badge>}
+                    {state === 'next' && <Badge variant="secondary" className="w-fit">Up next</Badge>}
+                  </li>
+                );
+              })}
+            </ol>
+          </Card>
+        )}
+      </TabsContent>
+    </Tabs>
   );
 }
 
@@ -308,30 +318,27 @@ function LivePanel({ event }: { event: MivEvent }) {
 
   if (!event.stream_url) {
     return (
-      <section className="overflow-hidden rounded-xl bg-[#001b31] p-5 text-white sm:p-8">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-center">
-          <div className="relative aspect-video overflow-hidden rounded-2xl bg-[#03284a]">{event.image && <img src={event.image} alt="" className="h-full w-full object-cover opacity-50" />}<span className="absolute left-4 top-4 rounded-full bg-white/15 px-4 py-2 text-xs font-bold uppercase backdrop-blur">Not live yet</span></div>
-          <div><h2 className="text-xl font-bold">The stream will appear here</h2><p className="mt-2 text-[#dbe9f8]">Come back when {event.short_name} starts and watch right from your dashboard.</p>{event.starts_at && new Date(event.starts_at).getTime() > Date.now() && <div className="mt-5"><Countdown startsAt={event.starts_at} compact /></div>}</div>
-        </div>
-      </section>
+      <Card>
+        <CardContent className="grid gap-6 p-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-center">
+          <div className="aspect-video overflow-hidden rounded-md bg-muted">{event.image && <img src={event.image} {...photoSet(event.image, '(min-width: 1024px) 60vw, 100vw')} alt="" className="size-full object-cover" />}</div>
+          <div><Badge variant="secondary">Not live yet</Badge><h2 className="mt-3 text-xl font-semibold">The stream will appear here</h2><p className="mt-1 text-[15px] leading-6 text-muted-foreground">Come back when {event.short_name} starts and watch right from your dashboard.</p>{event.starts_at && new Date(event.starts_at).getTime() > Date.now() && <div className="mt-5"><Countdown startsAt={event.starts_at} /></div>}</div>
+        </CardContent>
+      </Card>
     );
   }
 
   return (
-    <section className="overflow-hidden rounded-xl bg-[#001b31] p-3 text-white sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-2 pb-3 pt-1 sm:px-1">
-        <div className="flex min-w-0 items-center gap-3">
-          {event.stream_live
-            ? <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#e0352b] px-3 py-1 text-xs font-bold uppercase"><span className="h-2 w-2 animate-pulse rounded-full bg-white" />Live</span>
-            : <span className="shrink-0 rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase">Replay</span>}
-          <h2 className="truncate text-base font-bold sm:text-lg">{title}</h2>
-        </div>
-        <a href={event.stream_url} target="_blank" rel="noreferrer" className="text-xs font-bold text-[#9bc4e5] hover:text-white">Open on {videoId ? 'YouTube' : 'stream site'} ↗</a>
-      </div>
-      {videoId
-        ? <div className="aspect-video overflow-hidden rounded-2xl bg-black"><iframe className="h-full w-full" src={`https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1${event.stream_live ? '&autoplay=1&mute=1' : ''}`} title={title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen /></div>
-        : <a href={event.stream_url} target="_blank" rel="noreferrer" className="grid aspect-video place-items-center rounded-2xl bg-[#03284a] text-center"><span><span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-white text-2xl text-[#03284a]">▶</span><span className="mt-3 block text-sm font-bold">Watch the stream</span></span></a>}
-    </section>
+    <Card>
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 p-5">
+        <div className="flex min-w-0 items-center gap-3">{event.stream_live ? <Badge variant="destructive">Live</Badge> : <Badge variant="secondary">Replay</Badge>}<CardTitle className="truncate leading-normal">{title}</CardTitle></div>
+        <Button variant="outline" size="sm" asChild><a href={event.stream_url} target="_blank" rel="noreferrer">Open on {videoId ? 'YouTube' : 'stream site'}<Icon name="external" /></a></Button>
+      </CardHeader>
+      <CardContent className="p-5 pt-0">
+        {videoId
+          ? <div className="aspect-video overflow-hidden rounded-md bg-black"><iframe className="size-full" src={`https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1${event.stream_live ? '&autoplay=1&mute=1' : ''}`} title={title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen /></div>
+          : <a href={event.stream_url} target="_blank" rel="noreferrer" className="grid aspect-video place-items-center rounded-md bg-primary font-medium text-primary-foreground">Watch the stream</a>}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -363,36 +370,32 @@ function TeamPanel({ registration, onChange }: { registration: EventRegistration
   };
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-      <section className="rounded-xl bg-[#03284a] p-6 text-white sm:p-8">
-        <p className="text-xs font-bold text-[#9bc4e5]">{event.short_name} team</p>
-        {team ? (
-          <>
-            <h2 className="mt-2 text-2xl font-bold sm:text-3xl">{team.name}</h2>
-            <p className="mt-2 text-sm text-[#dbe9f8]">{team.members_count} member{team.members_count === 1 ? '' : 's'}{team.leader ? ` · Leader: ${team.leader}` : ''}</p>
-            {team.notes && <p className="mt-4 whitespace-pre-line rounded-xl bg-white/10 p-4 text-sm leading-6">{team.notes}</p>}
-            <div className="mt-6 rounded-2xl bg-white p-4 text-ink">
-              <span className="text-xs font-bold text-ink/65">Team code</span>
-              <div className="mt-1 flex flex-wrap items-center justify-between gap-3"><strong className="font-mono text-2xl tracking-[.08em] text-[#0b4779]">{team.code}</strong><button type="button" onClick={() => void share()} className="rounded-full bg-[#eaf3fb] px-4 py-2 text-xs font-bold text-[#0b4779]">Copy invite</button></div>
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      {team ? (
+        <Card>
+          <CardHeader><CardTitle className="text-xl">{team.name}</CardTitle><CardDescription>{team.members_count} member{team.members_count === 1 ? '' : 's'}{team.leader ? `, led by ${team.leader}` : ''}</CardDescription></CardHeader>
+          <CardContent className="grid gap-5">
+            {team.notes && <p className="whitespace-pre-line rounded-md bg-muted p-4 text-[15px] leading-6">{team.notes}</p>}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-4">
+              <div><span className="block text-sm text-muted-foreground">Team code</span><strong className="font-mono text-xl font-semibold">{team.code}</strong></div>
+              <Button variant="outline" onClick={() => void share()}>Copy invite</Button>
             </div>
-            <div className="mt-4 flex flex-wrap gap-3">
-              {team.leader_phone && <a href={`https://wa.me/${team.leader_phone.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center justify-center rounded-full bg-white px-4 py-2 text-xs font-bold text-[#03284a]">Message team leader</a>}
-              <button type="button" onClick={() => void leave()} disabled={busy} className="rounded-full border border-white/30 px-4 py-2 text-xs font-bold">Leave team</button>
+            <div className="flex flex-wrap gap-2">
+              {team.leader_phone && <Button asChild><a href={`https://wa.me/${team.leader_phone.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer">Message team leader</a></Button>}
+              <Button variant="ghost" onClick={() => void leave()} disabled={busy} className="text-destructive hover:text-destructive">Leave team</Button>
             </div>
-          </>
-        ) : (
-          <>
-            <h2 className="mt-2 text-2xl font-bold">You’re not in a team yet</h2>
-            <p className="mt-2 max-w-lg text-sm leading-6 text-[#dbe9f8]">Teams keep church and ministry delegates together at {event.short_name}. Ask your team leader for the team code, or the committee will assign you.</p>
-          </>
-        )}
-      </section>
-      <form onSubmit={join} className="h-fit rounded-xl border border-ink/10 bg-white p-6">
-        <h3 className="text-lg font-bold">{team ? 'Switch team' : 'Join a team'}</h3>
-        <p className="mt-1 text-sm text-ink/65">Enter the code your team leader shared.</p>
-        <input value={code} onChange={(changeEvent) => setCode(changeEvent.target.value.toUpperCase())} className="mt-4 w-full rounded-xl border-2 border-ink/15 px-4 py-3 font-mono font-bold tracking-[.08em] outline-none focus:border-[#1469a9]" placeholder="e.g. IMLC-T1234" aria-label="Team code" />
-        <button type="submit" disabled={busy || !code.trim()} className="mt-3 w-full rounded-lg bg-[#03284a] px-5 py-3 text-[15px] font-bold text-white disabled:opacity-50">{busy ? 'Joining…' : 'Join team'}</button>
-      </form>
+          </CardContent>
+        </Card>
+      ) : <Empty title="You’re not in a team yet" text={`Teams keep church and ministry delegates together at ${event.short_name}. Ask your team leader for the team code, or the committee will assign you.`} />}
+      <Card>
+        <CardHeader><CardTitle>{team ? 'Switch team' : 'Join a team'}</CardTitle><CardDescription>Enter the code your team leader shared.</CardDescription></CardHeader>
+        <CardContent>
+          <form onSubmit={join} className="grid gap-3">
+            <Input value={code} onChange={(changeEvent) => setCode(changeEvent.target.value.toUpperCase())} className="font-mono" placeholder="IMLC-T1234" aria-label="Team code" />
+            <Button type="submit" disabled={busy || !code.trim()}>{busy ? 'Joining…' : 'Join team'}</Button>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   );
 }
@@ -453,21 +456,27 @@ function PublicityPanel({ event, go }: { event: MivEvent; go: (href: string) => 
   };
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-      <div className="grid content-start gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-        <button type="button" onClick={() => go(eventTabHref(event, 'attending-card'))} className="grid min-h-[180px] place-items-center rounded-[1.4rem] bg-[#03284a] p-6 text-center text-white"><span><Icon name="badge" size={28} className="mx-auto text-[#9bc4e5]" /><span className="mt-3 block text-lg font-bold">Your attending card</span><span className="mt-1 block text-sm text-[#9bc4e5]">Personalised with your photo →</span></span></button>
-        {assets.map((asset, index) => <button key={`${asset.title}-${index}`} type="button" onClick={() => setSelectedIndex(index)} aria-pressed={index === selectedIndex} className={`rounded-[1.4rem] bg-white p-2.5 text-left transition ${index === selectedIndex ? 'ring-2 ring-[#1469a9]' : 'ring-1 ring-ink/10 hover:ring-[#1469a9]/40'}`}><img src={asset.image} alt={asset.title} className="aspect-square w-full rounded-xl bg-[#eef2f6] object-cover" loading="lazy" /><strong className="mt-3 block px-1 text-sm">{asset.title}</strong></button>)}
-        {assets.length === 0 && <div className="rounded-[1.4rem] bg-white p-6 text-sm text-ink/65 sm:col-span-2">Flyers for {event.short_name} will be added here by the media team.</div>}
-      </div>
-      <aside className="h-fit rounded-xl border border-ink/10 bg-white p-5 sm:p-6 xl:sticky xl:top-20">
-        {selected && <><h2 className="text-lg font-bold">{selected.title}</h2><img src={selected.image} alt="" className="mt-4 aspect-square w-full rounded-xl bg-[#eef2f6] object-contain" /></>}
-        <p className="mt-4 rounded-xl bg-[#f4f5f7] p-4 text-sm leading-6 text-ink/75">{caption}</p>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => void copy()} className="rounded-lg bg-[#03284a] px-4 py-3 text-[15px] font-bold text-white">Copy caption</button>
-          <button type="button" onClick={() => void download()} disabled={!selected} className="rounded-full border border-ink/15 px-4 py-3 text-sm font-bold text-[#0b4779] disabled:opacity-40">Download</button>
-        </div>
-        <button type="button" onClick={() => void shareOnWhatsApp()} disabled={!selected} className="mt-2 block w-full rounded-full bg-[#dff2e5] px-4 py-3 text-center text-sm font-bold text-[#2f7d4f] disabled:opacity-40">Share image on WhatsApp</button>
-      </aside>
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <Card>
+        <CardHeader><CardTitle>Flyers</CardTitle><CardDescription>Pick one to download or share.</CardDescription></CardHeader>
+        <CardContent className="grid gap-4">
+          {assets.length > 0
+            ? <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">{assets.map((asset, index) => <button key={`${asset.title}-${index}`} type="button" onClick={() => setSelectedIndex(index)} aria-pressed={index === selectedIndex} className="group text-left"><img src={asset.image} alt="" className={cn('aspect-square w-full rounded-md border bg-muted object-cover', index === selectedIndex && 'ring-2 ring-primary ring-offset-2')} loading="lazy" /><span className="mt-2 block text-[15px] font-medium">{asset.title}</span></button>)}</div>
+            : <p className="text-[15px] text-muted-foreground">Flyers for {event.short_name} will be added here by the media team.</p>}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4"><p className="text-[15px]">Want one with your own photo?</p><Button variant="outline" size="sm" onClick={() => go(eventTabHref(event, 'attending-card'))}>Make your attending card</Button></div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle>{selected ? selected.title : 'Caption'}</CardTitle></CardHeader>
+        <CardContent className="grid gap-4">
+          {selected && <img src={selected.image} alt="" className="aspect-square w-full rounded-md bg-muted object-contain" />}
+          <p className="whitespace-pre-line rounded-md bg-muted p-4 text-[15px] leading-6">{caption}</p>
+          <div className="grid gap-2">
+            <Button onClick={() => void shareOnWhatsApp()} disabled={!selected}>Share on WhatsApp</Button>
+            <div className="grid grid-cols-2 gap-2"><Button variant="outline" onClick={() => void copy()}>Copy caption</Button><Button variant="outline" onClick={() => void download()} disabled={!selected}>Download</Button></div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
@@ -475,10 +484,10 @@ function PublicityPanel({ event, go }: { event: MivEvent; go: (href: string) => 
 type Story = { id: number; name: string; meta: string; tag: string; quote: string; likes: number; status: string; created_at?: string | null };
 const TOPICS = ['Healing', 'Ministry', 'Family', 'Provision', 'Salvation', 'Other'];
 const MAX_TESTIMONY = 6000;
-const STORY_STATUS: Record<string, { label: string; className: string }> = {
-  pending: { label: 'Waiting for review', className: 'bg-[#fff4d9] text-[#9a6814]' },
-  published: { label: 'Published', className: 'bg-[#dff2e5] text-[#2f7d4f]' },
-  rejected: { label: 'Not published', className: 'bg-[#f1f2f4] text-ink/60' },
+const STORY_STATUS: Record<string, { label: string; variant: 'success' | 'warning' | 'secondary' }> = {
+  pending: { label: 'Waiting for review', variant: 'warning' },
+  published: { label: 'Published', variant: 'success' },
+  rejected: { label: 'Not published', variant: 'secondary' },
 };
 
 function TestimonialsPanel({ event }: { event: MivEvent }) {
@@ -514,37 +523,41 @@ function TestimonialsPanel({ event }: { event: MivEvent }) {
   };
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-      <div className="grid content-start gap-6">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid gap-6">
         {mine.length > 0 && (
-          <section>
-            <h2 className="mb-2 text-sm font-bold text-ink/65">Your testimonies</h2>
-            <ul className="m-0 grid list-none gap-2 p-0">
+          <Card>
+            <CardHeader className="p-5 pb-1"><CardTitle>Your testimonies</CardTitle></CardHeader>
+            <ul className="m-0 list-none divide-y px-5 py-0">
               {mine.map((story) => {
                 const status = STORY_STATUS[story.status] ?? STORY_STATUS.pending;
-                return <li key={story.id} className="rounded-2xl border border-ink/10 bg-white p-4"><div className="flex flex-wrap items-center gap-2"><span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${status.className}`}>{status.label}</span><span className="text-xs text-ink/65">{story.tag}{story.created_at ? ` · ${new Date(story.created_at).toLocaleDateString('en-NG', { dateStyle: 'medium' })}` : ''}</span></div><p className="mt-2 line-clamp-3 text-sm leading-6 text-ink/75">{story.quote}</p></li>;
+                return <li key={story.id} className="py-4"><div className="flex flex-wrap items-center gap-2"><Badge variant={status.variant}>{status.label}</Badge><span className="text-sm text-muted-foreground">{story.tag}{story.created_at ? `, ${new Date(story.created_at).toLocaleDateString('en-NG', { dateStyle: 'medium' })}` : ''}</span></div><p className="mt-2 line-clamp-3 text-[15px] leading-6">{story.quote}</p></li>;
               })}
             </ul>
-          </section>
+          </Card>
         )}
-        <section>
-          <h2 className="mb-2 text-sm font-bold text-ink/65">From the {event.short_name} family</h2>
-          {loading && <div className="h-28 animate-pulse rounded-2xl bg-white" />}
-          {!loading && stories.length === 0 && <div className="rounded-2xl bg-white p-7 text-sm text-ink/60">No published testimonies yet. Be the first to share what God did.</div>}
-          <div className="grid gap-3 lg:grid-cols-2">
-            {stories.map((story) => <article key={story.id} className="rounded-xl border border-ink/10 bg-white p-5"><div className="flex items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#eaf3fb] text-xs font-bold text-[#1469a9]">{story.name.slice(0, 2).toUpperCase()}</span><div className="min-w-0"><strong className="block truncate text-sm">{story.name}</strong><span className="block truncate text-xs text-ink/65">{story.meta}</span></div><span className="ml-auto shrink-0 rounded-full bg-[#fff0ee] px-3 py-1 text-xs font-bold text-coral">{story.tag}</span></div><p className="mt-4 leading-7 text-ink/75">{story.quote}</p></article>)}
-          </div>
-        </section>
+        {loading && <Skeleton className="h-40" />}
+        {!loading && stories.length === 0 && <Empty title="No testimonies yet" text={`Be the first to share what God did at ${event.short_name}.`} />}
+        {stories.length > 0 && (
+          <Card>
+            <CardHeader className="p-5 pb-1"><CardTitle>From the {event.short_name} family</CardTitle></CardHeader>
+            <ul className="m-0 list-none divide-y px-5 py-0">
+              {stories.map((story) => <li key={story.id} className="py-5"><p className="whitespace-pre-line text-base leading-7">{story.quote}</p><p className="mt-2 text-sm text-muted-foreground"><span className="font-medium text-foreground">{story.name}</span>{story.meta && `, ${story.meta}`} <Badge variant="outline" className="ml-1">{story.tag}</Badge></p></li>)}
+            </ul>
+          </Card>
+        )}
       </div>
-      <form onSubmit={submit} className="h-fit rounded-xl bg-[#03284a] p-5 text-white sm:p-6 xl:sticky xl:top-20">
-        <p className="text-xs font-bold text-[#9bc4e5]">Share your story</p>
-        <h2 className="mt-2 text-xl font-bold">What did God do at {event.short_name}?</h2>
-        <textarea value={text} onChange={(changeEvent) => setText(changeEvent.target.value.slice(0, MAX_TESTIMONY))} className="mt-4 min-h-36 w-full rounded-xl p-4 text-ink outline-none" placeholder="Tell us what God did..." aria-label="Your testimony" />
-        <p className="mt-1 text-right text-xs text-[#9bc4e5]">{text.length}/{MAX_TESTIMONY}</p>
-        <div className="mt-2 flex flex-wrap gap-2">{TOPICS.map((item) => <button key={item} type="button" aria-pressed={topic === item} onClick={() => setTopic(item)} className={topic === item ? 'rounded-full bg-white px-3.5 py-2.5 text-xs font-bold text-[#0b4779]' : 'rounded-full border border-white/30 px-3.5 py-2.5 text-xs font-bold'}>{item}</button>)}</div>
-        <label className="mt-4 flex items-center gap-3 text-sm"><input type="checkbox" checked={showName} onChange={(changeEvent) => setShowName(changeEvent.target.checked)} className="h-4 w-4" /> Show my name when published</label>
-        <button type="submit" disabled={sending} className="mt-5 w-full rounded-full bg-white px-5 py-3 text-sm font-bold text-[#0b4779] disabled:opacity-60">{sending ? 'Sending…' : 'Send to media team'}</button>
-      </form>
+      <Card className="order-first lg:order-none lg:sticky lg:top-20">
+        <CardHeader><CardTitle>Share your testimony</CardTitle><CardDescription>The media team reads it before it is published.</CardDescription></CardHeader>
+        <CardContent>
+          <form onSubmit={submit} className="grid gap-5">
+            <Field id="story" label={`What did God do at ${event.short_name}?`}><Textarea id="story" value={text} onChange={(changeEvent) => setText(changeEvent.target.value.slice(0, MAX_TESTIMONY))} className="min-h-36 text-base" />{text.length > MAX_TESTIMONY * 0.8 && <span className="text-sm text-muted-foreground">{MAX_TESTIMONY - text.length} characters left</span>}</Field>
+            <div className="grid gap-2"><Label id="story-topic">Topic</Label><ToggleGroup type="single" variant="outline" value={topic} onValueChange={(next) => { if (next) setTopic(next); }} aria-labelledby="story-topic" className="flex-wrap justify-start gap-2">{TOPICS.map((item) => <ToggleGroupItem key={item} value={item} className={cn(choice, 'px-3')}>{item}</ToggleGroupItem>)}</ToggleGroup></div>
+            <div className="flex items-center gap-2.5"><Checkbox id="story-name" checked={showName} onCheckedChange={(next) => setShowName(next === true)} /><Label htmlFor="story-name">Show my name when published</Label></div>
+            <Button type="submit" disabled={sending}>{sending ? 'Sending…' : 'Send testimony'}</Button>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   );
 }
@@ -560,50 +573,40 @@ const PRICE_FILTERS = [
 function HotelsPanel({ event }: { event: MivEvent }) {
   const [filter, setFilter] = useState('All');
   const hotels = event.hotels ?? [];
-  if (hotels.length === 0) return <EmptyState title="Hotels coming soon" text={`Recommended places to stay for ${event.short_name} will be listed here once confirmed.`} />;
+  if (hotels.length === 0) return <Empty title="Hotels coming soon" text={`Recommended places to stay for ${event.short_name} will be listed here once confirmed.`} />;
   const filters = PRICE_FILTERS.filter((item) => item.label === 'All' || hotels.some(item.test));
   const shown = hotels.filter(PRICE_FILTERS.find((item) => item.label === filter)?.test ?? (() => true));
   const directions = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location || event.title)}`;
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-      <div>
-        <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">{filters.map((item) => <button key={item.label} type="button" aria-pressed={filter === item.label} onClick={() => setFilter(item.label)} className={filter === item.label ? 'shrink-0 rounded-full bg-[#03284a] px-4 py-2.5 text-xs font-bold text-white' : 'shrink-0 rounded-full bg-white px-4 py-2.5 text-xs font-bold text-ink/65 ring-1 ring-ink/10'}>{item.label}</button>)}</div>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
-          {shown.length === 0 && <p className="rounded-2xl bg-white p-6 text-sm text-ink/65 sm:col-span-2">No hotels match this filter.</p>}
-          {shown.map((hotel) => (
-            <article key={hotel.name} className="flex flex-col rounded-[1.4rem] border border-ink/10 bg-white p-3">
-              <div className="relative aspect-[1.5] overflow-hidden rounded-xl bg-[#e7edf3]">
-                <img src={hotel.image || '/images/photos/lp-hotel.webp'} alt={hotel.name} className="h-full w-full object-cover" loading="lazy" />
-                {hotel.distance && <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-xs font-bold">{hotel.distance}</span>}
-                {hotel.conference_rate && <span className="absolute right-3 top-3 rounded-lg bg-[#03284a] px-3 py-1 text-[15px] font-bold text-white">Conference rate</span>}
-              </div>
-              <div className="mt-3 flex items-start justify-between gap-3 px-1">
-                <div className="min-w-0"><h3 className="font-bold leading-snug">{hotel.name}</h3>{hotel.area && <p className="mt-0.5 text-sm text-ink/65">{hotel.area}</p>}</div>
-                {hotel.price !== null && <strong className="shrink-0 text-right text-[#0b4779]">₦{hotel.price.toLocaleString()}<span className="block text-xs font-normal text-ink/65">per night</span></strong>}
-              </div>
-              {hotel.notes && <p className="mt-2 px-1 text-sm text-ink/60">{hotel.notes}</p>}
-              <div className="mt-auto flex flex-wrap gap-2 px-1 pt-4">
-                {hotel.phone && <a href={`tel:${hotel.phone.replace(/\s+/g, '')}`} className="inline-flex min-h-10 items-center justify-center rounded-full bg-[#03284a] px-4 py-2 text-xs font-bold text-white">Call</a>}
-                {hotel.phone && <a href={`https://wa.me/${hotel.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hello, I'm attending ${event.short_name} and would like to book a room.`)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center justify-center rounded-full bg-[#dff2e5] px-4 py-2 text-xs font-bold text-[#2f7d4f]">WhatsApp</a>}
-                {hotel.url && <a href={hotel.url} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center justify-center rounded-full border border-ink/15 px-4 py-2 text-xs font-bold text-[#0b4779]">Website ↗</a>}
-                <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${hotel.name} ${hotel.area ?? ''}`)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center justify-center rounded-full border border-ink/15 px-4 py-2 text-xs font-bold text-[#0b4779]">Map ↗</a>
-              </div>
-            </article>
-          ))}
-        </div>
+    <div className="grid gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ToggleGroup type="single" variant="outline" value={filter} onValueChange={(next) => setFilter(next || 'All')} aria-label="Filter hotels" className="flex-wrap justify-start gap-2">{filters.map((item) => <ToggleGroupItem key={item.label} value={item.label} className={cn(choice, 'h-9 px-3')}>{item.label}</ToggleGroupItem>)}</ToggleGroup>
+        <Button variant="outline" size="sm" asChild><a href={directions} target="_blank" rel="noreferrer">Directions to the venue<Icon name="external" /></a></Button>
       </div>
-      <aside className="h-fit rounded-xl bg-[#03284a] p-6 text-white xl:sticky xl:top-20">
-        <Icon name="bed" size={28} className="text-[#9bc4e5]" />
-        <h2 className="mt-3 text-lg font-bold">Staying near the venue</h2>
-        <p className="mt-2 text-sm leading-6 text-[#dbe9f8]">Book directly with the hotel. Mention {event.short_name} to ask for the conference rate where offered.</p>
-        {event.location && <p className="mt-4 rounded-xl bg-white/10 p-3 text-sm">{event.location}</p>}
-        <a href={directions} target="_blank" rel="noreferrer" className="mt-4 block rounded-full bg-white px-5 py-3 text-center text-sm font-bold text-[#03284a]">Directions to venue ↗</a>
-      </aside>
+      <p className="max-w-prose text-[15px] leading-6 text-muted-foreground">Book directly with the hotel. Mention {event.short_name} to ask for the conference rate where it’s offered.</p>
+      {shown.length === 0 && <Empty title="No hotels match" text="Try another price range." />}
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {shown.map((hotel) => (
+          <Card key={hotel.name} className="flex flex-col overflow-hidden">
+            <img src={hotel.image || '/images/photos/lp-hotel.webp'} alt="" className="aspect-[3/2] w-full bg-muted object-cover" loading="lazy" />
+            <CardContent className="flex flex-1 flex-col p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0"><h3 className="text-base font-semibold leading-snug">{hotel.name}</h3><p className="text-sm text-muted-foreground">{[hotel.area, hotel.distance].filter(Boolean).join(', ')}</p></div>
+                {hotel.price !== null && <p className="shrink-0 text-right font-semibold tabular-nums leading-snug">₦{hotel.price.toLocaleString()}<span className="block text-sm font-normal text-muted-foreground">per night</span></p>}
+              </div>
+              {hotel.conference_rate && <Badge variant="success" className="mt-3 w-fit">Conference rate</Badge>}
+              {hotel.notes && <p className="mt-3 text-[15px] leading-6 text-muted-foreground">{hotel.notes}</p>}
+              <div className="mt-auto flex flex-wrap gap-2 pt-5">
+                {hotel.phone && <Button size="sm" asChild><a href={`tel:${hotel.phone.replace(/\s+/g, '')}`}>Call</a></Button>}
+                {hotel.phone && <Button size="sm" variant="outline" asChild><a href={`https://wa.me/${hotel.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hello, I'm attending ${event.short_name} and would like to book a room.`)}`} target="_blank" rel="noreferrer">WhatsApp</a></Button>}
+                {hotel.url && <Button size="sm" variant="outline" asChild><a href={hotel.url} target="_blank" rel="noreferrer">Website</a></Button>}
+                <Button size="sm" variant="outline" asChild><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${hotel.name} ${hotel.area ?? ''}`)}`} target="_blank" rel="noreferrer">Map</a></Button>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
     </div>
   );
-}
-
-function EmptyState({ title, text }: { title: string; text: string }) {
-  return <section className="max-w-2xl rounded-xl border border-ink/10 bg-white p-7 shadow-sm sm:p-10"><h2 className="font-display text-4xl uppercase leading-none text-[#0b2c4a]">{title}</h2><p className="mt-4 leading-7 text-ink/60">{text}</p></section>;
 }

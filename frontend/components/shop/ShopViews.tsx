@@ -9,6 +9,8 @@ import { apiUrl } from '../../lib/api';
 import { cartKey, cartPayload, colorHex, lineNeedsOptions, productColors, productEvents, productImage, productSizes, productSlug, variantLabel, type CartLine, type ShopProduct } from '../../lib/shop';
 import { photoSet } from '../../lib/photos';
 import { errorMessage, toast } from '../../lib/toast';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
 
 /**
@@ -53,23 +55,21 @@ function ProductCard({ product, routes, onAdd }: { product: ShopProduct; routes:
   const soldOut = product.stock === 0;
 
   return (
-    <article className="group flex min-w-0 flex-col rounded-[22px] border border-[#e4e7ec] bg-white px-2.5 pb-3 pt-2.5 transition hover:-translate-y-1 hover:shadow-lg">
-      <ShopLink href={href} routes={routes} className="flex flex-1 flex-col gap-3">
-        <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#f4eddc]">
-          <img src={productImage(product, color)} alt={`${product.name}${color ? ` in ${color}` : ''}`} className="block h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
-          {product.tag && <span className="absolute left-2 top-2 max-w-[calc(100%-1rem)] truncate rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-[#0c0d10] sm:left-3 sm:top-3 sm:px-3 sm:text-xs">{product.tag}</span>}
-          {soldOut && <span className="absolute right-2 top-2 rounded-full bg-[#0c0d10] px-2.5 py-1 text-[11px] font-bold text-white sm:right-3 sm:top-3 sm:text-xs">Sold out</span>}
+    <article className="group flex min-w-0 flex-col">
+      <ShopLink href={href} routes={routes} className="block">
+        <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">
+          <img src={productImage(product, color)} alt={`${product.name}${color ? ` in ${color}` : ''}`} className="block size-full object-cover" loading="lazy" />
+          {(soldOut || product.tag) && <Badge variant={soldOut ? 'default' : 'secondary'} className="absolute left-2 top-2 max-w-[calc(100%-1rem)] truncate">{soldOut ? 'Sold out' : product.tag}</Badge>}
         </div>
-        <div className="flex flex-1 flex-col gap-1 px-1.5 sm:px-2">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2"><h2 className="m-0 text-[14px] font-semibold leading-snug text-[#0c0d10] sm:text-base">{product.name}</h2><span className="text-[14px] font-bold text-[#a82e26] sm:text-base">{naira(product.price)}</span></div>
-          {product.event && <span className="text-[11px] font-semibold uppercase tracking-[.08em] text-[#1469a9]">{product.event.short_name}</span>}
-          <p className="m-0 hidden text-sm leading-5 text-[#4d5460] sm:block">{product.description || 'Official MIV merchandise.'}</p>
-        </div>
+        <h2 className="mt-3 text-[15px] font-medium leading-snug text-foreground sm:text-base">{product.name}</h2>
+        <p className="tabular-nums text-muted-foreground">{naira(product.price)}{product.event && <span className="hidden sm:inline">, {product.event.short_name}</span>}</p>
       </ShopLink>
-      <div className="mt-3 px-1.5 sm:px-2"><SwatchRow colors={colors} value={color} onChange={setColor} /></div>
-      {needsSize
-        ? <ShopLink href={href} routes={routes} aria-disabled={soldOut} className={`mx-1.5 mt-3 rounded-full px-3 py-3 text-center text-[13px] font-bold transition sm:mx-2 sm:px-4 sm:text-sm ${soldOut ? 'pointer-events-none bg-[#e4e7ec] text-[#6b7280]' : 'bg-[#00203f] text-white hover:bg-[#003070]'}`}>{soldOut ? 'Sold out' : 'Choose size →'}</ShopLink>
-        : <button type="button" disabled={soldOut} onClick={() => onAdd(product, color)} className="mx-1.5 mt-3 rounded-full bg-[#00203f] px-3 py-3 text-[13px] font-bold text-white transition hover:bg-[#003070] disabled:bg-[#e4e7ec] disabled:text-[#6b7280] sm:mx-2 sm:px-4 sm:text-sm">{soldOut ? 'Sold out' : 'Add to cart'}</button>}
+      <div className="mt-2"><SwatchRow colors={colors} value={color} onChange={setColor} /></div>
+      <div className="mt-auto pt-3">
+        {needsSize
+          ? <Button variant="outline" size="sm" asChild className={soldOut ? 'pointer-events-none opacity-50' : ''}><ShopLink href={href} routes={routes} aria-disabled={soldOut}>{soldOut ? 'Sold out' : 'Choose size'}</ShopLink></Button>
+          : <Button variant="outline" size="sm" disabled={soldOut} onClick={() => onAdd(product, color)}>{soldOut ? 'Sold out' : 'Add to cart'}</Button>}
+      </div>
     </article>
   );
 }
@@ -138,7 +138,7 @@ export function ShopCatalog({ shop, routes, variant = 'public' }: { shop: ShopCa
     toast.success(`${product.name}${color ? ` (${color})` : ''} added to your cart.`, { title: 'Added to cart' });
   };
 
-  const chip = (active: boolean) => `shrink-0 rounded-full px-4 py-2.5 text-sm font-bold transition ${active ? (variant === 'app' ? 'bg-[#1469a9] text-white' : 'bg-[#00203f] text-white') : 'bg-white text-[#4d5460] ring-1 ring-[#e4e7ec] hover:text-[#0c0d10]'}`;
+  const chip = (active: boolean) => `shrink-0 px-4 py-2.5 text-sm transition ${variant === 'app' ? 'rounded-md font-medium' : 'rounded-full font-bold'} ${active ? 'bg-[#00203f] text-white' : 'bg-white text-[#4d5460] ring-1 ring-[#e4e7ec] hover:text-[#0c0d10]'}`;
 
   return (
     <div className="flex flex-col gap-4">
@@ -152,7 +152,7 @@ export function ShopCatalog({ shop, routes, variant = 'public' }: { shop: ShopCa
         ? <p className="rounded-[22px] bg-white p-8 text-center text-sm text-[#4d5460]">No products for this event yet.</p>
         : variant === 'public'
         ? <div className="grid gap-4 xl:grid-cols-2 xl:gap-5">{shown.map((product) => <ProductRow key={product.id ?? product.name} product={product} routes={routes} onAdd={addToCart} />)}</div>
-        : <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-4">{shown.map((product) => <ProductCard key={product.id ?? product.name} product={product} routes={routes} onAdd={addToCart} />)}</div>}
+        : <div className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-3 xl:grid-cols-4">{shown.map((product) => <ProductCard key={product.id ?? product.name} product={product} routes={routes} onAdd={addToCart} />)}</div>}
     </div>
   );
 }

@@ -1,12 +1,22 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
+import { Plus, X, Ellipsis } from 'lucide-react';
 import { eventPageUrl, type MivEvent } from '../../lib/events';
 import { errorMessage, toast } from '../../lib/toast';
 import { api } from './adminApi';
-import { Field, ImageInput, card, input } from './adminUi';
-import { Pagination, StatusTabs, TableToolbar, primaryButton, secondaryButton, useClientTable } from './table';
+import { Field, ImageInput, SwitchRow, choice } from './adminUi';
+import { DataTable, Pagination, StatusTabs, TableToolbar, useClientTable, type Column } from './table';
+import { EventThumb } from '../dashboard/ui';
 import { confirmAction } from '../../lib/confirm';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 type AdminEvent = MivEvent & { registrations_count: number; sort_order: number };
 type Draft = {
@@ -34,15 +44,6 @@ function toDraft(event: AdminEvent): Draft {
   };
 }
 
-function Toggle({ checked, onChange, label, hint }: { checked: boolean; onChange: (value: boolean) => void; label: string; hint: string }) {
-  return (
-    <label className="flex items-center justify-between gap-4 rounded-xl bg-[#f6f2e9] p-3.5">
-      <span><strong className="block text-sm">{label}</strong><span className="text-xs text-ink/55">{hint}</span></span>
-      <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className={`relative h-7 w-12 shrink-0 rounded-full transition ${checked ? 'bg-[#1469a9]' : 'bg-ink/20'}`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition ${checked ? 'left-6' : 'left-1'}`} /></button>
-    </label>
-  );
-}
-
 function EventForm({ initial, editingSlug, onDone, onCancel }: { initial: Draft; editingSlug: string | null; onDone: () => Promise<void>; onCancel: () => void }) {
   const [draft, setDraft] = useState<Draft>(initial);
   const [newDay, setNewDay] = useState('');
@@ -63,40 +64,40 @@ function EventForm({ initial, editingSlug, onDone, onCancel }: { initial: Draft;
   return (
     <form onSubmit={submit} className="grid gap-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl font-bold">{editingSlug ? `Edit ${initial.short_name}` : 'New event'}</h2>
-        <button type="button" onClick={onCancel} className="rounded-full border border-ink/15 px-4 py-2 text-xs font-bold">← Back to events</button>
+        <h2 className="text-xl font-semibold">{editingSlug ? `Edit ${initial.short_name}` : 'New event'}</h2>
+        <Button type="button" onClick={onCancel} variant="outline" size="sm">Back to events</Button>
       </div>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className={`${card} grid content-start gap-4 md:grid-cols-2`}>
-          <Field title="Full title" className="md:col-span-2"><input required value={draft.title} onChange={(event) => set('title', event.target.value)} className={input} placeholder="International Ministers' & Leadership Conference" /></Field>
-          <Field title="Short name"><input required value={draft.short_name} onChange={(event) => set('short_name', event.target.value)} className={input} placeholder="IMLC" /></Field>
-          <Field title="Web address"><div className="flex items-center rounded-xl border border-ink/15 bg-white pl-3 text-sm text-ink/45 focus-within:border-[#1469a9]">/events/<input value={draft.slug} onChange={(event) => set('slug', event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))} className="min-w-0 flex-1 rounded-xl bg-transparent py-2.5 pr-3 text-ink outline-none" placeholder="from short name" /></div></Field>
-          <Field title="Summary (on event cards)" className="md:col-span-2"><textarea value={draft.summary} onChange={(event) => set('summary', event.target.value)} maxLength={300} className={`${input} min-h-20`} /></Field>
-          <Field title="Description" className="md:col-span-2"><textarea value={draft.description} onChange={(event) => set('description', event.target.value)} maxLength={4000} className={`${input} min-h-28`} /></Field>
-          <Field title="Date shown to people"><input required value={draft.date_label} onChange={(event) => set('date_label', event.target.value)} className={input} placeholder="19–24 Jan 2027 or Date TBA" /></Field>
-          <Field title="Location"><input value={draft.location} onChange={(event) => set('location', event.target.value)} className={input} placeholder="Olororo, Ojoo, Ibadan" /></Field>
-          <Field title="Starts (Lagos time)"><input type="datetime-local" value={draft.starts_at} onChange={(event) => set('starts_at', event.target.value)} className={input} /></Field>
-          <Field title="Ends (Lagos time)"><input type="datetime-local" value={draft.ends_at} onChange={(event) => set('ends_at', event.target.value)} className={input} /></Field>
+        <Card className="p-5 grid content-start gap-4 md:grid-cols-2">
+          <Field title="Full title" className="md:col-span-2"><Input required value={draft.title} onChange={(event) => set('title', event.target.value)} placeholder="International Ministers' & Leadership Conference" /></Field>
+          <Field title="Short name"><Input required value={draft.short_name} onChange={(event) => set('short_name', event.target.value)} placeholder="IMLC" /></Field>
+          <Field title="Web address"><span className="flex h-10 items-center rounded-md border border-input pl-3 text-sm text-muted-foreground shadow-sm focus-within:ring-1 focus-within:ring-ring">/events/<Input value={draft.slug} onChange={(event) => set('slug', event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))} className="h-full border-0 pl-0 text-foreground shadow-none focus-visible:ring-0" placeholder="from short name" /></span></Field>
+          <Field title="Summary (on event cards)" className="md:col-span-2"><Textarea value={draft.summary} onChange={(event) => set('summary', event.target.value)} maxLength={300} className="min-h-20" /></Field>
+          <Field title="Description" className="md:col-span-2"><Textarea value={draft.description} onChange={(event) => set('description', event.target.value)} maxLength={4000} className="min-h-28" /></Field>
+          <Field title="Date shown to people"><Input required value={draft.date_label} onChange={(event) => set('date_label', event.target.value)} placeholder="19–24 Jan 2027 or Date TBA" /></Field>
+          <Field title="Location"><Input value={draft.location} onChange={(event) => set('location', event.target.value)} placeholder="Olororo, Ojoo, Ibadan" /></Field>
+          <Field title="Starts (Lagos time)"><Input type="datetime-local" value={draft.starts_at} onChange={(event) => set('starts_at', event.target.value)} /></Field>
+          <Field title="Ends (Lagos time)"><Input type="datetime-local" value={draft.ends_at} onChange={(event) => set('ends_at', event.target.value)} /></Field>
           <div className="md:col-span-2">
-            <span className="block text-xs font-bold uppercase tracking-[.08em] text-ink/50">How people can attend</span>
-            <div className="mt-2 flex flex-wrap gap-2">{ATTENDANCE.map((option) => { const on = draft.attendance_options.includes(option); return <button key={option} type="button" aria-pressed={on} onClick={() => set('attendance_options', on ? draft.attendance_options.filter((item) => item !== option) : [...draft.attendance_options, option])} className={`rounded-full px-4 py-2 text-sm font-bold ${on ? 'bg-[#03284a] text-white' : 'bg-white ring-1 ring-ink/15'}`}>{option}</button>; })}</div>
+            <span className="block text-sm font-medium">How people can attend</span>
+            <ToggleGroup type="multiple" variant="outline" value={draft.attendance_options} onValueChange={(options) => set('attendance_options', options)} aria-label="How people can attend" className="mt-2 justify-start gap-2">{ATTENDANCE.map((option) => <ToggleGroupItem key={option} value={option} className={choice}>{option}</ToggleGroupItem>)}</ToggleGroup>
           </div>
           <div className="md:col-span-2">
-            <span className="block text-xs font-bold uppercase tracking-[.08em] text-ink/50">Days people choose from (optional)</span>
+            <span className="block text-sm font-medium">Days people choose from (optional)</span>
             <div className="mt-2 flex flex-wrap gap-2">
-              {draft.day_options.map((day) => <span key={day} className="flex items-center gap-1.5 rounded-full bg-[#e7f1fa] py-1.5 pl-3 pr-1.5 text-sm font-bold text-[#0b4779]">{day}<button type="button" onClick={() => set('day_options', draft.day_options.filter((item) => item !== day))} className="grid h-5 w-5 place-items-center rounded-full bg-white text-xs" aria-label={`Remove ${day}`}>×</button></span>)}
-              <input value={newDay} onChange={(event) => setNewDay(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); const day = newDay.trim(); if (day && !draft.day_options.includes(day)) set('day_options', [...draft.day_options, day]); setNewDay(''); } }} className={`${input} w-40`} placeholder="Tue 19 + Enter" />
+              {draft.day_options.map((day) => <span key={day} className="flex h-10 items-center gap-1 rounded-md bg-secondary pl-3 pr-1 text-sm font-medium">{day}<Button type="button" variant="ghost" size="icon" onClick={() => set('day_options', draft.day_options.filter((item) => item !== day))} className="size-8" aria-label={`Remove ${day}`}><X /></Button></span>)}
+              <Input value={newDay} onChange={(event) => setNewDay(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); const day = newDay.trim(); if (day && !draft.day_options.includes(day)) set('day_options', [...draft.day_options, day]); setNewDay(''); } }} className="w-40" placeholder="Tue 19 + Enter" />
             </div>
           </div>
-        </div>
+        </Card>
         <div className="grid content-start gap-4">
-          <div className={card}><Field title="Event photo"><ImageInput value={draft.image} onChange={(url) => set('image', url)} aspect="aspect-video" /></Field></div>
-          <div className={`${card} grid gap-2`}>
-            <Toggle checked={draft.registration_open} onChange={(value) => set('registration_open', value)} label="Registration open" hint="People can register from the website." />
-            <Toggle checked={draft.is_featured} onChange={(value) => set('is_featured', value)} label="Featured on landing page" hint="Up to 6 featured events show on the home page." />
-            <Field title="Order (lower shows first)"><input type="number" min="0" value={draft.sort_order} onChange={(event) => set('sort_order', Number(event.target.value))} className={input} /></Field>
-          </div>
-          <button type="submit" disabled={saving} className="rounded-full bg-[#03284a] px-6 py-3.5 text-sm font-bold text-white disabled:opacity-60">{saving ? 'Saving…' : editingSlug ? 'Save event' : 'Create event'}</button>
+          <Card className="p-5"><Field title="Event photo"><ImageInput value={draft.image} onChange={(url) => set('image', url)} aspect="aspect-video" /></Field></Card>
+          <Card className="p-5 grid gap-5">
+            <SwitchRow checked={draft.registration_open} onChange={(value) => set('registration_open', value)} label="Registration open" hint="People can register from the website." />
+            <SwitchRow checked={draft.is_featured} onChange={(value) => set('is_featured', value)} label="Featured on landing page" hint="Up to 6 featured events show on the home page." />
+            <Field title="Order (lower shows first)"><Input type="number" min="0" value={draft.sort_order} onChange={(event) => set('sort_order', Number(event.target.value))} /></Field>
+          </Card>
+          <Button type="submit" disabled={saving}>{saving ? 'Saving…' : editingSlug ? 'Save event' : 'Create event'}</Button>
         </div>
       </div>
     </form>
@@ -125,7 +126,6 @@ export default function EventsManager({ onManageContent }: { onManageContent: ()
     date: (event) => event.starts_at,
     pageSize: 10,
   });
-  const shown = table.shown;
 
   const quickUpdate = async (event: AdminEvent, patch: Partial<Draft>) => {
     try {
@@ -151,8 +151,30 @@ export default function EventsManager({ onManageContent }: { onManageContent: ()
     }
   };
 
+  const columns: Column<AdminEvent>[] = [
+    { key: 'event', header: 'Event', cell: (event) => <div className="flex min-w-0 items-center gap-3"><EventThumb image={event.image} className="hidden h-11 w-14 sm:block" /><span className="min-w-0 max-w-[340px]"><strong className="block truncate font-medium">{event.short_name}</strong><span className="block truncate text-muted-foreground">{event.title}</span></span></div> },
+    { key: 'date', header: 'Date', cell: (event) => <span className="whitespace-nowrap">{event.date_label}</span> },
+    { key: 'people', header: 'Registered', cell: (event) => <span className="tabular-nums">{event.registrations_count}</span> },
+    { key: 'open', header: 'Registration', cell: (event) => <span className="flex items-center gap-2.5" onClick={(click) => click.stopPropagation()}><Switch checked={event.registration_open} onCheckedChange={(registration_open) => void quickUpdate(event, { registration_open })} aria-label={`Registration for ${event.short_name}`} /><span className="text-muted-foreground">{event.registration_open ? 'Open' : 'Closed'}</span></span> },
+    { key: 'featured', header: 'On home page', cell: (event) => <span className="flex" onClick={(click) => click.stopPropagation()}><Switch checked={event.is_featured} onCheckedChange={(is_featured) => void quickUpdate(event, { is_featured })} aria-label={`Show ${event.short_name} on the home page`} /></span> },
+    { key: 'actions', header: <span className="sr-only">Actions</span>, className: 'text-right', cell: (event) => (
+      <div className="flex justify-end gap-1.5" onClick={(click) => click.stopPropagation()}>
+        <Button variant="outline" size="sm" onClick={() => void copyMagicLink(event)}>Copy link</Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-9" aria-label={`More for ${event.short_name}`}><Ellipsis /></Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => setEditing(event)}>Edit</DropdownMenuItem>
+            <DropdownMenuItem asChild><a href={`/events/${event.slug}`} target="_blank" rel="noreferrer">View page</a></DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => void remove(event)} className="text-destructive focus:text-destructive">Delete</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    ) },
+  ];
+
   if (editing) return <EventForm key={editing === 'new' ? 'new' : editing.slug} initial={editing === 'new' ? emptyDraft : toDraft(editing)} editingSlug={editing === 'new' ? null : editing.slug} onCancel={() => setEditing(null)} onDone={async () => { setEditing(null); await load(); }} />;
-  if (loading) return <div className="h-64 animate-pulse rounded-[1.5rem] bg-white" />;
+  if (loading) return <Skeleton className="h-64" />;
 
   return (
     <div className="grid gap-4">
@@ -161,31 +183,11 @@ export default function EventsManager({ onManageContent }: { onManageContent: ()
         query={table.query} onQuery={table.setQuery} placeholder="Search events"
         filters={[{ key: 'timing', label: 'When', options: [{ value: 'upcoming', label: 'Upcoming' }, { value: 'past', label: 'Past' }, { value: 'tba', label: 'Date TBA' }] }, { key: 'featured', label: 'Featured', options: [{ value: 'yes', label: 'Featured' }, { value: 'no', label: 'Not featured' }] }]}
         values={table.values} onFilter={table.setFilter} dateRange={table.range} onDateRange={table.setRange} dateLabel="Starts" onReset={table.reset}
-        actions={<><button type="button" onClick={onManageContent} className={secondaryButton}>Programme, live & hotels →</button><button type="button" onClick={() => setEditing('new')} className={primaryButton}>+ New event</button></>}
+        actions={<><Button type="button" onClick={onManageContent} variant="outline">Programme, live & hotels</Button><Button type="button" onClick={() => setEditing('new')}><Plus />New event</Button></>}
       />
-      <div className="overflow-hidden rounded-[1.25rem] border border-ink/10 bg-white">
-        <div className="hidden grid-cols-[minmax(0,2.4fr)_minmax(0,1.2fr)_90px_minmax(0,1.4fr)_300px] gap-4 border-b border-ink/5 px-4 py-3 text-[11px] font-bold uppercase tracking-[.1em] text-ink/40 lg:grid"><span>Event</span><span>Date</span><span>People</span><span>Status</span><span className="text-right">Actions</span></div>
-        {shown.length === 0 && <p className="p-6 text-sm text-ink/55">No events match.</p>}
-        {shown.map((event) => (
-          <div key={event.slug} className="grid gap-3 border-b border-ink/5 px-4 py-3 last:border-0 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1.2fr)_90px_minmax(0,1.4fr)_300px] lg:items-center lg:gap-4">
-            <div className="flex min-w-0 items-center gap-3"><span className="h-11 w-14 shrink-0 overflow-hidden rounded-lg bg-[#03284a]">{event.image && <img src={event.image} alt="" className="h-full w-full object-cover" />}</span><span className="min-w-0"><strong className="block truncate text-sm">{event.short_name}</strong><span className="block truncate text-xs text-ink/50">{event.title}</span></span></div>
-            <span className="text-sm text-ink/70">{event.date_label}</span>
-            <span className="text-sm font-bold">{event.registrations_count}</span>
-            <div className="flex flex-wrap gap-1.5">
-              <button type="button" onClick={() => void quickUpdate(event, { registration_open: !event.registration_open })} className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${event.registration_open ? 'bg-[#dff2e5] text-[#2f7d4f]' : 'bg-[#f1f2f4] text-ink/55'}`} title="Click to toggle">{event.registration_open ? 'Registration open' : 'Closed'}</button>
-              <button type="button" onClick={() => void quickUpdate(event, { is_featured: !event.is_featured })} className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${event.is_featured ? 'bg-[#e7f1fa] text-[#0b4779]' : 'bg-[#f1f2f4] text-ink/55'}`} title="Click to toggle">{event.is_featured ? '★ Featured' : 'Not featured'}</button>
-            </div>
-            <div className="flex flex-wrap gap-2 lg:justify-end">
-              <a href={`/events/${event.slug}`} target="_blank" rel="noreferrer" className="rounded-full border border-ink/15 px-3 py-1.5 text-xs font-bold">View</a>
-              <button type="button" onClick={() => void copyMagicLink(event)} className="rounded-full border border-[#1469a9]/30 bg-[#e7f1fa] px-3 py-1.5 text-xs font-bold text-[#0b4779]">Copy link</button>
-              <button type="button" onClick={() => setEditing(event)} className="rounded-full bg-[#03284a] px-3 py-1.5 text-xs font-bold text-white">Edit</button>
-              <button type="button" onClick={() => void remove(event)} className="rounded-full bg-[#fff0ee] px-3 py-1.5 text-xs font-bold text-coral">Delete</button>
-            </div>
-          </div>
-        ))}
-      </div>
+      <DataTable columns={columns} rows={table.shown} rowKey={(event) => event.slug} onRowClick={setEditing} empty="No events match." />
       <Pagination page={table.page} pages={table.pages} total={table.total} pageSize={table.pageSize} onPage={table.setPage} onPageSize={table.setPageSize} />
-      <p className="text-xs text-ink/50">Tip: click a status badge to switch it. Events with registrations can’t be deleted; close registration instead.</p>
+      <p className="text-sm text-muted-foreground">Events with registrations can’t be deleted; close registration instead.</p>
     </div>
   );
 }

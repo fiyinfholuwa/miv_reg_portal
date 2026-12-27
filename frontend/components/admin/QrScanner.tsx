@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
 
 type Detector = { detect: (source: CanvasImageSource) => Promise<{ rawValue: string }[]> };
 type DetectorConstructor = new (options: { formats: string[] }) => Detector;
@@ -104,14 +105,14 @@ export default function QrScanner({ onDetect, paused = false, onClose }: { onDet
       <div className={`relative overflow-hidden rounded-2xl bg-[#001428] transition ${hit ? 'ring-4 ring-[#2f7d4f]' : ''}`}>
         <video ref={video} playsInline muted className="aspect-square w-full object-cover sm:aspect-video" />
         {!error && <div className="pointer-events-none absolute inset-0 grid place-items-center"><div className={`aspect-square w-[62%] max-w-[300px] rounded-3xl border-4 ${paused ? 'border-white/30' : 'border-white/85'} shadow-[0_0_0_9999px_rgba(0,20,40,.35)]`} /></div>}
-        {paused && !error && <span className="absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs font-bold text-white">Checking…</span>}
+        {paused && !error && <span className="absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-[13px] font-semibold text-white">Checking…</span>}
         {error && <p className="absolute inset-0 grid place-items-center p-6 text-center text-sm font-semibold text-white">{error}</p>}
       </div>
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="text-ink/55">Hold the delegate’s pass QR code inside the square.</span>
+      <div className="flex items-center justify-between gap-2 text-sm">
+        <span className="text-muted-foreground">Hold the delegate’s pass QR code inside the square.</span>
         <span className="flex gap-1.5">
-          <button type="button" onClick={() => setFacing((current) => current === 'environment' ? 'user' : 'environment')} className="rounded-full border border-ink/15 bg-white px-3 py-1.5 font-bold">Flip camera</button>
-          <button type="button" onClick={onClose} className="rounded-full bg-[#fff0ee] px-3 py-1.5 font-bold text-coral">Close camera</button>
+          <Button type="button" onClick={() => setFacing((current) => current === 'environment' ? 'user' : 'environment')} variant="outline" size="sm">Flip camera</Button>
+          <Button type="button" onClick={onClose} variant="ghost" size="sm" className="text-destructive hover:text-destructive">Close camera</Button>
         </span>
       </div>
     </div>

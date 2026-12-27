@@ -1,7 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { EventRegistration } from '../../lib/events';
+import { cn } from '@/lib/utils';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { matchLabel, openWithoutKeyboard } from '@/components/ui/combobox';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -37,21 +41,6 @@ export function Icon({ name, size = 20, className = '' }: { name: keyof typeof p
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">{paths[name]}</svg>;
 }
 
-/** Closes a popover on outside click or Escape. */
-function usePopover() {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (event: MouseEvent) => { if (!ref.current?.contains(event.target as Node)) setOpen(false); };
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
-    document.addEventListener('mousedown', onPointer);
-    document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('mousedown', onPointer); document.removeEventListener('keydown', onKey); };
-  }, [open]);
-  return { open, setOpen, ref };
-}
-
 /**
  * Dropdown for jumping between registered events. The list scrolls inside
  * the popover, so the sidebar stays the same height however many events
@@ -70,19 +59,19 @@ export function EventSwitcher({ registrations, activeSlug, go, compact = false }
           role="combobox"
           aria-expanded={open}
           aria-label="Your events"
-          className={`flex w-full min-w-0 items-center gap-3 text-left transition ${compact ? 'rounded-full bg-[#f4f5f7] py-1.5 pl-1.5 pr-3' : 'rounded-2xl border border-ink/10 bg-white p-2 pr-3 hover:border-[#1469a9]/40'}`}
+          className={`flex w-full min-w-0 items-center gap-2.5 rounded-md border bg-background text-left transition-colors hover:bg-accent ${compact ? 'h-10 px-2' : 'p-2'}`}
         >
-          <span className={`grid shrink-0 place-items-center overflow-hidden bg-[#03284a] text-white ${compact ? 'h-8 w-8 rounded-full' : 'h-10 w-10 rounded-xl'}`}>
-            {active?.event.image ? <img src={active.event.image} alt="" className="h-full w-full object-cover" /> : <Icon name="calendar" size={compact ? 16 : 18} />}
+          <span className={`grid shrink-0 place-items-center overflow-hidden rounded bg-muted text-muted-foreground ${compact ? 'size-7' : 'size-9'}`}>
+            {active?.event.image ? <img src={active.event.image} alt="" className="size-full object-cover" /> : <Icon name="calendar" size={16} />}
           </span>
-          <span className="min-w-0 flex-1">
-            <strong className="block truncate text-sm text-ink">{active ? active.event.short_name : 'Choose an event'}</strong>
-            {!compact && <span className="block truncate text-xs text-ink/65">{active ? active.event.date_label : `${registrations.length} registered`}</span>}
+          <span className="min-w-0 flex-1 leading-tight">
+            <span className="block truncate text-sm font-medium text-foreground">{active ? active.event.short_name : 'Choose an event'}</span>
+            {!compact && <span className="block truncate text-[13px] text-muted-foreground">{active ? active.event.date_label : `${registrations.length} registered`}</span>}
           </span>
-          <Icon name="chevron" size={16} className={`shrink-0 text-ink/65 transition ${open ? 'rotate-180' : ''}`} />
+          <Icon name="chevron" size={16} className={`shrink-0 text-muted-foreground transition ${open ? 'rotate-180' : ''}`} />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" onOpenAutoFocus={openWithoutKeyboard} className="w-[--radix-popover-trigger-width] min-w-[min(88vw,280px)] rounded-2xl p-0">
+      <PopoverContent align="start" onOpenAutoFocus={openWithoutKeyboard} className="w-[--radix-popover-trigger-width] min-w-[min(88vw,280px)] rounded-lg p-0">
         <Command filter={matchLabel} defaultValue={activeSlug ?? undefined}>
           <CommandInput placeholder="Search your events" aria-label="Search your events" />
           <CommandList>
@@ -90,17 +79,17 @@ export function EventSwitcher({ registrations, activeSlug, go, compact = false }
             <CommandGroup heading={`Your events (${registrations.length})`}>
               {registrations.map((registration) => (
                 <CommandItem key={registration.id} value={registration.event.slug} keywords={[registration.event.short_name, registration.event.title, registration.event.date_label]} onSelect={() => choose(`/dashboard/events/${registration.event.slug}`)} className="gap-3">
-                  <span className="h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-[#03284a]">{registration.event.image && <img src={registration.event.image} alt="" className="h-full w-full object-cover" />}</span>
-                  <span className="min-w-0 flex-1"><strong className="block truncate">{registration.event.short_name}</strong><span className="block truncate text-xs text-ink/65">{registration.event.date_label}</span></span>
+                  <span className="h-9 w-9 shrink-0 overflow-hidden rounded bg-muted">{registration.event.image && <img src={registration.event.image} alt="" className="h-full w-full object-cover" />}</span>
+                  <span className="min-w-0 flex-1"><strong className="block truncate">{registration.event.short_name}</strong><span className="block truncate text-xs text-muted-foreground">{registration.event.date_label}</span></span>
                   {registration.event.slug === activeSlug && <Icon name="check" size={16} className="shrink-0 text-[#1469a9]" />}
                 </CommandItem>
               ))}
             </CommandGroup>
           </CommandList>
         </Command>
-        <div className="grid grid-cols-2 gap-1 border-t border-ink/5 p-1.5">
-          <button type="button" onClick={() => choose('/dashboard')} className="rounded-xl px-3 py-2 text-xs font-bold text-[#0b4779] hover:bg-ink/5">All my events</button>
-          <a href="/events" className="rounded-xl px-3 py-2 text-center text-xs font-bold text-[#1469a9] hover:bg-ink/5">+ Find more</a>
+        <div className="grid grid-cols-2 gap-1 border-t p-1">
+          <Button variant="ghost" size="sm" onClick={() => choose('/dashboard')}>My events</Button>
+          <Button variant="ghost" size="sm" onClick={() => choose('/dashboard/events')}>Find more</Button>
         </div>
       </PopoverContent>
     </Popover>
@@ -108,40 +97,43 @@ export function EventSwitcher({ registrations, activeSlug, go, compact = false }
 }
 
 /** Avatar button with a profile / log out menu, used in the top bar. */
-export function AccountMenu({ name, initials, photoUrl, onProfile, onLogout }: { name: string; initials: string; photoUrl: string | null; onProfile: () => void; onLogout: () => void }) {
-  const { open, setOpen, ref } = usePopover();
+export function AccountMenu({ name, email, initials, photoUrl, onProfile, onLogout }: { name: string; email: string; initials: string; photoUrl: string | null; onProfile: () => void; onLogout: () => void }) {
   return (
-    <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label="Account menu" className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-[#e2edf6] text-sm font-bold text-[#1469a9] ring-2 ring-white transition hover:ring-[#1469a9]/30">
-        {photoUrl ? <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : initials}
-      </button>
-      {open && (
-        <div className="absolute right-0 z-40 mt-2 w-56 overflow-hidden rounded-2xl border border-ink/10 bg-white p-1.5 shadow-[0_20px_50px_rgba(3,40,74,.18)]">
-          <p className="truncate px-3 py-2 text-sm font-bold">{name}</p>
-          <button type="button" onClick={() => { setOpen(false); onProfile(); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold hover:bg-ink/5"><Icon name="user" size={18} className="text-[#1469a9]" />Profile</button>
-          <button type="button" onClick={() => { setOpen(false); onLogout(); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-coral hover:bg-[#fff0ee]"><Icon name="logout" size={18} />Log out</button>
-        </div>
-      )}
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="rounded-full" aria-label="Account menu"><UserAvatar initials={initials} photoUrl={photoUrl} /></Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuLabel><span className="block truncate">{name}</span><span className="block truncate font-normal text-muted-foreground">{email}</span></DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem onSelect={onProfile} className="py-2"><Icon name="user" />Profile</DropdownMenuItem>
+          <DropdownMenuItem onSelect={onLogout} className="py-2"><Icon name="logout" />Log out</DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
-export type BottomNavItem = { key: string; label: string; icon: keyof typeof paths; active: boolean; onClick: () => void; badge?: number };
+export function UserAvatar({ initials, photoUrl, className }: { initials: string; photoUrl: string | null; className?: string }) {
+  return <Avatar className={cn('size-9', className)}>{photoUrl && <AvatarImage src={photoUrl} alt="" className="object-cover" />}<AvatarFallback className="bg-primary text-[13px] font-medium text-primary-foreground">{initials}</AvatarFallback></Avatar>;
+}
+
+export type BottomNavItem = { key: string; label: string; icon: keyof typeof paths; active: boolean; onClick: () => void };
 
 /**
- * Phone/tablet bottom navigation: icon over label, the active item in blue.
+ * Phone/tablet bottom navigation: icon over label.
  * Pages using it add `pb-[calc(5.5rem+env(safe-area-inset-bottom))]` to their scroll area.
  */
 export function BottomNav({ items, label }: { items: BottomNavItem[]; label: string }) {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 rounded-t-[1.5rem] border-t border-ink/10 bg-white/95 px-1 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 shadow-[0_-8px_30px_rgba(3,40,74,.08)] backdrop-blur lg:hidden" aria-label={label}>
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-background px-1 pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label={label}>
       <ul className="m-0 mx-auto flex max-w-xl list-none justify-around p-0">
         {items.map((item) => (
-          <li key={item.key} className="flex-1">
-            <button type="button" onClick={item.onClick} aria-current={item.active ? 'page' : undefined} className={`relative flex min-h-[52px] w-full flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold transition active:bg-ink/5 ${item.active ? 'text-[#0b4779]' : 'text-ink/65'}`}>
-              <Icon name={item.icon} size={24} className={item.active ? 'text-[#1469a9]' : ''} />
+          <li key={item.key} className="min-w-0 flex-1">
+            <button type="button" onClick={item.onClick} aria-current={item.active ? 'page' : undefined} className={cn('flex min-h-[58px] w-full flex-col items-center justify-center gap-1 px-1 text-xs transition-colors', item.active ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
+              <Icon name={item.icon} size={22} />
               <span className="max-w-full truncate leading-none">{item.label}</span>
-              {item.badge ? <span className="absolute right-[calc(50%-20px)] top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-coral px-1 text-xs font-bold text-white">{item.badge > 9 ? '9+' : item.badge}</span> : null}
             </button>
           </li>
         ))}

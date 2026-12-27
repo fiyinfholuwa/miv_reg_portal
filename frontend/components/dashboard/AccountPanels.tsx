@@ -1,9 +1,19 @@
 'use client';
 
 import { variantLabel } from '../../lib/shop';
-import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { FormEvent, Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { AccountUser, fetchPhotoUrl, uploadPhoto } from '../../lib/events';
-import { api } from './ui';
+import { Empty, Field, api, comboInput } from './ui';
+import { Icon } from './DashboardChrome';
+import { cn } from '@/lib/utils';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import QRCode from '../shop/QRCode';
 import { errorMessage, toast } from '../../lib/toast';
 import { Combobox } from '@/components/ui/combobox';
@@ -12,7 +22,7 @@ import { Dialog, DialogCloseButton, DialogContent, DialogTitle } from '@/compone
 type ShopOrder = { id: number; reference: string; status: string; total: number; currency: string; pickup_code: string | null; paid_at: string | null; created_at: string | null; items: { name: string; color?: string | null; size?: string | null; quantity: number; line_total: number }[] };
 
 const naira = (value: number) => `₦${value.toLocaleString('en-NG')}`;
-const STATUS_STYLES: Record<string, string> = { paid: 'bg-[#dff2e5] text-[#2f7d4f]', failed: 'bg-[#fff0ee] text-coral', pending: 'bg-[#fff4d9] text-[#9a6814]' };
+const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'destructive'> = { paid: 'success', pending: 'warning', failed: 'destructive' };
 const STATUS_FILTERS = [{ value: 'all', label: 'All' }, { value: 'paid', label: 'Paid' }, { value: 'pending', label: 'Pending' }, { value: 'failed', label: 'Failed' }];
 const PAGE_SIZE = 8;
 
@@ -28,12 +38,12 @@ function PickupQRCode({ order, onClose }: { order: ShopOrder; onClose: () => voi
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="rounded-t-[1.75rem] p-5 pb-[max(env(safe-area-inset-bottom),20px)] sm:rounded-xl sm:p-8">
         <div className="flex items-start justify-between gap-3">
-          <div><p className="text-sm font-bold text-[#2f7d4f]">Ready for pickup</p><DialogTitle className="mt-1 text-xl font-bold">Show this at the store</DialogTitle></div>
+          <div><Badge variant="success">Ready for pickup</Badge><DialogTitle className="mt-2 text-xl font-semibold">Show this at the store</DialogTitle></div>
           <DialogCloseButton />
         </div>
         <div className="mt-5 rounded-2xl border border-ink/10 bg-white px-2 py-4 sm:px-4">
           <QRCode value={order.pickup_code} size={260} />
-          <p className="mt-3 text-center font-mono text-xl font-bold tracking-[.18em] sm:text-2xl">{order.pickup_code}</p>
+          <p className="mt-3 text-center font-mono text-xl font-bold  sm:text-2xl">{order.pickup_code}</p>
         </div>
         <p className="mt-3 text-center text-xs text-ink/65">Turn your screen brightness up and hold the phone flat for the scanner.</p>
         <div className="mt-5 grid gap-1.5 border-t border-ink/10 pt-4 text-sm">
@@ -41,8 +51,8 @@ function PickupQRCode({ order, onClose }: { order: ShopOrder; onClose: () => voi
           <div className="mt-1 flex justify-between border-t border-ink/10 pt-2 font-bold"><span>{order.reference}</span><span className="tabular-nums">{naira(order.total)}</span></div>
         </div>
         <div className="mt-5 flex gap-2">
-          <button type="button" onClick={copy} className="flex-1 rounded-full border border-ink/15 py-3 text-sm font-bold text-[#0b4779]">Copy code</button>
-          <button type="button" onClick={onClose} className="flex-1 rounded-full bg-[#03284a] py-3 text-sm font-bold text-white">Done</button>
+          <Button variant="outline" className="flex-1" onClick={copy}>Copy code</Button>
+          <Button className="flex-1" onClick={onClose}>Done</Button>
         </div>
       </DialogContent>
     </Dialog>
@@ -71,94 +81,60 @@ export function OrderHistory() {
 
   useEffect(() => { setPage(1); setExpanded(null); }, [query, status]);
 
-  if (loading) return <div className="grid gap-2">{[0, 1, 2, 3].map((row) => <div key={row} className="h-[68px] animate-pulse rounded-2xl bg-white" />)}</div>;
-
-  if (orders.length === 0) {
-    return (
-      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-ink/15 bg-white p-10 text-center">
-        <p className="m-0 font-bold">No orders yet</p>
-        <p className="m-0 text-sm text-ink/65">Paid orders show here with a pickup QR code for the conference store.</p>
-        <a href="/shop" className="inline-flex min-h-10 items-center justify-center mt-1 rounded-lg bg-[#03284a] px-5 py-2.5 text-[15px] font-bold text-white">Visit the shop</a>
-      </div>
-    );
-  }
+  if (loading) return <Skeleton className="h-72" />;
+  if (orders.length === 0) return <Empty title="No orders yet" text="Paid orders show here with a pickup QR code for the conference store."><Button asChild><a href="/dashboard/shop">Visit the shop</a></Button></Empty>;
 
   return (
-    <div>
-      {/* Search + status filters */}
+    <div className="grid gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <label className="flex h-11 items-center gap-2 rounded-full border border-ink/15 bg-white px-4 focus-within:border-[#1469a9] lg:w-[380px]">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 text-ink/40" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          <span className="sr-only">Search orders</span>
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by product, reference or pickup code" className="min-w-0 flex-1 border-0 bg-transparent text-sm outline-none" />
-          {query && <button type="button" onClick={() => setQuery('')} className="text-lg leading-none text-ink/40 hover:text-ink" aria-label="Clear search">×</button>}
-        </label>
-        <div className="no-scrollbar flex gap-1.5 overflow-x-auto" role="group" aria-label="Filter by status">
-          {STATUS_FILTERS.map((filter) => <button key={filter.value} type="button" onClick={() => setStatus(filter.value)} aria-pressed={status === filter.value} className={`flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition ${status === filter.value ? 'bg-[#03284a] text-white' : 'bg-white text-ink/65 ring-1 ring-ink/10 hover:text-ink'}`}>{filter.label}<span className={`rounded-full px-1.5 text-xs ${status === filter.value ? 'bg-white/20' : 'bg-ink/5'}`}>{counts[filter.value] ?? 0}</span></button>)}
-        </div>
+        <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by product, reference or pickup code" aria-label="Search orders" className="lg:max-w-sm" />
+        <Tabs value={status} onValueChange={setStatus}><TabsList className="h-11 max-w-full justify-start overflow-x-auto">{STATUS_FILTERS.map((filter) => <TabsTrigger key={filter.value} value={filter.value} className="h-9 gap-1.5">{filter.label}<span className="text-muted-foreground">{counts[filter.value] ?? 0}</span></TabsTrigger>)}</TabsList></Tabs>
       </div>
-
-      {/* Desktop column headings */}
-      <div className="mt-5 hidden grid-cols-[minmax(0,2.4fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,.8fr)_minmax(0,.8fr)_200px] gap-4 px-4 pb-2 text-xs font-bold text-ink/40 lg:grid">
-        <span>Items</span><span>Reference</span><span>Date</span><span>Total</span><span>Status</span><span className="text-right">Pickup</span>
-      </div>
-
-      <ul className="m-0 mt-3 grid list-none gap-2 p-0 lg:mt-0">
-        {shown.length === 0 && <li className="rounded-2xl bg-white p-8 text-center text-sm text-ink/65">No orders match “{query || status}”. <button type="button" onClick={() => { setQuery(''); setStatus('all'); }} className="font-bold text-[#1469a9]">Clear filters</button></li>}
-        {shown.map((order) => {
-          const isOpen = expanded === order.id;
-          const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
-          const canPickUp = order.status === 'paid' && Boolean(order.pickup_code);
-          return (
-            <li key={order.id} className={`overflow-hidden rounded-2xl border bg-white transition ${isOpen ? 'border-[#1469a9]/30 shadow-sm' : 'border-ink/10'}`}>
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-3.5 sm:p-4 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,.8fr)_minmax(0,.8fr)_200px] lg:gap-4">
-                <button type="button" onClick={() => setExpanded(isOpen ? null : order.id)} aria-expanded={isOpen} className="flex min-w-0 items-center gap-3 text-left">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#eef2f6] text-sm font-bold text-[#0b4779]">{units}×</span>
-                  <span className="min-w-0">
-                    <strong className="block truncate text-sm">{order.items.map((item) => item.name).join(', ')}</strong>
-                    <span className="block truncate text-xs text-ink/65 lg:hidden">{orderDate(order)} · {naira(order.total)}</span>
-                    <span className="hidden text-xs font-semibold text-[#1469a9] lg:block">{isOpen ? 'Hide details' : 'View details'}</span>
-                  </span>
-                </button>
-                <span className="hidden truncate font-mono text-xs text-ink/60 lg:block">{order.reference}</span>
-                <span className="hidden text-sm text-ink/70 lg:block">{orderDate(order)}</span>
-                <strong className="hidden text-sm tabular-nums lg:block">{naira(order.total)}</strong>
-                <span className="hidden lg:block"><span className={`rounded-full px-2.5 py-1 text-xs font-bold uppercase ${STATUS_STYLES[order.status] ?? 'bg-[#f1f2f4] text-ink/60'}`}>{order.status}</span></span>
-                <span className="flex items-center justify-end gap-2">
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-bold uppercase lg:hidden ${STATUS_STYLES[order.status] ?? 'bg-[#f1f2f4] text-ink/60'}`}>{order.status}</span>
-                  {canPickUp
-                    ? <button type="button" onClick={() => setScanning(order)} className="flex items-center gap-1.5 rounded-full bg-[#03284a] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#0b4779]"><span aria-hidden="true">▦</span><span className="hidden sm:inline">View QR code</span><span className="sm:hidden">QR code</span></button>
-                    : <span className="hidden text-xs text-ink/40 lg:inline">Not available</span>}
-                </span>
-              </div>
-              {isOpen && (
-                <div className="border-t border-ink/5 px-3.5 pb-4 pt-3 sm:px-4">
-                  <div className="grid gap-1.5 text-sm lg:max-w-xl">
-                    {order.items.map((item, index) => <div key={`${item.name}-${index}`} className="flex justify-between gap-3"><span className="min-w-0 text-ink/75">{itemLabel(item)} × {item.quantity}</span><span className="shrink-0 tabular-nums">{naira(item.line_total)}</span></div>)}
-                  </div>
-                  <p className="mt-2 font-mono text-xs text-ink/65 lg:hidden">{order.reference}</p>
-                  {order.status === 'pending' && <p className="mt-2 text-xs text-[#9a6814]">Payment not confirmed yet. If you paid, it will update shortly.</p>}
-                  {order.status === 'failed' && <p className="mt-2 text-xs text-coral">This payment did not go through. No pickup code was issued.</p>}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-
-      {filtered.length > 0 && (
-        <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row">
-          <span className="text-xs text-ink/65">Showing {(current - 1) * PAGE_SIZE + 1}–{(current - 1) * PAGE_SIZE + shown.length} of {filtered.length} order{filtered.length === 1 ? '' : 's'}</span>
-          {pages > 1 && (
-            <nav className="flex items-center gap-1" aria-label="Order pages">
-              <button type="button" onClick={() => setPage(current - 1)} disabled={current === 1} className="h-9 rounded-full px-3 text-xs font-bold ring-1 ring-ink/10 disabled:opacity-35">← Prev</button>
-              {Array.from({ length: pages }, (_, index) => index + 1).map((number) => <button key={number} type="button" onClick={() => setPage(number)} aria-current={number === current ? 'page' : undefined} className={`h-9 min-w-9 rounded-full px-2 text-xs font-bold ${number === current ? 'bg-[#03284a] text-white' : 'hover:bg-ink/5'}`}>{number}</button>)}
-              <button type="button" onClick={() => setPage(current + 1)} disabled={current === pages} className="h-9 rounded-full px-3 text-xs font-bold ring-1 ring-ink/10 disabled:opacity-35">Next →</button>
-            </nav>
-          )}
-        </div>
+      {shown.length === 0 ? <Empty title="No orders match" text="Try another word or status."><Button variant="outline" onClick={() => { setQuery(''); setStatus('all'); }}>Clear filters</Button></Empty> : (
+        <Card>
+          <Table className="text-[15px]">
+            <TableHeader className="hidden lg:table-header-group"><TableRow><TableHead className="px-5">Items</TableHead><TableHead>Reference</TableHead><TableHead>Date</TableHead><TableHead>Total</TableHead><TableHead>Status</TableHead><TableHead><span className="sr-only">Pickup</span></TableHead></TableRow></TableHeader>
+            <TableBody>
+              {shown.map((order) => {
+                const isOpen = expanded === order.id;
+                const canPickUp = order.status === 'paid' && Boolean(order.pickup_code);
+                const badge = <Badge variant={STATUS_VARIANT[order.status] ?? 'secondary'} className="capitalize">{order.status}</Badge>;
+                return (
+                  <Fragment key={order.id}>
+                    <TableRow className={isOpen ? 'border-0' : ''}>
+                      <TableCell className="px-5 py-3.5">
+                        <button type="button" onClick={() => setExpanded(isOpen ? null : order.id)} aria-expanded={isOpen} className="flex items-center gap-2 text-left font-medium"><Icon name="chevron" size={16} className={cn('shrink-0 text-muted-foreground transition-transform', !isOpen && '-rotate-90')} /><span>{order.items.map((item) => item.name).join(', ')}</span></button>
+                        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 pl-6 text-sm text-muted-foreground lg:hidden">{orderDate(order)}, {naira(order.total)} {badge}</span>
+                      </TableCell>
+                      <TableCell className="hidden font-mono text-sm lg:table-cell">{order.reference}</TableCell>
+                      <TableCell className="hidden whitespace-nowrap lg:table-cell">{orderDate(order)}</TableCell>
+                      <TableCell className="hidden tabular-nums lg:table-cell">{naira(order.total)}</TableCell>
+                      <TableCell className="hidden lg:table-cell">{badge}</TableCell>
+                      <TableCell className="pr-5 text-right">{canPickUp && <Button size="sm" variant="outline" onClick={() => setScanning(order)}><Icon name="qr" />Pickup code</Button>}</TableCell>
+                    </TableRow>
+                    {isOpen && (
+                      <TableRow className="hover:bg-transparent">
+                        <TableCell colSpan={6} className="px-5 pb-5 pt-0 sm:pl-11">
+                          <ul className="m-0 grid max-w-xl list-none gap-1.5 p-0">{order.items.map((item, index) => <li key={`${item.name}-${index}`} className="flex justify-between gap-3"><span className="text-muted-foreground">{itemLabel(item)} × {item.quantity}</span><span className="shrink-0 tabular-nums">{naira(item.line_total)}</span></li>)}</ul>
+                          <p className="mt-2 font-mono text-sm text-muted-foreground lg:hidden">{order.reference}</p>
+                          {order.status === 'pending' && <p className="mt-2 text-sm text-muted-foreground">Payment isn’t confirmed yet. If you paid, this will update shortly.</p>}
+                          {order.status === 'failed' && <p className="mt-2 text-sm text-destructive">This payment didn’t go through, so there is no pickup code.</p>}
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </Card>
       )}
-
+      {pages > 1 && (
+        <nav className="flex items-center justify-between gap-3" aria-label="Order pages">
+          <span className="text-sm text-muted-foreground">Page {current} of {pages}</span>
+          <span className="flex gap-2"><Button variant="outline" size="sm" onClick={() => setPage(current - 1)} disabled={current === 1}>Previous</Button><Button variant="outline" size="sm" onClick={() => setPage(current + 1)} disabled={current === pages}>Next</Button></span>
+        </nav>
+      )}
       {scanning && <PickupQRCode order={scanning} onClose={() => setScanning(null)} />}
     </div>
   );
@@ -205,22 +181,27 @@ export function Profile({ profile, onSaved, onLogout }: { profile: AccountUser; 
     }
   };
 
-  const field = 'mt-2 w-full rounded-lg border-2 border-ink/20 bg-white px-4 py-3 text-base font-normal outline-none focus:border-[#1469a9]';
   return (
-    <form onSubmit={save} className="max-w-4xl rounded-xl border border-ink/10 bg-white p-5 sm:p-8">
-      <div className="flex items-center gap-5">
-        <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full bg-[#e2edf6] text-2xl font-bold text-[#1469a9]">{photoUrl ? <img src={photoUrl} alt="Your photo" className="h-full w-full object-cover" /> : name.slice(0, 1).toUpperCase()}</span>
-        <div><p className="font-bold">{profile.name}</p><p className="text-sm text-ink/60">Your photo is used on your attending cards.</p><input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(changeEvent) => { void changePhoto(changeEvent.target.files?.[0]); changeEvent.target.value = ''; }} /><button type="button" onClick={() => fileInput.current?.click()} className="mt-2 rounded-full border-2 border-ink/15 px-4 py-2 text-xs font-bold text-[#0b4779]">{photoUrl ? 'Change photo' : 'Upload photo'}</button></div>
-      </div>
-      <div className="mt-7 grid gap-4 sm:grid-cols-2 sm:gap-5">
-        <label className="form-label sm:col-span-2">Full name<input required value={name} onChange={(changeEvent) => setName(changeEvent.target.value)} className={field} /></label>
-        <label className="form-label">Email<input value={profile.email} disabled className={`${field} bg-ink/5 text-ink/65`} /></label>
-        <label className="form-label">Phone / WhatsApp<input required value={phone} onChange={(changeEvent) => setPhone(changeEvent.target.value)} className={field} /></label>
-        <label className="form-label">I attend as<Combobox value={role} onValueChange={setRole} options={ROLES} className={field} /></label>
-        <label className="form-label">Church / ministry<input value={church} onChange={(changeEvent) => setChurch(changeEvent.target.value)} className={field} /></label>
-        <label className="form-label sm:col-span-2">State / country<input value={stateCountry} onChange={(changeEvent) => setStateCountry(changeEvent.target.value)} className={field} /></label>
-      </div>
-      <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><button type="submit" disabled={saving} className="rounded-lg bg-[#03284a] px-7 py-3 text-[15px] font-bold text-white disabled:opacity-60">{saving ? 'Saving…' : 'Save profile'}</button><button type="button" onClick={onLogout} className="rounded-full border border-ink/15 px-6 py-3 text-sm font-bold text-coral lg:hidden">Log out</button></div>
+    <form onSubmit={save} className="max-w-3xl">
+      <Card>
+        <CardContent className="flex items-center gap-5 border-b p-6">
+          <Avatar className="size-20">{photoUrl && <AvatarImage src={photoUrl} alt="Your photo" className="object-cover" />}<AvatarFallback className="bg-primary text-2xl font-medium text-primary-foreground">{name.slice(0, 1).toUpperCase()}</AvatarFallback></Avatar>
+          <div>
+            <p className="font-semibold">Your photo</p><p className="text-[15px] text-muted-foreground">Used on your attending cards.</p>
+            <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-label="Choose a photo" onChange={(changeEvent) => { void changePhoto(changeEvent.target.files?.[0]); changeEvent.target.value = ''; }} />
+            <Button variant="outline" size="sm" className="mt-2" onClick={() => fileInput.current?.click()} type="button">{photoUrl ? 'Change photo' : 'Upload photo'}</Button>
+          </div>
+        </CardContent>
+        <CardContent className="grid gap-5 p-6 sm:grid-cols-2">
+          <Field id="p-name" label="Full name" className="sm:col-span-2"><Input id="p-name" required autoComplete="name" value={name} onChange={(changeEvent) => setName(changeEvent.target.value)} /></Field>
+          <Field id="p-email" label="Email"><Input id="p-email" value={profile.email} disabled /></Field>
+          <Field id="p-phone" label="Phone / WhatsApp"><Input id="p-phone" type="tel" autoComplete="tel" required value={phone} onChange={(changeEvent) => setPhone(changeEvent.target.value)} /></Field>
+          <Field id="p-role" label="I attend as"><Combobox id="p-role" value={role} onValueChange={setRole} options={ROLES} className={comboInput} /></Field>
+          <Field id="p-church" label="Church / ministry"><Input id="p-church" value={church} onChange={(changeEvent) => setChurch(changeEvent.target.value)} /></Field>
+          <Field id="p-state" label="State / country" className="sm:col-span-2"><Input id="p-state" value={stateCountry} onChange={(changeEvent) => setStateCountry(changeEvent.target.value)} /></Field>
+          <div className="flex gap-2 sm:col-span-2"><Button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</Button><Button type="button" variant="ghost" onClick={onLogout} className="lg:hidden">Log out</Button></div>
+        </CardContent>
+      </Card>
     </form>
   );
 }

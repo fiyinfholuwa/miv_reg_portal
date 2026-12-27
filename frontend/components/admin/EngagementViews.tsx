@@ -1,13 +1,18 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
 import { errorMessage, toast } from '../../lib/toast';
 import { api } from './adminApi';
-import { Field, ImageInput, card, input } from './adminUi';
+import { Field, ImageInput, input } from './adminUi';
 import { useEventOptions } from './PeopleViews';
-import { Badge, DataTable, Modal, Pagination, StatusBadge, StatusTabs, TableToolbar, dangerButton, formatDate, primaryButton, secondaryButton, useClientTable, type Column } from './table';
+import { Badge, DataTable, Modal, Pagination, StatusBadge, StatusTabs, TableToolbar, formatDate, useClientTable, type Column } from './table';
 import { Combobox } from '@/components/ui/combobox';
 import { confirmAction } from '../../lib/confirm';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 /* ----------------------------------------------------------------- Partners */
 
@@ -41,23 +46,23 @@ export function PartnerForm({ partner, draft, onClose, onSaved }: { partner: Par
   };
 
   return (
-    <Modal title={partner ? `Edit ${partner.name}` : 'New partner'} subtitle={draft?.partner_inquiry_id ? 'From a partner enquiry. The enquiry is closed once saved.' : 'Shown in the partners section of the event page.'} onClose={onClose} size="lg" footer={<><button type="button" onClick={onClose} className={secondaryButton}>Cancel</button><button type="submit" form="partner-form" disabled={saving} className={primaryButton}>{saving ? 'Saving…' : 'Save partner'}</button></>}>
+    <Modal title={partner ? `Edit ${partner.name}` : 'New partner'} subtitle={draft?.partner_inquiry_id ? 'From a partner enquiry. The enquiry is closed once saved.' : 'Shown in the partners section of the event page.'} onClose={onClose} size="lg" footer={<><Button type="button" onClick={onClose} variant="outline">Cancel</Button><Button type="submit" form="partner-form" disabled={saving}>{saving ? 'Saving…' : 'Save partner'}</Button></>}>
       <form id="partner-form" onSubmit={submit} className="grid gap-4 sm:grid-cols-[180px_minmax(0,1fr)]">
-        <div><span className="mb-1.5 block text-xs font-bold uppercase tracking-[.08em] text-ink/50">Logo</span><ImageInput value={form.logo} onChange={(logo) => setForm({ ...form, logo })} showUrl={false} /></div>
+        <div><span className="mb-1.5 block text-sm font-medium">Logo</span><ImageInput value={form.logo} onChange={(logo) => setForm({ ...form, logo })} showUrl={false} /></div>
         <div className="grid content-start gap-4">
-          <Field title="Name"><input required maxLength={160} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} className={input} /></Field>
+          <Field title="Name"><Input required maxLength={160} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></Field>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field title="Event"><Combobox value={form.event} onValueChange={(event) => setForm({ ...form, event })} options={[{ value: '', label: 'All events' }, ...events.map((item) => ({ value: item.slug, label: item.short_name }))]} searchPlaceholder="Search events" className={input} /></Field>
             <Field title="Tier"><Combobox value={form.tier} onValueChange={(tier) => setForm({ ...form, tier })} options={PARTNER_TIERS} className={input} /></Field>
           </div>
         </div>
-        <Field title="Website (optional)" className="sm:col-span-2"><input type="url" value={form.website} onChange={(event) => setForm({ ...form, website: event.target.value })} className={input} placeholder="https://" /></Field>
-        <Field title="Short description (optional)" className="sm:col-span-2"><textarea maxLength={2000} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} className={`${input} min-h-20`} /></Field>
+        <Field title="Website (optional)" className="sm:col-span-2"><Input type="url" value={form.website} onChange={(event) => setForm({ ...form, website: event.target.value })} placeholder="https://" /></Field>
+        <Field title="Short description (optional)" className="sm:col-span-2"><Textarea maxLength={2000} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} className="min-h-20" /></Field>
         <div className="grid gap-3 sm:col-span-2 sm:grid-cols-[minmax(0,1fr)_120px]">
-          <Field title="Contact email (admin only)"><input type="email" value={form.contact_email} onChange={(event) => setForm({ ...form, contact_email: event.target.value })} className={input} /></Field>
-          <Field title="Order"><input type="number" min="0" value={form.sort_order} onChange={(event) => setForm({ ...form, sort_order: event.target.value })} className={input} /></Field>
+          <Field title="Contact email (admin only)"><Input type="email" value={form.contact_email} onChange={(event) => setForm({ ...form, contact_email: event.target.value })} /></Field>
+          <Field title="Order"><Input type="number" min="0" value={form.sort_order} onChange={(event) => setForm({ ...form, sort_order: event.target.value })} /></Field>
         </div>
-        <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={form.is_published} onChange={(event) => setForm({ ...form, is_published: event.target.checked })} className="h-4 w-4" />Show on the event page</label>
+        <label className="flex items-center gap-2 text-sm sm:col-span-2"><Checkbox checked={form.is_published} onCheckedChange={(checked) => setForm({ ...form, is_published: checked === true })} />Show on the event page</label>
       </form>
     </Modal>
   );
@@ -82,16 +87,16 @@ export function PartnersView() {
   };
 
   const columns: Column<Partner>[] = [
-    { key: 'name', header: 'Partner', cell: (item) => <div className="flex min-w-0 items-center gap-3">{item.logo_url ? <img src={item.logo_url} alt="" className="h-10 w-10 shrink-0 rounded-lg bg-[#f4f5f7] object-contain" /> : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#f4f5f7] text-sm font-bold text-ink/40">{item.name.slice(0, 1)}</span>}<span className="min-w-0"><strong className="block truncate">{item.name}</strong>{item.website && <span className="block truncate text-xs text-ink/50">{item.website.replace(/^https?:\/\//, '')}</span>}</span></div> },
+    { key: 'name', header: 'Partner', cell: (item) => <div className="flex min-w-0 items-center gap-3">{item.logo_url ? <img src={item.logo_url} alt="" className="h-10 w-10 shrink-0 rounded-lg bg-muted object-contain" /> : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-muted text-sm font-semibold text-muted-foreground">{item.name.slice(0, 1)}</span>}<span className="min-w-0"><strong className="font-medium block truncate">{item.name}</strong>{item.website && <span className="block truncate text-[13px] text-muted-foreground">{item.website.replace(/^https?:\/\//, '')}</span>}</span></div> },
     { key: 'tier', header: 'Tier', cell: (item) => <Badge tone={item.tier === 'Headline' || item.tier === 'Gold' ? 'amber' : 'blue'}>{item.tier}</Badge> },
-    { key: 'event', header: 'Event', cell: (item) => <span className="text-ink/70">{item.event?.short_name ?? 'All events'}</span> },
+    { key: 'event', header: 'Event', cell: (item) => <span className="text-muted-foreground">{item.event?.short_name ?? 'All events'}</span> },
     { key: 'shown', header: 'On site', cell: (item) => item.is_published ? <Badge tone="green">Shown</Badge> : <Badge>Hidden</Badge> },
-    { key: 'actions', header: <span className="sr-only">Actions</span>, className: 'text-right', cell: (item) => <div className="flex justify-end gap-1.5" onClick={(event) => event.stopPropagation()}><button type="button" onClick={() => setEditing(item)} className="rounded-full border border-ink/15 px-3 py-1 text-xs font-bold">Edit</button><button type="button" onClick={() => void remove(item)} className="rounded-full bg-[#fff0ee] px-3 py-1 text-xs font-bold text-coral">Remove</button></div> },
+    { key: 'actions', header: <span className="sr-only">Actions</span>, className: 'text-right', cell: (item) => <div className="flex justify-end gap-1.5" onClick={(event) => event.stopPropagation()}><Button type="button" onClick={() => setEditing(item)} variant="outline" size="sm">Edit</Button><Button type="button" onClick={() => void remove(item)} variant="ghost" size="sm" className="text-destructive hover:text-destructive">Remove</Button></div> },
   ];
 
   return (
     <div className="grid gap-4">
-      <TableToolbar query={table.query} onQuery={table.setQuery} placeholder="Search partners" filters={[{ key: 'event', label: 'Event', options: [{ value: 'all', label: 'All events (shared)' }, ...events.map((event) => ({ value: event.slug, label: event.short_name }))] }, { key: 'tier', label: 'Tier', options: PARTNER_TIERS.map((tier) => ({ value: tier, label: tier })) }]} values={table.values} onFilter={table.setFilter} dateRange={table.range} onDateRange={table.setRange} dateLabel="Added" onReset={table.reset} actions={<button type="button" onClick={() => setEditing('new')} className={primaryButton}>+ New partner</button>} />
+      <TableToolbar query={table.query} onQuery={table.setQuery} placeholder="Search partners" filters={[{ key: 'event', label: 'Event', options: [{ value: 'all', label: 'All events (shared)' }, ...events.map((event) => ({ value: event.slug, label: event.short_name }))] }, { key: 'tier', label: 'Tier', options: PARTNER_TIERS.map((tier) => ({ value: tier, label: tier })) }]} values={table.values} onFilter={table.setFilter} dateRange={table.range} onDateRange={table.setRange} dateLabel="Added" onReset={table.reset} actions={<Button type="button" onClick={() => setEditing('new')}><Plus />New partner</Button>} />
       <DataTable columns={columns} rows={table.shown} rowKey={(item) => item.id} loading={loading} onRowClick={setEditing} empty="No partners yet. Add one, or turn a partner enquiry into a partner." />
       <Pagination page={table.page} pages={table.pages} total={table.total} pageSize={table.pageSize} onPage={table.setPage} onPageSize={table.setPageSize} />
       {editing && <PartnerForm partner={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={load} />}
@@ -120,8 +125,8 @@ const audienceLabel = (value: string) => AUDIENCES.find((item) => item.value ===
 
 function whenLabel(item: FollowUp) {
   if (item.status === 'sent') return `Sent ${formatDate(item.sent_at, true)}`;
-  if (item.trigger === 'before_event') return `${item.offset_hours}h before start${item.due_at ? ` · ${formatDate(item.due_at, true)}` : ' · needs event date'}`;
-  if (item.trigger === 'after_event') return `${item.offset_hours}h after end${item.due_at ? ` · ${formatDate(item.due_at, true)}` : ' · needs event date'}`;
+  if (item.trigger === 'before_event') return `${item.offset_hours}h before start${item.due_at ? `, ${formatDate(item.due_at, true)}` : ', needs event date'}`;
+  if (item.trigger === 'after_event') return `${item.offset_hours}h after end${item.due_at ? `, ${formatDate(item.due_at, true)}` : ', needs event date'}`;
   if (item.trigger === 'scheduled') return `For ${formatDate(item.send_at, true)}`;
   return formatDate(item.created_at, true);
 }
@@ -163,29 +168,29 @@ function FollowUpForm({ followUp, defaultEvent, onClose, onSaved }: { followUp: 
 
   return (
     <Modal title={followUp ? 'Edit follow-up' : 'New follow-up'} subtitle="Goes to each person’s email and/or phone, and their notification bell." onClose={onClose} size="lg" footer={<>
-      <span className="mr-auto text-xs text-ink/55">{count === null ? 'Counting…' : <>Reaches <strong className="text-ink">{count}</strong> {count === 1 ? 'person' : 'people'}</>}</span>
-      <button type="button" onClick={onClose} className={secondaryButton}>Cancel</button>
-      <button type="submit" form="follow-up-form" disabled={saving || form.channels.length === 0} className={primaryButton}>{saving ? 'Saving…' : form.trigger === 'now' ? 'Send now' : 'Schedule'}</button>
+      <span className="mr-auto text-[13px] text-muted-foreground">{count === null ? 'Counting…' : <>Reaches <strong className="font-medium  text-foreground">{count}</strong> {count === 1 ? 'person' : 'people'}</>}</span>
+      <Button type="button" onClick={onClose} variant="outline">Cancel</Button>
+      <Button type="submit" form="follow-up-form" disabled={saving || form.channels.length === 0}>{saving ? 'Saving…' : form.trigger === 'now' ? 'Send now' : 'Schedule'}</Button>
     </>}>
       <form id="follow-up-form" onSubmit={submit} className="grid gap-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field title="Event"><Combobox required value={form.event} onValueChange={(event) => setForm({ ...form, event })} options={events.map((item) => ({ value: item.slug, label: item.short_name }))} searchPlaceholder="Search events" className={input} /></Field>
           <Field title="Who"><Combobox value={form.audience} onValueChange={(audience) => setForm({ ...form, audience })} options={AUDIENCES} className={input} /></Field>
         </div>
-        <Field title="Title"><input required maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} className={input} placeholder="See you tomorrow, {name}" /></Field>
-        <Field title="Message"><textarea required maxLength={5000} value={form.body} onChange={(event) => setForm({ ...form, body: event.target.value })} className={`${input} min-h-36`} /></Field>
-        <p className="-mt-2 text-xs text-ink/50">Personalise with <code>{'{name}'}</code>, <code>{'{ticket}'}</code> and <code>{'{event}'}</code>. Push messages are shared, so there <code>{'{name}'}</code> reads “friend”.</p>
+        <Field title="Title"><Input required maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="See you tomorrow, {name}" /></Field>
+        <Field title="Message"><Textarea required maxLength={5000} value={form.body} onChange={(event) => setForm({ ...form, body: event.target.value })} className="min-h-36" /></Field>
+        <p className="-mt-2 text-sm text-muted-foreground">Personalise with <code>{'{name}'}</code>, <code>{'{ticket}'}</code> and <code>{'{event}'}</code>. Push messages are shared, so there <code>{'{name}'}</code> reads “friend”.</p>
         <fieldset className="grid gap-2">
-          <legend className="mb-1 text-xs font-bold uppercase tracking-[.08em] text-ink/50">Send by</legend>
+          <legend className="mb-1 text-sm font-medium">Send by</legend>
           <div className="flex flex-wrap gap-2">
-            {[{ value: 'email', label: 'Email' }, { value: 'push', label: 'Push notification' }].map((channel) => <label key={channel.value} className={`flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm font-bold ring-1 ${form.channels.includes(channel.value) ? 'bg-[#e7f1fa] text-[#0b4779] ring-[#1469a9]/40' : 'bg-white ring-ink/15'}`}><input type="checkbox" checked={form.channels.includes(channel.value)} onChange={() => toggleChannel(channel.value)} className="h-4 w-4" />{channel.label}</label>)}
+            {[{ value: 'email', label: 'Email' }, { value: 'push', label: 'Push notification' }].map((channel) => <label key={channel.value} className="flex h-10 cursor-pointer items-center gap-2.5 rounded-md border px-4 text-sm font-medium has-[[data-state=checked]]:border-primary"><Checkbox checked={form.channels.includes(channel.value)} onCheckedChange={() => toggleChannel(channel.value)} />{channel.label}</label>)}
           </div>
-          {form.channels.length === 0 && <p className="text-xs text-coral">Choose email, push or both.</p>}
+          {form.channels.length === 0 && <p className="text-sm text-destructive">Choose email, push or both.</p>}
         </fieldset>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field title="When"><Combobox value={form.trigger} onValueChange={(trigger) => setForm({ ...form, trigger: trigger as FollowUp['trigger'] })} options={[{ value: 'now', label: 'Send now' }, { value: 'scheduled', label: 'At a set time' }, { value: 'before_event', label: 'Before the event starts' }, { value: 'after_event', label: 'After the event ends' }]} className={input} /></Field>
-          {form.trigger === 'scheduled' && <Field title="Send at (Lagos time)"><input required type="datetime-local" value={form.send_at} onChange={(event) => setForm({ ...form, send_at: event.target.value })} className={input} /></Field>}
-          {(form.trigger === 'before_event' || form.trigger === 'after_event') && <Field title={form.trigger === 'before_event' ? 'Hours before start' : 'Hours after end'}><input required type="number" min="0" max="2160" value={form.offset_hours} onChange={(event) => setForm({ ...form, offset_hours: event.target.value })} className={input} /></Field>}
+          {form.trigger === 'scheduled' && <Field title="Send at (Lagos time)"><Input required type="datetime-local" value={form.send_at} onChange={(event) => setForm({ ...form, send_at: event.target.value })} /></Field>}
+          {(form.trigger === 'before_event' || form.trigger === 'after_event') && <Field title={form.trigger === 'before_event' ? 'Hours before start' : 'Hours after end'}><Input required type="number" min="0" max="2160" value={form.offset_hours} onChange={(event) => setForm({ ...form, offset_hours: event.target.value })} /></Field>}
         </div>
       </form>
     </Modal>
@@ -221,31 +226,31 @@ export function FollowUpsView() {
   };
 
   const columns: Column<FollowUp>[] = [
-    { key: 'title', header: 'Follow-up', cell: (item) => <div className="min-w-0 max-w-[380px]"><strong className="block truncate">{item.title}</strong><span className="block truncate text-xs text-ink/50">{item.event.short_name} · {audienceLabel(item.audience)}</span></div> },
+    { key: 'title', header: 'Follow-up', cell: (item) => <div className="min-w-0 max-w-[380px]"><strong className="font-medium block truncate">{item.title}</strong><span className="block truncate text-[13px] text-muted-foreground">{item.event.short_name}, {audienceLabel(item.audience)}</span></div> },
     { key: 'channels', header: 'By', cell: (item) => <div className="flex gap-1">{item.channels.map((channel) => <Badge key={channel} tone="blue">{channel === 'push' ? 'Push' : 'Email'}</Badge>)}</div> },
-    { key: 'when', header: 'When', cell: (item) => <span className="whitespace-nowrap text-xs text-ink/60">{whenLabel(item)}</span> },
-    { key: 'status', header: 'Status', cell: (item) => <span className="flex items-center gap-1.5"><StatusBadge status={item.status} />{item.status === 'sent' && <span className="text-xs text-ink/50">{item.recipients}</span>}</span> },
-    { key: 'actions', header: <span className="sr-only">Actions</span>, className: 'text-right', cell: (item) => <div className="flex justify-end gap-1.5" onClick={(event) => event.stopPropagation()}>{item.status === 'scheduled' && <button type="button" onClick={() => setEditing(item)} className="rounded-full border border-ink/15 px-3 py-1 text-xs font-bold">Edit</button>}{item.status === 'failed' && <button type="button" onClick={() => void retry(item)} className="rounded-full bg-[#03284a] px-3 py-1 text-xs font-bold text-white">Retry</button>}<button type="button" onClick={() => void remove(item)} className="rounded-full bg-[#fff0ee] px-3 py-1 text-xs font-bold text-coral">Delete</button></div> },
+    { key: 'when', header: 'When', cell: (item) => <span className="whitespace-nowrap text-[13px] text-muted-foreground">{whenLabel(item)}</span> },
+    { key: 'status', header: 'Status', cell: (item) => <span className="flex items-center gap-1.5"><StatusBadge status={item.status} />{item.status === 'sent' && <span className="text-[13px] text-muted-foreground">{item.recipients}</span>}</span> },
+    { key: 'actions', header: <span className="sr-only">Actions</span>, className: 'text-right', cell: (item) => <div className="flex justify-end gap-1.5" onClick={(event) => event.stopPropagation()}>{item.status === 'scheduled' && <Button type="button" onClick={() => setEditing(item)} variant="outline" size="sm">Edit</Button>}{item.status === 'failed' && <Button type="button" onClick={() => void retry(item)} size="sm">Retry</Button>}<Button type="button" onClick={() => void remove(item)} variant="ghost" size="sm" className="text-destructive hover:text-destructive">Delete</Button></div> },
   ];
 
   return (
     <div className="grid gap-4">
-      <div className={`${card} flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between`}>
-        <p className="text-sm text-ink/60">Email or push participants of an event: everyone, people who attended, those still to arrive, members… Automatic follow-ups send a reminder the day before and a thank-you after the event.</p>
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <p className="max-w-prose text-[15px] leading-6 text-muted-foreground">Email or push participants of an event: everyone, people who attended, those still to arrive, members… Automatic follow-ups send a reminder the day before and a thank-you after the event.</p>
         <div className="flex shrink-0 gap-2">
           <Combobox value={eventSlug} onValueChange={(slug) => { setEventSlug(slug); setLoading(true); }} options={[{ value: '', label: 'All events' }, ...events.map((item) => ({ value: item.slug, label: item.short_name }))]} searchPlaceholder="Search events" className={`${input} sm:w-52`} aria-label="Event" />
-          <button type="button" disabled={!eventSlug} onClick={() => void automatic()} className={secondaryButton} title={eventSlug ? '' : 'Choose an event first'}>Set up automatic</button>
+          <Button type="button" disabled={!eventSlug} onClick={() => void automatic()} variant="outline" title={eventSlug ? '' : 'Choose an event first'}>Set up automatic</Button>
         </div>
       </div>
       <StatusTabs options={[{ value: '', label: 'All' }, { value: 'scheduled', label: 'Scheduled' }, { value: 'sent', label: 'Sent' }, { value: 'failed', label: 'Failed' }]} value={table.values.status ?? ''} onChange={(value) => table.setFilter('status', value)} counts={counts} />
-      <TableToolbar query={table.query} onQuery={table.setQuery} placeholder="Search title or message" filters={[{ key: 'audience', label: 'Audience', options: AUDIENCES }]} values={table.values} onFilter={table.setFilter} dateRange={table.range} onDateRange={table.setRange} onReset={table.reset} actions={<button type="button" onClick={() => setEditing('new')} className={primaryButton}>+ New follow-up</button>} />
+      <TableToolbar query={table.query} onQuery={table.setQuery} placeholder="Search title or message" filters={[{ key: 'audience', label: 'Audience', options: AUDIENCES }]} values={table.values} onFilter={table.setFilter} dateRange={table.range} onDateRange={table.setRange} onReset={table.reset} actions={<Button type="button" onClick={() => setEditing('new')}><Plus />New follow-up</Button>} />
       <DataTable columns={columns} rows={table.shown} rowKey={(item) => item.id} loading={loading} onRowClick={setReading} empty="No follow-ups yet." />
       <Pagination page={table.page} pages={table.pages} total={table.total} pageSize={table.pageSize} onPage={table.setPage} onPageSize={table.setPageSize} />
       {editing && <FollowUpForm followUp={editing === 'new' ? null : editing} defaultEvent={eventSlug} onClose={() => setEditing(null)} onSaved={load} />}
       {reading && (
-        <Modal title={reading.title} subtitle={`${reading.event.short_name} · ${audienceLabel(reading.audience)} · ${whenLabel(reading)}`} onClose={() => setReading(null)} footer={<><StatusBadge status={reading.status} /><span className="flex-1" />{reading.status === 'failed' && <button type="button" onClick={() => void retry(reading)} className={primaryButton}>Retry</button>}<button type="button" onClick={() => void remove(reading)} className={dangerButton}>Delete</button></>}>
-          <p className="whitespace-pre-line text-sm leading-7 text-ink/80">{reading.body}</p>
-          {reading.error && <p className="mt-4 rounded-xl bg-[#fff0ee] p-3 text-xs text-coral">{reading.error}</p>}
+        <Modal title={reading.title} subtitle={`${reading.event.short_name}, ${audienceLabel(reading.audience)}, ${whenLabel(reading)}`} onClose={() => setReading(null)} footer={<><StatusBadge status={reading.status} /><span className="flex-1" />{reading.status === 'failed' && <Button type="button" onClick={() => void retry(reading)}>Retry</Button>}<Button type="button" onClick={() => void remove(reading)} variant="ghost" className="text-destructive hover:text-destructive">Delete</Button></>}>
+          <p className="whitespace-pre-line text-sm leading-7">{reading.body}</p>
+          {reading.error && <p className="mt-4 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{reading.error}</p>}
         </Modal>
       )}
     </div>

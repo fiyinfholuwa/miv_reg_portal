@@ -1,4 +1,7 @@
 'use client';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 
 /** Areas an admin can be limited to. `null` permissions mean full access. */
 export type AdminPermission = 'people' | 'delete_people' | 'events' | 'partners' | 'follow_ups' | 'media' | 'check_in' | 'meals' | 'accommodation' | 'merch' | 'finance';
@@ -42,7 +45,7 @@ export const hasPermission = (permissions: AdminPermissions, needed: AdminPermis
   permissions === null || (Array.isArray(needed) ? needed : [needed]).some((key) => permissions.includes(key));
 
 export function permissionSummary(permissions: AdminPermissions) {
-  if (permissions === null) return 'Super admin · full access';
+  if (permissions === null) return 'Super admin, full access';
   const level = accessLevelOf(permissions);
   if (level) return level.label;
   return `Custom: ${PERMISSIONS.filter((item) => permissions.includes(item.key)).map((item) => item.label).join(', ') || 'No access'}`;
@@ -63,28 +66,28 @@ export function PermissionPicker({ value, onChange }: { value: AdminPermissions;
         {ACCESS_LEVELS.map((level) => {
           const on = current?.key === level.key;
           return (
-            <button key={level.key} type="button" aria-pressed={on} onClick={() => onChange(level.permissions === null ? null : [...level.permissions])} className={`rounded-xl p-3 text-left text-sm ring-1 transition ${on ? 'bg-[#03284a] text-white ring-[#03284a]' : 'bg-white ring-ink/10 hover:ring-[#1469a9]/50'}`}>
-              <strong className="block">{level.label}</strong>
-              <span className={`text-xs ${on ? 'text-white/70' : 'text-ink/55'}`}>{level.description}</span>
-            </button>
+            <Button key={level.key} type="button" variant="outline" aria-pressed={on} onClick={() => onChange(level.permissions === null ? null : [...level.permissions])} className={cn('h-auto flex-col items-start gap-0.5 whitespace-normal p-3 text-left font-normal', on && 'border-primary ring-1 ring-primary')}>
+              <strong className="font-medium block">{level.label}</strong>
+              <span className="text-sm leading-5 text-muted-foreground">{level.description}</span>
+            </Button>
           );
         })}
       </div>
-      {!current && !full && <p className="text-xs font-semibold text-[#9a6814]">Custom access level</p>}
+      {!current && !full && <p className="text-sm font-semibold text-[#80560d]">Custom access level</p>}
       {!full && (
-        <details className="mt-1 rounded-xl bg-white p-3 ring-1 ring-ink/10" open={!current}>
-          <summary className="cursor-pointer text-xs font-bold uppercase tracking-[.08em] text-ink/55">Fine-tune areas</summary>
+        <details className="mt-1 rounded-md border p-4" open={!current}>
+          <summary className="cursor-pointer text-sm font-medium">Fine-tune areas</summary>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {PERMISSIONS.map((item) => (
-              <label key={item.key} className={`flex cursor-pointer items-start gap-3 rounded-xl p-3 text-sm ring-1 ${value?.includes(item.key) ? 'bg-[#e7f1fa] ring-[#1469a9]/40' : 'bg-white ring-ink/10'}`}>
-                <input type="checkbox" checked={value?.includes(item.key) ?? false} onChange={() => toggle(item.key)} className="mt-0.5 h-4 w-4" />
-                <span className="min-w-0"><strong className="block">{item.label}</strong><span className="text-xs text-ink/55">{item.description}</span></span>
+              <label key={item.key} className="flex cursor-pointer items-start gap-3 rounded-md p-2 text-sm leading-5 hover:bg-accent">
+                <Checkbox checked={value?.includes(item.key) ?? false} onCheckedChange={() => toggle(item.key)} className="mt-0.5" />
+                <span className="min-w-0"><strong className="font-medium block">{item.label}</strong><span className="text-[13px] text-muted-foreground">{item.description}</span></span>
               </label>
             ))}
           </div>
         </details>
       )}
-      {!full && (value?.length ?? 0) === 0 && <p className="text-xs text-coral">Choose at least one area.</p>}
+      {!full && (value?.length ?? 0) === 0 && <p className="text-sm text-destructive">Choose at least one area.</p>}
     </fieldset>
   );
 }

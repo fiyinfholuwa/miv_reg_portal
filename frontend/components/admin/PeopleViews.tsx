@@ -1,12 +1,19 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { Plus, BadgeCheck } from 'lucide-react';
 import { errorMessage, toast } from '../../lib/toast';
 import { api } from './adminApi';
-import { Field, PasswordInput, card, input } from './adminUi';
-import { Badge, DataTable, Modal, Pagination, StatusBadge, StatusTabs, TableToolbar, dangerButton, formatDate, primaryButton, secondaryButton, useClientTable, type Column } from './table';
+import { Field, PasswordInput, choice, input } from './adminUi';
+import { Badge, DataTable, Modal, Pagination, StatusBadge, StatusTabs, TableToolbar, formatDate, useClientTable, type Column } from './table';
 import { Combobox } from '@/components/ui/combobox';
 import { confirmAction } from '../../lib/confirm';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 type EventOption = { id?: number; slug: string; short_name: string };
 type RegistrantEvent = { registration_id: number; slug: string; short_name: string; ticket_code: string; attendance_mode: string | null; needs_accommodation?: boolean; accommodation_type?: 'free' | 'paid' | null; is_miv_member?: boolean | null; team: string | null; checked_in_at: string | null };
@@ -25,7 +32,7 @@ export function useEventOptions() {
 /* ------------------------------------------------------------ Registrants */
 
 function EmailBadge({ verified }: { verified: boolean }) {
-  return verified ? <Badge tone="green">✓ Email verified</Badge> : <Badge tone="amber">Email not verified</Badge>;
+  return verified ? <Badge tone="green">Email verified</Badge> : <Badge tone="amber">Email not verified</Badge>;
 }
 
 /** Permanent delete: the admin re-enters their own password to confirm. */
@@ -44,9 +51,9 @@ function DeleteRegistrants({ people, onClose, onDeleted }: { people: { id: numbe
   };
   const who = people.length === 1 ? people[0].name : `${people.length} registrants`;
   return (
-    <Modal title={`Delete ${who}?`} subtitle="This cannot be undone." onClose={onClose} size="sm" footer={<><button type="button" onClick={onClose} className={secondaryButton}>Cancel</button><button type="submit" form="delete-registrants" disabled={deleting || !password} className="rounded-full bg-coral px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">{deleting ? 'Deleting…' : 'Delete permanently'}</button></>}>
+    <Modal title={`Delete ${who}?`} subtitle="This cannot be undone." onClose={onClose} size="sm" footer={<><Button type="button" onClick={onClose} variant="outline">Cancel</Button><Button type="submit" form="delete-registrants" disabled={deleting || !password} variant="destructive">{deleting ? 'Deleting…' : 'Delete permanently'}</Button></>}>
       <form id="delete-registrants" onSubmit={submit} className="grid gap-4">
-        <p className="text-sm leading-6 text-ink/70">Their account, event registrations, tickets, attendance, team places, orders and testimonies are removed for good.{people.length > 1 && <> <strong>{people.slice(0, 5).map((person) => person.name).join(', ')}{people.length > 5 ? ` and ${people.length - 5} more` : ''}</strong>.</>}</p>
+        <p className="text-sm leading-6 text-muted-foreground">Their account, event registrations, tickets, attendance, team places, orders and testimonies are removed for good.{people.length > 1 && <> <strong className="font-semibold">{people.slice(0, 5).map((person) => person.name).join(', ')}{people.length > 5 ? ` and ${people.length - 5} more` : ''}</strong>.</>}</p>
         <Field title="Your admin password"><PasswordInput required autoFocus autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></Field>
       </form>
     </Modal>
@@ -57,21 +64,21 @@ function RegistrantDetail({ person, onClose, onReview, onResend, onDelete, readO
   const [sending, setSending] = useState(false);
   return (
     <Modal title={person.name} subtitle={person.email} onClose={onClose} size="lg" footer={readOnly ? undefined : <>
-      {onDelete && <button type="button" onClick={onDelete} className="mr-auto text-sm font-bold text-coral">Delete registrant</button>}
-      {person.approval_status !== 'rejected' && <button type="button" onClick={() => void onReview([person.id], 'rejected').then(onClose)} className={dangerButton}>Reject</button>}
-      {person.approval_status !== 'approved' && <button type="button" onClick={() => void onReview([person.id], 'approved').then(onClose)} className={primaryButton}>Approve</button>}
+      {onDelete && <Button type="button" onClick={onDelete} variant="ghost" size="sm" className="mr-auto text-destructive hover:text-destructive">Delete registrant</Button>}
+      {person.approval_status !== 'rejected' && <Button type="button" onClick={() => void onReview([person.id], 'rejected').then(onClose)} variant="ghost" className="text-destructive hover:text-destructive">Reject</Button>}
+      {person.approval_status !== 'approved' && <Button type="button" onClick={() => void onReview([person.id], 'approved').then(onClose)}>Approve</Button>}
     </>}>
       <dl className="grid gap-3 sm:grid-cols-2">
-        {[['Status', <StatusBadge key="s" status={person.approval_status} />], ['Phone', person.phone ?? '—'], ['Attends as', person.role ?? '—'], ['Church / ministry', person.church ?? '—'], ['State / country', person.state_country ?? '—'], ['MIV member', person.is_miv_member === null ? '—' : person.is_miv_member ? 'Yes' : 'No'], ['Registered', formatDate(person.created_at, true)]].map(([label, value]) => <div key={String(label)} className="rounded-xl bg-white p-3"><dt className="text-[11px] font-bold uppercase tracking-[.08em] text-ink/45">{label}</dt><dd className="m-0 mt-1 text-sm font-semibold">{value}</dd></div>)}
+        {[['Status', <StatusBadge key="s" status={person.approval_status} />], ['Phone', person.phone ?? '—'], ['Attends as', person.role ?? '—'], ['Church / ministry', person.church ?? '—'], ['State / country', person.state_country ?? '—'], ['MIV member', person.is_miv_member === null ? '—' : person.is_miv_member ? 'Yes' : 'No'], ['Registered', formatDate(person.created_at, true)]].map(([label, value]) => <div key={String(label)} className="rounded-md border p-3"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="m-0 mt-1 text-sm font-semibold">{value}</dd></div>)}
       </dl>
-      <div className={`mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl p-3 ${person.verified ? 'bg-[#eef8f1]' : 'bg-[#fff8e6]'}`}>
-        <div><EmailBadge verified={person.verified} /><p className="mt-1 text-xs text-ink/60">{person.verified ? `Confirmed ${formatDate(person.verified_at, true)}` : 'They have not entered the code or clicked the link we emailed. They cannot sign in until they do.'}</p></div>
-        {!person.verified && !readOnly && <button type="button" disabled={sending} onClick={() => { setSending(true); void onResend(person).finally(() => setSending(false)); }} className={secondaryButton}>{sending ? 'Sending…' : 'Resend verification email'}</button>}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-lg border p-4">
+        <div><EmailBadge verified={person.verified} /><p className="mt-1 text-sm text-muted-foreground">{person.verified ? `Confirmed ${formatDate(person.verified_at, true)}` : 'They have not entered the code or clicked the link we emailed. They cannot sign in until they do.'}</p></div>
+        {!person.verified && !readOnly && <Button type="button" disabled={sending} onClick={() => { setSending(true); void onResend(person).finally(() => setSending(false)); }} variant="outline">{sending ? 'Sending…' : 'Resend verification email'}</Button>}
       </div>
-      <h3 className="mt-5 text-sm font-bold">Events</h3>
+      <h3 className="mt-5 text-base font-semibold">Events</h3>
       <div className="mt-2 grid gap-2">
-        {person.events.length === 0 && <p className="text-sm text-ink/55">Not registered for any event yet.</p>}
-        {person.events.map((event) => <div key={event.registration_id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3 text-sm"><span><strong>{event.short_name}</strong> <span className="font-mono text-xs text-ink/55">{event.ticket_code}</span></span><span className="flex flex-wrap gap-1.5">{event.attendance_mode && <Badge>{event.attendance_mode}</Badge>}{event.needs_accommodation && <Badge tone="amber">Needs accommodation{event.accommodation_type ? ` · ${event.accommodation_type}` : ''}</Badge>}{event.team && <Badge tone="blue">{event.team}</Badge>}{event.checked_in_at ? <Badge tone="green">Checked in</Badge> : <Badge>Not checked in</Badge>}</span></div>)}
+        {person.events.length === 0 && <p className="text-sm text-muted-foreground">Not registered for any event yet.</p>}
+        {person.events.map((event) => <div key={event.registration_id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm"><span><strong className="font-semibold">{event.short_name}</strong> <span className="font-mono text-[13px] text-muted-foreground">{event.ticket_code}</span></span><span className="flex flex-wrap gap-1.5">{event.attendance_mode && <Badge>{event.attendance_mode}</Badge>}{event.needs_accommodation && <Badge tone="amber">Needs accommodation{event.accommodation_type ? `, ${event.accommodation_type}` : ''}</Badge>}{event.team && <Badge tone="blue">{event.team}</Badge>}{event.checked_in_at ? <Badge tone="green">Checked in</Badge> : <Badge>Not checked in</Badge>}</span></div>)}
       </div>
     </Modal>
   );
@@ -132,23 +139,23 @@ export function RegistrantsView({ accommodation = false, canDelete = false }: { 
   const allSelected = rows.length > 0 && rows.every((row) => selected.includes(row.id));
   const roomEvents = (row: Registrant) => row.events.filter((event) => event.needs_accommodation && (!filters.event || event.slug === filters.event));
   const accommodationColumns: Column<Registrant>[] = [
-    { key: 'name', header: 'Name', cell: (row) => <div className="min-w-0"><strong className="block truncate">{row.name}</strong><span className="block truncate text-xs text-ink/50">{row.email}</span></div> },
-    { key: 'phone', header: 'Phone', cell: (row) => row.phone ? <a href={`tel:${row.phone}`} onClick={(event) => event.stopPropagation()} className="text-[#1469a9]">{row.phone}</a> : <span className="text-ink/40">—</span> },
-    { key: 'from', header: 'From', cell: (row) => <span className="text-ink/70">{row.state_country ?? '—'}</span> },
+    { key: 'name', header: 'Name', cell: (row) => <div className="min-w-0"><strong className="font-medium block truncate">{row.name}</strong><span className="block truncate text-[13px] text-muted-foreground">{row.email}</span></div> },
+    { key: 'phone', header: 'Phone', cell: (row) => row.phone ? <a href={`tel:${row.phone}`} onClick={(event) => event.stopPropagation()} className="text-primary underline-offset-4 hover:underline">{row.phone}</a> : <span className="text-muted-foreground">—</span> },
+    { key: 'from', header: 'From', cell: (row) => <span className="text-muted-foreground">{row.state_country ?? '—'}</span> },
     { key: 'events', header: 'Room needed for', cell: (row) => <div className="flex flex-wrap justify-end gap-1 md:justify-start">{roomEvents(row).map((event) => <Badge key={event.registration_id} tone="blue">{event.short_name}</Badge>)}</div> },
-    { key: 'type', header: 'Free / paid', cell: (row) => <div className="flex flex-wrap justify-end gap-1 md:justify-start">{[...new Set(roomEvents(row).map((event) => event.accommodation_type ?? 'not chosen'))].map((type) => <Badge key={type} tone={type === 'paid' ? 'navy' : type === 'free' ? 'green' : 'grey'}>{type}</Badge>)}</div> },
+    { key: 'type', header: 'Free / paid', cell: (row) => <div className="flex flex-wrap justify-end gap-1 md:justify-start">{[...new Set(roomEvents(row).map((event) => event.accommodation_type ?? 'Not chosen'))].map((type) => <Badge key={type} tone={type === 'paid' ? 'navy' : type === 'free' ? 'green' : 'grey'}>{type.charAt(0).toUpperCase() + type.slice(1)}</Badge>)}</div> },
     { key: 'checked', header: 'Arrived', cell: (row) => roomEvents(row).some((event) => event.checked_in_at) ? <Badge tone="green">Checked in</Badge> : <Badge>Not yet</Badge> },
   ];
   const columns: Column<Registrant>[] = accommodation ? accommodationColumns : [
-    { key: 'select', header: <input type="checkbox" checked={allSelected} onChange={() => setSelected(allSelected ? [] : rows.map((row) => row.id))} aria-label="Select all on this page" className="h-4 w-4" />, cell: (row) => <input type="checkbox" checked={selected.includes(row.id)} onClick={(event) => event.stopPropagation()} onChange={() => setSelected((current) => current.includes(row.id) ? current.filter((id) => id !== row.id) : [...current, row.id])} aria-label={`Select ${row.name}`} className="h-4 w-4" />, className: 'w-10' },
-    { key: 'name', header: 'Name', cell: (row) => <div className="min-w-0"><strong className="block truncate">{row.name}</strong><span className="flex items-center gap-1.5 text-xs text-ink/50"><span className="truncate">{row.email}</span>{row.verified ? <span title={`Email verified ${formatDate(row.verified_at)}`} className="shrink-0 font-bold text-[#2f7d4f]">✓</span> : <span title="Email not verified" className="shrink-0 rounded-full bg-[#fff4d9] px-1.5 text-[10px] font-bold text-[#9a6814]">unverified</span>}</span></div> },
-    { key: 'role', header: 'Attends as', cell: (row) => <span className="text-ink/70">{row.role ?? '—'}</span> },
-    { key: 'events', header: 'Events', cell: (row) => <div className="flex flex-wrap justify-end gap-1 md:justify-start">{row.events.length ? row.events.map((event) => <Badge key={event.registration_id} tone="blue">{event.short_name}</Badge>) : <span className="text-xs text-ink/40">None</span>}</div> },
+    { key: 'select', header: <Checkbox checked={allSelected} onCheckedChange={() => setSelected(allSelected ? [] : rows.map((row) => row.id))} aria-label="Select all on this page" />, cell: (row) => <Checkbox checked={selected.includes(row.id)} onClick={(event) => event.stopPropagation()} onCheckedChange={() => setSelected((current) => current.includes(row.id) ? current.filter((id) => id !== row.id) : [...current, row.id])} aria-label={`Select ${row.name}`} />, className: 'w-10' },
+    { key: 'name', header: 'Name', cell: (row) => <div className="min-w-0"><strong className="font-medium block truncate">{row.name}</strong><span className="flex items-center gap-1.5 text-[13px] text-muted-foreground"><span className="truncate">{row.email}</span>{row.verified ? <span title={`Email verified ${formatDate(row.verified_at)}`} className="shrink-0 text-[#1f6b3b]"><BadgeCheck aria-label="Email verified" className="size-4" /></span> : <Badge tone="amber">Not verified</Badge>}</span></div> },
+    { key: 'role', header: 'Attends as', cell: (row) => <span className="text-muted-foreground">{row.role ?? '—'}</span> },
+    { key: 'events', header: 'Events', cell: (row) => <div className="flex flex-wrap justify-end gap-1 md:justify-start">{row.events.length ? row.events.map((event) => <Badge key={event.registration_id} tone="blue">{event.short_name}</Badge>) : <span className="text-[13px] text-muted-foreground">None</span>}</div> },
     { key: 'status', header: 'Status', cell: (row) => <StatusBadge status={row.approval_status} /> },
-    { key: 'date', header: 'Registered', cell: (row) => <span className="whitespace-nowrap text-ink/60">{formatDate(row.created_at)}</span> },
+    { key: 'date', header: 'Registered', cell: (row) => <span className="whitespace-nowrap text-muted-foreground">{formatDate(row.created_at)}</span> },
     { key: 'actions', header: <span className="sr-only">Actions</span>, className: 'text-right', cell: (row) => <div className="flex justify-end gap-1.5" onClick={(event) => event.stopPropagation()}>
-      {row.approval_status !== 'approved' && <button type="button" onClick={() => void review([row.id], 'approved')} className="rounded-full bg-[#dff2e5] px-3 py-1 text-xs font-bold text-[#2f7d4f]">Approve</button>}
-      {row.approval_status !== 'rejected' && <button type="button" onClick={() => void review([row.id], 'rejected')} className="rounded-full bg-[#fff0ee] px-3 py-1 text-xs font-bold text-coral">Reject</button>}
+      {row.approval_status !== 'approved' && <Button type="button" onClick={() => void review([row.id], 'approved')} variant="outline" size="sm">Approve</Button>}
+      {row.approval_status !== 'rejected' && <Button type="button" onClick={() => void review([row.id], 'rejected')} variant="ghost" size="sm" className="text-destructive hover:text-destructive">Reject</Button>}
     </div> },
   ];
 
@@ -156,10 +163,10 @@ export function RegistrantsView({ accommodation = false, canDelete = false }: { 
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {accommodation
-          ? <p className="text-sm text-ink/60"><strong className="text-ink">{meta.total}</strong> {meta.total === 1 ? 'person needs' : 'people need'} accommodation{filters.event ? ` for ${events.find((event) => event.slug === filters.event)?.short_name ?? 'this event'}` : ''}.</p>
+          ? <p className="text-sm text-muted-foreground"><strong className="font-medium  text-foreground">{meta.total}</strong> {meta.total === 1 ? 'person needs' : 'people need'} accommodation{filters.event ? ` for ${events.find((event) => event.slug === filters.event)?.short_name ?? 'this event'}` : ''}.</p>
           : <StatusTabs options={STATUSES} value={filters.status ?? ''} onChange={(status) => setFilters((current) => ({ ...current, status }))} counts={counts} />}
-        <div className={`${accommodation ? 'hidden' : 'flex'} flex-wrap gap-1.5 text-xs font-bold`} role="group" aria-label="Email verification">
-          {[{ value: 'yes', label: `✓ ${counts.verified ?? 0} verified`, on: 'bg-[#2f7d4f] text-white', off: 'bg-[#dff2e5] text-[#2f7d4f]' }, { value: 'no', label: `${counts.unverified ?? 0} not verified`, on: 'bg-[#9a6814] text-white', off: 'bg-[#fff4d9] text-[#9a6814]' }].map((chip) => <button key={chip.value} type="button" aria-pressed={filters.verified === chip.value} onClick={() => setFilters((current) => ({ ...current, verified: current.verified === chip.value ? '' : chip.value }))} className={`rounded-full px-3 py-1.5 transition ${filters.verified === chip.value ? chip.on : chip.off}`}>{chip.label}</button>)}
+        <div className={cn(accommodation && 'hidden')}>
+          <ToggleGroup type="single" variant="outline" value={filters.verified ?? ''} onValueChange={(verified) => setFilters((current) => ({ ...current, verified }))} aria-label="Email verification" className="gap-2"><ToggleGroupItem value="yes" className={cn(choice, 'h-9 px-3')}>{counts.verified ?? 0} verified</ToggleGroupItem><ToggleGroupItem value="no" className={cn(choice, 'h-9 px-3')}>{counts.unverified ?? 0} not verified</ToggleGroupItem></ToggleGroup>
         </div>
       </div>
       <TableToolbar
@@ -170,9 +177,9 @@ export function RegistrantsView({ accommodation = false, canDelete = false }: { 
         onReset={() => { setQuery(''); setFilters(initialFilters); setRange({ from: '', to: '' }); }}
       />
       {selected.length > 0 && !accommodation && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#03284a] px-4 py-2.5 text-sm text-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-accent px-5 py-2.5 text-sm font-medium">
           <span>{selected.length} selected</span>
-          <div className="flex gap-2"><button type="button" onClick={() => void review(selected, 'approved')} className="rounded-full bg-white px-4 py-1.5 text-xs font-bold text-[#03284a]">Approve selected</button><button type="button" onClick={() => void review(selected, 'rejected')} className="rounded-full bg-white/15 px-4 py-1.5 text-xs font-bold">Reject selected</button>{canDelete && <button type="button" onClick={() => setDeleting(rows.filter((row) => selected.includes(row.id)).map((row) => ({ id: row.id, name: row.name })))} className="rounded-full bg-coral px-4 py-1.5 text-xs font-bold">Delete selected</button>}<button type="button" onClick={() => setSelected([])} className="px-2 text-xs font-bold text-white/70">Clear</button></div>
+          <div className="flex flex-wrap gap-2"><Button type="button" onClick={() => void review(selected, 'approved')} size="sm">Approve selected</Button><Button type="button" onClick={() => void review(selected, 'rejected')} variant="outline" size="sm">Reject selected</Button>{canDelete && <Button type="button" onClick={() => setDeleting(rows.filter((row) => selected.includes(row.id)).map((row) => ({ id: row.id, name: row.name })))} variant="destructive" size="sm">Delete selected</Button>}<Button type="button" onClick={() => setSelected([])} variant="ghost" size="sm">Clear</Button></div>
         </div>
       )}
       <DataTable columns={columns} rows={rows} rowKey={(row) => row.id} loading={loading && rows.length === 0} onRowClick={setViewing} empty={accommodation ? 'No one has asked for accommodation yet.' : 'No registrants match.'} />
@@ -203,13 +210,13 @@ function TeamForm({ team, events, eventSlug, onClose, onSaved }: { team: Team | 
     } catch (error) { toast.error(errorMessage(error, 'Could not save the team.')); } finally { setSaving(false); }
   };
   return (
-    <Modal title={team ? `Edit ${team.name}` : 'New team'} subtitle={team ? `Code ${team.code}` : 'A join code is created automatically.'} onClose={onClose} footer={<><button type="button" onClick={onClose} className={secondaryButton}>Cancel</button><button type="submit" form="team-form" disabled={saving} className={primaryButton}>{saving ? 'Saving…' : team ? 'Save team' : 'Create team'}</button></>}>
+    <Modal title={team ? `Edit ${team.name}` : 'New team'} subtitle={team ? `Code ${team.code}` : 'A join code is created automatically.'} onClose={onClose} footer={<><Button type="button" onClick={onClose} variant="outline">Cancel</Button><Button type="submit" form="team-form" disabled={saving}>{saving ? 'Saving…' : team ? 'Save team' : 'Create team'}</Button></>}>
       <form id="team-form" onSubmit={submit} className="grid gap-4">
         {!team && <Field title="Event"><Combobox required value={form.event} onValueChange={(event) => setForm({ ...form, event })} options={events.map((item) => ({ value: item.slug, label: item.short_name }))} searchPlaceholder="Search events" className={input} /></Field>}
-        <Field title="Team name"><input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} className={input} placeholder="e.g. Redemption Faith Church, Ibadan" /></Field>
-        <Field title="Maximum members (optional)"><input type="number" min="1" value={form.capacity} onChange={(event) => setForm({ ...form, capacity: event.target.value })} className={input} /></Field>
-        <Field title="Notes for members (optional)"><textarea value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} className={`${input} min-h-20`} placeholder="Meeting point, bus time…" /></Field>
-        {team && <p className="text-xs text-ink/55">Choose a leader from the members list (Members → Make leader).</p>}
+        <Field title="Team name"><Input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="e.g. Redemption Faith Church, Ibadan" /></Field>
+        <Field title="Maximum members (optional)"><Input type="number" min="1" value={form.capacity} onChange={(event) => setForm({ ...form, capacity: event.target.value })} /></Field>
+        <Field title="Notes for members (optional)"><Textarea value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} className="min-h-20" placeholder="Meeting point, bus time…" /></Field>
+        {team && <p className="text-sm text-muted-foreground">Choose a leader from the members list (open Members, then Make leader).</p>}
       </form>
     </Modal>
   );
@@ -240,23 +247,23 @@ function TeamMembers({ team, onClose, onChanged }: { team: Team; onClose: () => 
   };
 
   return (
-    <Modal title={`${team.name} members`} subtitle={`${team.event.short_name} · code ${team.code}${team.capacity ? ` · ${members.length}/${team.capacity}` : ''}`} onClose={onClose} size="xl">
+    <Modal title={`${team.name} members`} subtitle={`${team.event.short_name}, code ${team.code}${team.capacity ? `, ${members.length}/${team.capacity}` : ''}`} onClose={onClose} size="xl">
       <div className="grid gap-5 lg:grid-cols-2">
         <section>
-          <h3 className="text-sm font-bold">In this team ({members.length})</h3>
+          <h3 className="text-base font-semibold">In this team ({members.length})</h3>
           <ul className="m-0 mt-2 grid list-none gap-1.5 p-0">
-            {members.length === 0 && <li className="rounded-xl bg-white p-4 text-sm text-ink/55">No members yet. Add delegates from the right, or share the code <strong>{team.code}</strong>; they can join from their dashboard.</li>}
-            {members.map((member) => <li key={member.registration_id} className="flex items-center gap-3 rounded-xl bg-white p-3 text-sm"><span className="min-w-0 flex-1"><strong className="block truncate">{member.name}{leaderId === member.user_id && <span className="ml-2"><Badge tone="navy">Leader</Badge></span>}</strong><span className="block truncate text-xs text-ink/50">{member.church ?? member.email}</span></span>{leaderId !== member.user_id && <button type="button" onClick={() => void makeLeader(member)} className="text-xs font-bold text-[#1469a9]">Make leader</button>}<button type="button" onClick={() => void remove(member)} className="text-xs font-bold text-coral">Remove</button></li>)}
+            {members.length === 0 && <li className="rounded-md border p-4 text-sm text-muted-foreground">No members yet. Add delegates from the right, or share the code <strong className="font-semibold">{team.code}</strong>; they can join from their dashboard.</li>}
+            {members.map((member) => <li key={member.registration_id} className="flex items-center gap-3 rounded-md border p-3 text-sm"><span className="min-w-0 flex-1"><strong className="font-medium block truncate">{member.name}{leaderId === member.user_id && <span className="ml-2"><Badge tone="navy">Leader</Badge></span>}</strong><span className="block truncate text-[13px] text-muted-foreground">{member.church ?? member.email}</span></span>{leaderId !== member.user_id && <Button type="button" onClick={() => void makeLeader(member)} variant="ghost" size="sm">Make leader</Button>}<Button type="button" onClick={() => void remove(member)} variant="ghost" size="sm" className="text-destructive hover:text-destructive">Remove</Button></li>)}
           </ul>
         </section>
         <section>
-          <h3 className="text-sm font-bold">Add delegates without a team ({unassigned.length})</h3>
-          <input value={search} onChange={(event) => setSearch(event.target.value)} className={`${input} mt-2`} placeholder="Search name, email, church or ticket" />
+          <h3 className="text-base font-semibold">Add delegates without a team ({unassigned.length})</h3>
+          <Input value={search} onChange={(event) => setSearch(event.target.value)} className="mt-2" placeholder="Search name, email, church or ticket" />
           <ul className="m-0 mt-2 grid max-h-[340px] list-none gap-1 overflow-y-auto p-0">
-            {matches.length === 0 && <li className="p-3 text-sm text-ink/50">No one to add.</li>}
-            {matches.map((person) => <li key={person.registration_id}><label className="flex cursor-pointer items-center gap-3 rounded-xl bg-white p-2.5 text-sm"><input type="checkbox" checked={picked.includes(person.registration_id)} onChange={() => setPicked((current) => current.includes(person.registration_id) ? current.filter((id) => id !== person.registration_id) : [...current, person.registration_id])} className="h-4 w-4" /><span className="min-w-0"><strong className="block truncate">{person.name}</strong><span className="block truncate text-xs text-ink/50">{person.church ?? person.email} · {person.ticket_code}</span></span></label></li>)}
+            {matches.length === 0 && <li className="p-3 text-sm text-muted-foreground">No one to add.</li>}
+            {matches.map((person) => <li key={person.registration_id}><label className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm hover:bg-accent"><Checkbox checked={picked.includes(person.registration_id)} onCheckedChange={() => setPicked((current) => current.includes(person.registration_id) ? current.filter((id) => id !== person.registration_id) : [...current, person.registration_id])} /><span className="min-w-0"><strong className="font-medium block truncate">{person.name}</strong><span className="block truncate text-[13px] text-muted-foreground">{person.church ?? person.email}, {person.ticket_code}</span></span></label></li>)}
           </ul>
-          <button type="button" disabled={picked.length === 0} onClick={() => void add()} className={`${primaryButton} mt-3 w-full`}>Add {picked.length || ''} to team</button>
+          <Button type="button" disabled={picked.length === 0} onClick={() => void add()} className="mt-3 w-full">Add {picked.length || ''} to team</Button>
         </section>
       </div>
     </Modal>
@@ -285,20 +292,20 @@ export function TeamsView() {
   const copy = (code: string) => { void navigator.clipboard?.writeText(code).then(() => toast.success(`Copied ${code}.`)); };
 
   const columns: Column<Team>[] = [
-    { key: 'name', header: 'Team', cell: (team) => <div className="min-w-0"><strong className="block truncate">{team.name}</strong>{!eventSlug && <span className="text-xs text-ink/50">{team.event.short_name}</span>}</div> },
-    { key: 'code', header: 'Join code', cell: (team) => <button type="button" onClick={(event) => { event.stopPropagation(); copy(team.code); }} className="rounded-lg bg-[#f4f5f7] px-2 py-1 font-mono text-xs font-bold" title="Copy">{team.code}</button> },
-    { key: 'leader', header: 'Leader', cell: (team) => <span className="text-ink/70">{team.leader?.name ?? '—'}</span> },
-    { key: 'members', header: 'Members', cell: (team) => <span className="font-bold">{team.members_count}{team.capacity ? <span className="font-normal text-ink/45"> / {team.capacity}</span> : ''}</span> },
-    { key: 'actions', header: <span className="sr-only">Actions</span>, className: 'text-right', cell: (team) => <div className="flex justify-end gap-1.5" onClick={(event) => event.stopPropagation()}><button type="button" onClick={() => setMembersOf(team)} className="rounded-full bg-[#03284a] px-3 py-1 text-xs font-bold text-white">Members</button><button type="button" onClick={() => setEditing(team)} className="rounded-full border border-ink/15 px-3 py-1 text-xs font-bold">Edit</button><button type="button" onClick={() => void remove(team)} className="rounded-full bg-[#fff0ee] px-3 py-1 text-xs font-bold text-coral">Delete</button></div> },
+    { key: 'name', header: 'Team', cell: (team) => <div className="min-w-0"><strong className="font-medium block truncate">{team.name}</strong>{!eventSlug && <span className="text-[13px] text-muted-foreground">{team.event.short_name}</span>}</div> },
+    { key: 'code', header: 'Join code', cell: (team) => <Button type="button" onClick={(event) => { event.stopPropagation(); copy(team.code); }} variant="outline" size="sm" className="font-mono" title="Copy">{team.code}</Button> },
+    { key: 'leader', header: 'Leader', cell: (team) => <span className="text-muted-foreground">{team.leader?.name ?? '—'}</span> },
+    { key: 'members', header: 'Members', cell: (team) => <span className="font-semibold">{team.members_count}{team.capacity ? <span className="font-normal text-muted-foreground"> / {team.capacity}</span> : ''}</span> },
+    { key: 'actions', header: <span className="sr-only">Actions</span>, className: 'text-right', cell: (team) => <div className="flex justify-end gap-1.5" onClick={(event) => event.stopPropagation()}><Button type="button" onClick={() => setMembersOf(team)} size="sm">Members</Button><Button type="button" onClick={() => setEditing(team)} variant="outline" size="sm">Edit</Button><Button type="button" onClick={() => void remove(team)} variant="ghost" size="sm" className="text-destructive hover:text-destructive">Delete</Button></div> },
   ];
 
   return (
     <div className="grid gap-4">
-      <div className={`${card} flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between`}>
-        <p className="text-sm text-ink/60">Group delegates by church, ministry or committee. Delegates can join with a team’s code from their dashboard (My team).</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="max-w-prose text-[15px] leading-6 text-muted-foreground">Group delegates by church, ministry or committee. Delegates can join with a team’s code from their dashboard (My team).</p>
         <Combobox value={eventSlug} onValueChange={(slug) => { setEventSlug(slug); setLoading(true); }} options={[{ value: '', label: 'All events' }, ...events.map((item) => ({ value: item.slug, label: item.short_name }))]} searchPlaceholder="Search events" className={`${input} sm:w-60`} aria-label="Event" />
       </div>
-      <TableToolbar query={table.query} onQuery={table.setQuery} placeholder="Team name, code or leader" filters={[{ key: 'fill', label: 'Members', options: [{ value: 'empty', label: 'No members yet' }, { value: 'full', label: 'Full' }] }]} values={table.values} onFilter={table.setFilter} dateRange={table.range} onDateRange={table.setRange} dateLabel="Created" onReset={table.reset} actions={<button type="button" onClick={() => setEditing('new')} className={primaryButton}>+ New team</button>} />
+      <TableToolbar query={table.query} onQuery={table.setQuery} placeholder="Team name, code or leader" filters={[{ key: 'fill', label: 'Members', options: [{ value: 'empty', label: 'No members yet' }, { value: 'full', label: 'Full' }] }]} values={table.values} onFilter={table.setFilter} dateRange={table.range} onDateRange={table.setRange} dateLabel="Created" onReset={table.reset} actions={<Button type="button" onClick={() => setEditing('new')}><Plus />New team</Button>} />
       <DataTable columns={columns} rows={table.shown} rowKey={(team) => team.id} loading={loading} onRowClick={setMembersOf} empty="No teams yet. Create one to start grouping delegates." />
       <Pagination page={table.page} pages={table.pages} total={table.total} pageSize={table.pageSize} onPage={table.setPage} onPageSize={table.setPageSize} />
       {editing && <TeamForm team={editing === 'new' ? null : editing} events={events} eventSlug={eventSlug} onClose={() => setEditing(null)} onSaved={load} />}

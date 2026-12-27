@@ -5,6 +5,8 @@ import { PushStatus, disablePush, enablePush, pushStatus, registerServiceWorker 
 import { toast } from '../../lib/toast';
 import { Icon } from './DashboardChrome';
 import { api } from './ui';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Sheet, SheetCloseButton, SheetContent, SheetTitle } from '@/components/ui/sheet';
 
@@ -100,35 +102,33 @@ export default function NotificationBell({ go }: { go: (href: string) => void })
 
   const panel = (
     <>
-      <div className="flex items-center justify-between gap-3 border-b border-ink/5 px-4 py-3">
-        {phone ? <SheetTitle className="text-base font-bold">Notifications</SheetTitle> : <h2 className="text-base font-bold">Notifications</h2>}
+      <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+        {phone ? <SheetTitle className="text-base font-semibold">Notifications</SheetTitle> : <h2 className="text-base font-semibold">Notifications</h2>}
         <div className="flex items-center gap-1">
-          {unread > 0 && <button type="button" onClick={() => void markRead()} className="min-h-10 rounded-full px-3 text-xs font-bold text-[#1469a9] hover:bg-ink/5">Mark all as read</button>}
+          {unread > 0 && <Button variant="ghost" size="sm" onClick={() => void markRead()}>Mark all as read</Button>}
           {phone && <SheetCloseButton />}
         </div>
       </div>
       <ul className="m-0 max-h-[min(60dvh,420px)] list-none overflow-y-auto p-1.5">
-        {feed.notifications.length === 0 && <li className="px-4 py-10 text-center text-sm text-ink/50">You’re all caught up.</li>}
+        {feed.notifications.length === 0 && <li className="px-4 py-10 text-center text-sm text-muted-foreground">You’re all caught up.</li>}
         {feed.notifications.map((notice) => (
           <li key={notice.id}>
-            <button type="button" onClick={() => openNotice(notice)} className={`flex w-full gap-3 rounded-xl p-3 text-left transition hover:bg-ink/5 ${notice.read ? '' : 'bg-[#eef5fb]'}`}>
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-[#1469a9] ring-1 ring-ink/10"><Icon name={KIND_ICON[notice.kind] ?? 'bell'} size={17} /></span>
+            <button type="button" onClick={() => openNotice(notice)} className={`flex w-full gap-3 rounded-md p-3 text-left transition-colors hover:bg-accent`}>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted"><Icon name={KIND_ICON[notice.kind] ?? 'bell'} size={17} /></span>
               <span className="min-w-0 flex-1">
-                <span className="flex items-start justify-between gap-2"><strong className="text-sm leading-snug">{notice.title}</strong><span className="shrink-0 pt-0.5 text-[11px] text-ink/45">{timeAgo(notice.created_at)}</span></span>
-                <span className="mt-0.5 line-clamp-2 block text-[13px] leading-5 text-ink/65">{notice.body}</span>
+                <span className="flex items-start justify-between gap-2"><strong className="text-sm leading-snug">{notice.title}</strong><span className="shrink-0 pt-0.5 text-[13px] text-muted-foreground">{timeAgo(notice.created_at)}</span></span>
+                <span className="mt-0.5 line-clamp-2 block text-[13px] leading-5 text-muted-foreground">{notice.body}</span>
               </span>
-              {!notice.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-coral" aria-label="Unread" />}
+              {!notice.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-destructive" role="img" aria-label="Unread" />}
             </button>
           </li>
         ))}
       </ul>
-      <div className="border-t border-ink/5 p-3">
+      <div className="border-t border-border p-3">
         <div className="flex items-center justify-between gap-3">
-          <span className="min-w-0"><strong className="block text-sm">Push notifications</strong><span className="block text-xs leading-5 text-ink/55">{PUSH_HELP[push]}</span></span>
+          <span className="min-w-0"><strong className="block text-sm">Push notifications</strong><span className="block text-xs leading-5 text-muted-foreground">{PUSH_HELP[push]}</span></span>
           {canToggle && (
-            <button type="button" role="switch" aria-checked={push === 'on'} aria-label="Enable push notifications" disabled={pushBusy} onClick={() => void togglePush()} className={`relative h-7 w-12 shrink-0 rounded-full transition disabled:opacity-50 ${push === 'on' ? 'bg-[#1469a9]' : 'bg-ink/20'}`}>
-              <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${push === 'on' ? 'left-6' : 'left-1'}`} />
-            </button>
+            <Switch checked={push === 'on'} aria-label="Push notifications" disabled={pushBusy} onCheckedChange={() => void togglePush()} />
           )}
         </div>
       </div>
@@ -138,12 +138,12 @@ export default function NotificationBell({ go }: { go: (href: string) => void })
   return (
     <Popover open={open && !phone} onOpenChange={toggle}>
       <PopoverTrigger asChild>
-      <button type="button" aria-expanded={open} aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'} className="relative grid h-10 w-10 place-items-center rounded-full text-[#0b4779] transition hover:bg-ink/5">
-        <Icon name="bell" size={22} />
-        {unread > 0 && <span className="absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-coral px-1 text-[10px] font-bold text-white ring-2 ring-white">{unread > 9 ? '9+' : unread}</span>}
-      </button>
+      <Button variant="ghost" size="icon" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'} className="relative">
+        <Icon name="bell" />
+        {unread > 0 && <span className="absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-destructive px-1 text-[11px] font-semibold leading-none text-destructive-foreground">{unread > 9 ? '9+' : unread}</span>}
+      </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" aria-label="Notifications" className="w-[380px] overflow-hidden rounded-2xl p-0">{panel}</PopoverContent>
+      <PopoverContent align="end" aria-label="Notifications" className="w-[380px] overflow-hidden rounded-lg p-0">{panel}</PopoverContent>
       {/* Phones get a sheet from the bottom edge instead. */}
       <Sheet open={open && phone} onOpenChange={setOpen}>
         <SheetContent side="bottom" className="pb-[env(safe-area-inset-bottom)]">{panel}</SheetContent>
