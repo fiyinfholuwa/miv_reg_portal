@@ -75,7 +75,7 @@ export function EventDetailPage({ slug }: { slug: string }) {
           </section>
         </>
       ) : null}
-      {showDetails && <HubFooter />}
+      {showDetails && <HubFooter registerSlug={event?.registration_open ? event.slug : nextEventSlug(events)} />}
     </main>
   );
 }

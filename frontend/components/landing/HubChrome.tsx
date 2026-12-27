@@ -29,9 +29,9 @@ function MenuIcon() {
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>;
 }
 
-function AccountLink({ className, hasSession }: { className: string; hasSession: boolean }) {
+function AccountLink({ className, hasSession, registerSlug }: { className: string; hasSession: boolean; registerSlug: string }) {
   if (hasSession) return <Link href="/dashboard" className={className}>My dashboard</Link>;
-  return <button type="button" onClick={() => openRegistration({ mode: 'login' })} className={className}>Log in</button>;
+  return <button type="button" onClick={() => openRegistration({ mode: 'login', registerEvent: registerSlug })} className={className}>Log in</button>;
 }
 
 /** Listens for openPartner() and shows the partner form overlay. */
@@ -82,7 +82,7 @@ export function HubNav({ registerSlug = 'imlc', variant = 'overlay', compact = f
               <button type="button" onClick={() => openPartner()} className={partnerClass}>Partner</button>
             </div>
             <div className="flex items-center gap-3">
-              <AccountLink hasSession={hasSession} className="hidden text-[15px] font-semibold text-[#dceaf5] transition hover:text-white lg:inline" />
+              <AccountLink registerSlug={registerSlug} hasSession={hasSession} className="hidden text-[15px] font-semibold text-[#dceaf5] transition hover:text-white lg:inline" />
               {hasSession && <button type="button" onClick={() => void logout()} className="hidden rounded-full border border-white/25 px-[18px] py-2.5 text-sm font-bold text-[#faf6ec] transition hover:bg-white/10 lg:inline-flex">Log out</button>}
               {!hasSession && <button type="button" onClick={() => openRegistration({ event: registerSlug })} className="hidden rounded-full bg-[#a82e26] px-[22px] py-3 text-sm font-bold text-white transition hover:bg-[#8c1f1c] sm:inline-flex">Register Now</button>}
               <button type="button" onClick={() => setOpen(true)} className="grid h-[42px] w-[42px] place-items-center rounded-full bg-white/[.14] text-[#faf6ec] lg:hidden" aria-label="Open menu" aria-expanded={open}><MenuIcon /></button>
@@ -99,7 +99,7 @@ export function HubNav({ registerSlug = 'imlc', variant = 'overlay', compact = f
             </header>
             {navLinks.map((link) => <Link key={link.label} href={link.href} onClick={() => setOpen(false)} className="border-b border-white/10 py-3 text-lg font-semibold">{link.label}</Link>)}
             <button type="button" onClick={() => { setOpen(false); openPartner(); }} className="border-b border-white/10 py-3 text-left text-lg font-semibold">Partner</button>
-            <AccountLink hasSession={hasSession} className="border-b border-white/10 py-3 text-left text-lg font-semibold" />
+            <AccountLink registerSlug={registerSlug} hasSession={hasSession} className="border-b border-white/10 py-3 text-left text-lg font-semibold" />
             {hasSession && <button type="button" onClick={() => { setOpen(false); void logout(); }} className="mt-6 rounded-full border border-white/25 py-[15px] text-[15px] font-bold text-[#faf6ec]">Log out</button>}
             {!hasSession && <button type="button" onClick={() => { setOpen(false); openRegistration({ event: registerSlug }); }} className="mt-6 rounded-full bg-[#a82e26] py-[15px] text-[15px] font-bold text-white">Register Now</button>}
         </SheetContent>
@@ -112,7 +112,7 @@ export function HubNav({ registerSlug = 'imlc', variant = 'overlay', compact = f
 const footerLink = 'inline-block py-1.5 text-left underline-offset-[5px] transition-colors hover:text-white hover:underline';
 const footerHeading = 'm-0 mb-2 text-base font-semibold text-white';
 
-export function HubFooter() {
+export function HubFooter({ registerSlug = 'imlc' }: { registerSlug?: string }) {
   const { contact } = useSiteContent();
   const hasSession = useHasSession();
   return (
@@ -137,7 +137,7 @@ export function HubFooter() {
             <ul className="m-0 list-none p-0 text-base">
               <li><Link href="/events" className={footerLink}>Register for an event</Link></li>
               <li><button type="button" onClick={() => openPartner()} className={footerLink}>Partner with us</button></li>
-              <li><AccountLink className={footerLink} hasSession={hasSession} /></li>
+              <li><AccountLink registerSlug={registerSlug} className={footerLink} hasSession={hasSession} /></li>
             </ul>
           </div>
           <div className="sm:col-span-2 lg:col-span-1">

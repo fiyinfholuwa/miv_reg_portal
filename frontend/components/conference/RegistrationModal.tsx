@@ -25,6 +25,7 @@ import {
 import { Combobox } from '@/components/ui/combobox';
 import { photoSet } from '../../lib/photos';
 import { landingFonts } from '../landing/fonts';
+import { openRegistration } from '../landing/hub-data';
 import { Dialog, DialogCloseButton, DialogContent, DialogTitle } from '@/components/ui/dialog';
 
 /**
@@ -32,15 +33,18 @@ import { Dialog, DialogCloseButton, DialogContent, DialogTitle } from '@/compone
  *
  * Open it from anywhere with:
  *   window.dispatchEvent(new CustomEvent('open-registration-modal', { detail: { event: 'imlc' } }))
- *   detail.mode = 'login' opens the email-only sign-in instead of the new-account form.
+ *   detail.mode = 'login' opens the email-only sign-in instead of the new-account form;
+ *   detail.registerEvent is then the event "Create account" registers for.
  * Links to "#register" and "/events/:slug#register" open it too.
  */
 type Step = 'loading' | 'register' | 'login' | 'otp' | 'profile' | 'attendance' | 'already' | 'done' | 'unavailable' | 'missing';
-type OpenDetail = { event?: string; mode?: 'login' | 'register'; returnTo?: string; closeTo?: string };
+type OpenDetail = { event?: string; mode?: 'login' | 'register'; returnTo?: string; closeTo?: string; registerEvent?: string; loginUrl?: string };
 type AuthResponse = { status: 'authenticated' | 'otp_required'; token?: string; profile_required?: boolean; user?: AccountUser; email?: string };
 
 const PENDING_EVENT_KEY = 'miv-pending-event';
 const DEVICE = 'miv-hub-web';
+const registerPhoto = '/images/photos/hd/preach-conference-1600.webp';
+const loginPhoto = '/images/photos/hd/crowd-point-1600.webp';
 const ROLES = ['Delegate', 'Minister', 'Leader', 'International delegate', 'MIV Member', 'Guest'];
 
 export default function RegistrationModal({ defaultEvent }: { defaultEvent?: string } = {}) {
@@ -311,6 +315,19 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
   };
 
   const switchTo = (next: 'register' | 'login') => {
+    if (next === step) return;
+    const { registerEvent, loginUrl } = lastDetailRef.current;
+    if (next === 'register' && !event && registerEvent) {
+      // Same as pressing "Register Now" on the page.
+      openRegistration({ event: registerEvent, loginUrl: window.location.href });
+      return;
+    }
+    if (next === 'login' && event && loginUrl) {
+      // They first opened a plain log in, so go back to that without the event.
+      window.history.replaceState(window.history.state, '', loginUrl);
+      void start({ mode: 'login', registerEvent: event.slug });
+      return;
+    }
     setFlow(next);
     setStep(next);
   };
@@ -324,6 +341,11 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
 
   const steps = stepList(flow, event);
   const stepIndex = Math.max(0, steps.findIndex((item) => item.keys.includes(step)));
+  const showTabs = step === 'register' || step === 'login';
+  // The first screens are short, so the photo gets more room. Later steps need it for their forms.
+  const signingIn = showTabs || step === 'otp' || step === 'loading';
+  // Uploaded event images are often flyers with text, which a tall panel would crop.
+  const photo = flow === 'login' ? loginPhoto : event?.image?.startsWith('/images/photos/hd/') && !event.image.includes('collage-') ? event.image : registerPhoto;
   const titles: Record<Step, string> = {
     loading: 'One moment…',
     register: 'Create your account',
@@ -351,44 +373,46 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
 
   return (
     <Dialog open onOpenChange={(next) => { if (!next) close(); }}>
-      <DialogContent className={`${landingFonts} flex overflow-hidden rounded-t-[1.5rem] bg-[#faf6ec] text-[#0c0d10] sm:max-w-5xl sm:rounded-none`} style={{ fontFamily: "'Barlow', var(--font-inter), system-ui, sans-serif" }}>
-        <aside className="hidden w-[230px] shrink-0 flex-col bg-[#06142b] p-6 text-[#faf6ec] md:flex">
-          <div className="flex items-center gap-3">
-            <img src="/images/miv-logo.png" alt="" className="h-10 w-10 object-contain" />
-            <span className="text-sm font-bold leading-tight">The Men of<br />Issachar Vision</span>
+      <DialogContent overlayClassName="bg-[#000a16]/85 backdrop-blur-md" className={`${landingFonts} flex flex-col overflow-hidden rounded-t-[1.5rem] bg-white text-[#0c0d10] shadow-[0_40px_120px_rgba(0,0,0,.6)] sm:max-w-5xl sm:rounded-none md:min-h-[600px] md:flex-row`} style={{ fontFamily: "'Barlow', var(--font-inter), system-ui, sans-serif" }}>
+        <aside className={`relative flex shrink-0 items-center gap-3.5 overflow-hidden py-4 pl-6 pr-16 text-white md:w-[260px] md:flex-col md:items-stretch md:justify-between md:p-7 ${flow === 'login' ? 'bg-[#a82e26]' : 'bg-[#03284a]'} ${signingIn ? 'lg:w-[420px]' : ''}`}>
+          <img key={photo} src={photo} {...photoSet(photo, '(min-width: 768px) 900px, 1px')} {...(photo === loginPhoto ? { style: { objectPosition: '10% 10%' } } : {})} alt="" className="miv-fade absolute inset-0 hidden h-full w-full object-cover md:block" />
+          <div aria-hidden="true" className={`absolute inset-0 hidden md:block ${flow === 'login' ? 'bg-[linear-gradient(0deg,rgba(130,24,19,.97)_12%,rgba(130,24,19,.65)_42%,rgba(130,24,19,0)_68%)]' : 'bg-[linear-gradient(0deg,rgba(3,40,74,.97)_12%,rgba(3,40,74,.7)_50%,rgba(3,40,74,.1)_80%)]'}`} />
+          <img src="/images/miv-logo.png" alt="The Men of Issachar Vision" className="relative h-12 w-12 shrink-0 object-contain md:h-14 md:w-14" />
+          <div className="relative min-w-0">
+            {event && <p className="m-0 mb-1 hidden text-base font-semibold text-white/85 md:block">{event.date_label}</p>}
+            <p className={`m-0 font-[family-name:var(--font-quote)] text-[22px] italic leading-[1.15] [text-wrap:balance] ${signingIn ? 'md:text-[32px]' : 'md:text-[26px]'}`}>{event ? event.title : 'One account for every MIV event.'}</p>
+            {steps.length > 1 && (
+              <ol className="m-0 mt-6 hidden list-none gap-3.5 border-t border-white/25 p-0 pt-6 md:grid">
+                {steps.map((item, index) => {
+                  const finished = index < stepIndex || step === 'done';
+                  const current = index === stepIndex && !finished;
+                  return (
+                    <li key={item.label} aria-current={current ? 'step' : undefined} className="flex items-center gap-3">
+                      <span className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold ${finished ? 'bg-[#2f7d4f] text-white' : current ? 'bg-white text-[#00203f]' : 'border border-white/50 text-white/85'}`}>{finished ? '✓' : index + 1}</span>
+                      <span className={`text-base ${current ? 'font-bold text-white' : 'font-medium text-white/80'}`}>{item.label}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
           </div>
-          {event && (
-            <div className="mt-8 overflow-hidden bg-white/10">
-              {event.image && <img src={event.image} {...photoSet(event.image, '260px')} alt="" className="aspect-[3/2] w-full object-cover" />}
-              <div className="p-3">
-                <p className="text-[11px] font-semibold text-[#bcd6ec]">{event.date_label}</p>
-                <p className="mt-1 text-sm font-bold leading-snug">{event.title}</p>
-              </div>
-            </div>
-          )}
-          <ol className="mt-8 grid gap-5">
-            {steps.map((item, index) => (
-              <li key={item.label} className="flex items-center gap-3">
-                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${index < stepIndex || step === 'done' ? 'bg-[#2f7d4f] text-white' : index === stepIndex ? 'bg-[#faf6ec] text-[#001428]' : 'border-2 border-[#8db9dd]/50 text-[#8db9dd]'}`}>
-                  {index < stepIndex || step === 'done' ? '✓' : index + 1}
-                </span>
-                <span className={`text-sm font-semibold ${index === stepIndex ? 'text-white' : 'text-[#8db9dd]'}`}>{item.label}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-auto pt-8 text-xs leading-5 text-[#8db9dd]">Registration is free. One account works for every MIV event.</p>
         </aside>
 
-        <section className="flex min-w-0 flex-1 flex-col">
-          <div className="flex items-start justify-between gap-4 px-6 pt-6 sm:px-9 sm:pt-9">
-            <div>
-              <p className="text-sm font-semibold text-[#a82e26]">{event ? event.short_name : 'MIV events'}{!['loading', 'done', 'already', 'unavailable', 'missing'].includes(step) ? ` · Step ${stepIndex + 1} of ${steps.length}` : ''}</p>
-              <DialogTitle className="m-0 mt-1.5 !font-display text-[32px] font-normal uppercase leading-[1.1] text-[#00203f] [text-wrap:balance] sm:text-[42px]">{titles[step]}</DialogTitle>
-            </div>
-            <DialogCloseButton label="Close registration" className="bg-[#e9edf2]" />
+        <section className={`flex min-w-0 flex-1 flex-col ${signingIn ? 'justify-center' : ''}`}>
+          <DialogCloseButton label={flow === 'login' ? 'Close log in' : 'Close registration'} className="absolute right-4 top-4 z-10 bg-white md:bg-[#e9edf2]" />
+          <div className="px-6 pt-6 sm:px-10 sm:pt-10">
+            {showTabs && (
+              <div className="mb-7 grid grid-cols-2 bg-[#e9edf2] p-1 md:mr-14" role="group" aria-label="New or returning">
+                {([['register', 'Create account'], ['login', 'Log in']] as const).map(([value, label]) => (
+                  <button key={value} type="button" aria-pressed={step === value} onClick={() => switchTo(value)} className={`px-3 py-3 text-base font-bold transition-colors duration-200 ${step !== value ? 'text-[#4d5460] hover:text-[#00203f]' : value === 'login' ? 'bg-[#a82e26] text-white' : 'bg-[#03284a] text-white'}`}>{label}</button>
+                ))}
+              </div>
+            )}
+            {!showTabs && steps.length > 1 && !['loading', 'done', 'already', 'unavailable', 'missing'].includes(step) && <p className="m-0 mb-1.5 text-base font-semibold text-[#a82e26]">Step {stepIndex + 1} of {steps.length}</p>}
+            <DialogTitle className={`m-0 !font-display text-[38px] font-normal uppercase leading-[1.05] text-[#00203f] [text-wrap:balance] ${showTabs ? 'sm:text-[56px]' : 'md:pr-14 sm:text-[44px]'}`}>{titles[step]}</DialogTitle>
           </div>
 
-          <form onSubmit={submit} className="flex flex-1 flex-col px-6 pb-6 pt-6 sm:px-9 sm:pb-9" noValidate={step === 'loading'}>
+          <form onSubmit={submit} className={`flex flex-col ${signingIn ? '' : 'flex-1'} px-6 pb-[max(env(safe-area-inset-bottom),24px)] pt-3 sm:px-10 sm:pb-10`} noValidate={step === 'loading'}>
             <div className="flex-1">
               {step === 'loading' && <p className="text-[#4d5460]">Getting things ready…</p>}
 
@@ -404,7 +428,7 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
                   {otherEvents && otherEvents.length > 0 && (
                     <div className="mt-5 grid gap-3">
                       {otherEvents.map((item) => (
-                        <button key={item.slug} type="button" onClick={() => void start({ ...lastDetailRef.current, event: item.slug })} className="rounded-2xl border-2 border-[#e4e7ec] bg-white p-4 text-left transition hover:border-[#1460a1]">
+                        <button key={item.slug} type="button" onClick={() => void start({ ...lastDetailRef.current, event: item.slug })} className="border-2 border-[#e4e7ec] bg-white p-4 text-left transition hover:border-[#1460a1]">
                           <span className="block text-sm text-[#4d5460]">{item.date_label}</span>
                           <strong className="mt-1 block">{item.title}</strong>
                         </button>
@@ -420,7 +444,6 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
                   <Field label="Full name"><input autoFocus required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={inputClass} placeholder="Adebayo Ogunleye" /></Field>
                   <Field label="Email address"><input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} placeholder="you@example.com" /></Field>
                   <Field label="Phone / WhatsApp"><input required type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={inputClass} placeholder="+234 803 456 7821" /></Field>
-                  <SwitchPrompt text="Already have an account?" action="Log in with your email" onClick={() => switchTo('login')} />
                 </div>
               )}
 
@@ -428,7 +451,6 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
                 <div className="grid max-w-xl gap-5">
                   <p className="text-[#4d5460]">Enter the email you registered with{event ? <> and we’ll add <strong className="text-[#0c0d10]">{event.short_name}</strong> to your events</> : null}. No password needed.</p>
                   <Field label="Email address"><input autoFocus required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} placeholder="you@example.com" /></Field>
-                  <SwitchPrompt text="New here?" action="Create an account" onClick={() => switchTo('register')} />
                 </div>
               )}
 
@@ -456,7 +478,7 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
                   <p className="text-sm font-semibold text-[#22262e]">Are you a member of The Men of Issachar Vision?</p>
                   <div className="mb-7 mt-3 grid grid-cols-2 gap-3" role="radiogroup" aria-label="MIV membership">
                     {[{ value: true, label: 'Yes, I’m an MIV member', hint: 'Part of an MIV chapter or network' }, { value: false, label: 'No, not yet', hint: 'Joining as a guest or delegate' }].map((option) => (
-                      <button key={String(option.value)} type="button" role="radio" aria-checked={isMember === option.value} onClick={() => setIsMember(option.value)} className={`rounded-2xl border-2 p-4 text-left transition ${isMember === option.value ? 'border-[#1460a1] bg-[#dceaf5]' : 'border-[#e4e7ec] bg-white'}`}>
+                      <button key={String(option.value)} type="button" role="radio" aria-checked={isMember === option.value} onClick={() => setIsMember(option.value)} className={`border-2 p-4 text-left transition ${isMember === option.value ? 'border-[#1460a1] bg-[#dceaf5]' : 'border-[#e4e7ec] bg-white'}`}>
                         <strong className="block">{option.label}</strong>
                         <span className="mt-1 block text-sm text-[#4d5460]">{option.hint}</span>
                       </button>
@@ -465,7 +487,7 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
                   {event.attendance_options.length > 1 && (
                     <div className="grid gap-3 sm:grid-cols-2">
                       {event.attendance_options.map((option) => (
-                        <button key={option} type="button" aria-pressed={mode === option} onClick={() => setMode(option)} className={`rounded-2xl border-2 p-4 text-left transition ${mode === option ? 'border-[#1460a1] bg-[#dceaf5]' : 'border-[#e4e7ec] bg-white'}`}>
+                        <button key={option} type="button" aria-pressed={mode === option} onClick={() => setMode(option)} className={`border-2 p-4 text-left transition ${mode === option ? 'border-[#1460a1] bg-[#dceaf5]' : 'border-[#e4e7ec] bg-white'}`}>
                           <strong className="block">{option}</strong>
                           <span className="mt-1 block text-sm text-[#4d5460]">{/online/i.test(option) ? 'Join the livestream from anywhere.' : 'Be there in person.'}</span>
                         </button>
@@ -483,7 +505,7 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
                     </>
                   )}
                   {event.offers_accommodation && !/online/i.test(mode) && (
-                    <button type="button" aria-pressed={accommodation} onClick={() => setAccommodation(!accommodation)} className="mt-7 flex w-full items-center justify-between gap-4 rounded-2xl border-2 border-[#e4e7ec] bg-white p-4 text-left">
+                    <button type="button" aria-pressed={accommodation} onClick={() => setAccommodation(!accommodation)} className="mt-7 flex w-full items-center justify-between gap-4 border-2 border-[#e4e7ec] bg-white p-4 text-left">
                       <span><strong className="block">I need accommodation</strong><small className="mt-1 block text-[#4d5460]">We’ll share vetted lodging near the venue.</small></span>
                       <span className={`h-7 w-12 shrink-0 rounded-full p-1 transition ${accommodation ? 'bg-[#1460a1]' : 'bg-[#c9ced6]'}`}><span className={`block h-5 w-5 rounded-full bg-white transition ${accommodation ? 'translate-x-5' : ''}`} /></span>
                     </button>
@@ -491,7 +513,7 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
                   {event.offers_accommodation && accommodation && !/online/i.test(mode) && (
                     <div className="mt-3 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Accommodation type">
                       {[{ value: 'free' as const, label: 'Free accommodation', hint: 'Shared hostel or dormitory provided for delegates. Limited spaces.' }, { value: 'paid' as const, label: 'Paid accommodation', hint: event.hotels.length ? `Hotels near the venue, ${event.hotels.length} option${event.hotels.length === 1 ? '' : 's'} on your dashboard. You pay the hotel.` : 'A hotel or lodge near the venue. You pay the hotel.' }].map((option) => (
-                        <button key={option.value} type="button" role="radio" aria-checked={accommodationType === option.value} onClick={() => setAccommodationType(option.value)} className={`rounded-2xl border-2 p-4 text-left transition ${accommodationType === option.value ? 'border-[#1460a1] bg-[#dceaf5]' : 'border-[#e4e7ec] bg-white'}`}>
+                        <button key={option.value} type="button" role="radio" aria-checked={accommodationType === option.value} onClick={() => setAccommodationType(option.value)} className={`border-2 p-4 text-left transition ${accommodationType === option.value ? 'border-[#1460a1] bg-[#dceaf5]' : 'border-[#e4e7ec] bg-white'}`}>
                           <strong className="block">{option.label}</strong>
                           <span className="mt-1 block text-sm text-[#4d5460]">{option.hint}</span>
                         </button>
@@ -526,12 +548,19 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
 
             </div>
 
-            <div className="mt-8 flex items-center justify-between gap-4 border-t border-[#e4e7ec] pt-5">
-              {step === 'done' || step === 'already' ? <span /> : <button type="button" onClick={goBack} className="px-1 py-3 text-sm font-bold text-[#0c4c8a]">{step === 'otp' ? 'Back' : 'Cancel'}</button>}
-              {step !== 'missing' && <button type="submit" disabled={submitting || step === 'loading'} className="-skew-x-6 bg-[#c8322a] px-7 py-3.5 text-base font-bold text-white transition-colors duration-300 hover:bg-[#06142b] disabled:cursor-wait disabled:opacity-60">
-                <span className="block skew-x-6">{submitting ? 'Please wait…' : submitLabel[step]}</span>
-              </button>}
-            </div>
+            {signingIn ? (
+              <div className="mt-7 grid gap-3">
+                <button type="submit" disabled={submitting || step === 'loading'} className={`w-full px-7 py-[18px] text-lg font-bold text-white transition-colors duration-300 disabled:cursor-wait disabled:opacity-60 ${flow === 'login' ? 'bg-[#a82e26]' : 'bg-[#c8322a]'} hover:bg-[#06142b]`}>{submitting ? 'Please wait…' : submitLabel[step]}</button>
+                {step === 'otp' && <button type="button" onClick={goBack} className="justify-self-center px-3 py-2 text-base font-bold text-[#0c4c8a] underline-offset-4 hover:underline">Use a different email</button>}
+              </div>
+            ) : (
+              <div className="mt-8 flex items-center justify-between gap-4 border-t border-[#e4e7ec] pt-5">
+                {step === 'done' || step === 'already' ? <span /> : <button type="button" onClick={goBack} className="px-1 py-3 text-base font-bold text-[#0c4c8a]">Cancel</button>}
+                {step !== 'missing' && <button type="submit" disabled={submitting} className="-skew-x-6 bg-[#c8322a] px-8 py-4 text-base font-bold text-white transition-colors duration-300 hover:bg-[#06142b] disabled:cursor-wait disabled:opacity-60">
+                  <span className="block skew-x-6">{submitting ? 'Please wait…' : submitLabel[step]}</span>
+                </button>}
+              </div>
+            )}
           </form>
         </section>
       </DialogContent>
@@ -539,14 +568,10 @@ export default function RegistrationModal({ defaultEvent }: { defaultEvent?: str
   );
 }
 
-const inputClass = 'mt-2 w-full rounded-xl border-[1.5px] border-[#c9ced6] bg-white px-4 py-3 text-base text-[#0c0d10] outline-none transition focus:border-[#1460a1] focus:ring-2 focus:ring-[#1460a1]/25';
+const inputClass = 'mt-2 w-full border-2 border-[#b8c3cf] bg-white px-4 py-3.5 text-[17px] font-normal text-[#0c0d10] outline-none transition focus:border-[#1460a1] focus:ring-2 focus:ring-[#1460a1]/25';
 
 function Field({ label, className = '', children }: { label: string; className?: string; children: ReactNode }) {
-  return <label className={`block text-sm font-semibold text-[#22262e] ${className}`}>{label}{children}</label>;
-}
-
-function SwitchPrompt({ text, action, onClick }: { text: string; action: string; onClick: () => void }) {
-  return <p className="rounded-xl bg-[#f4eddc] px-4 py-3 text-sm text-[#4d5460]">{text} <button type="button" onClick={onClick} className="-my-2 inline-block py-2 font-bold text-[#a82e26] underline-offset-2 hover:underline">{action} →</button></p>;
+  return <label className={`block text-base font-semibold text-[#22262e] ${className}`}>{label}{children}</label>;
 }
 
 function stepList(flow: 'register' | 'login', event: MivEvent | null) {

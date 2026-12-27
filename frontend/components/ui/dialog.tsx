@@ -36,10 +36,10 @@ export function focusFirstField(event: Event) {
  */
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, onOpenAutoFocus = focusFirstField, onInteractOutside = keepOpenOutside, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { overlayClassName?: string }
+>(({ className, overlayClassName, children, onOpenAutoFocus = focusFirstField, onInteractOutside = keepOpenOutside, ...props }, ref) => (
   <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay data-lenis-prevent className={cn(overlayClass, 'flex overflow-y-auto overscroll-contain sm:p-6')}>
+    <DialogPrimitive.Overlay data-lenis-prevent className={cn(overlayClass, 'flex overflow-y-auto overscroll-contain sm:p-6', overlayClassName)}>
       <DialogPrimitive.Content
         ref={ref}
         // Without a DialogDescription there is nothing to point at.

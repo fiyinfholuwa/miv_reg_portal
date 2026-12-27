@@ -10,8 +10,8 @@ import { backdropFocus, photoSet } from '../../lib/photos';
 import type { SiteContent } from '../../lib/site-content';
 
 const cutout = '/images/photos/hd/hosts-cutout-1600.webp';
-const nameClass = 'block font-display text-[14.6vw] uppercase leading-[1.1] sm:text-[11vw] lg:text-[min(8vw,13.2svh)]';
-const nameWords = ['International', 'Leadership', 'Conference'];
+const nameClass = 'block font-display text-[11.6vw] uppercase leading-[1.1] sm:text-[8.4vw] lg:text-[min(6.6vw,10.4svh)]';
+const nameWords = ['International', 'Ministers’ &', 'Leadership', 'Conference'];
 // Each slanted photo keeps one brand tint, echoing the intro's three columns.
 const tints = ['bg-[#a3211b]', 'bg-[#0f5596]', 'bg-[#5d7f9f]'];
 
@@ -22,7 +22,7 @@ function HeroName() {
       {nameWords.map((word, index) => (
         <span key={word} className="miv-shine-word block" data-tone={index < nameWords.length - 1 ? 'light' : 'red'}>
           <span className="relative block overflow-hidden whitespace-nowrap">
-            {[...word].map((letter, position) => <span key={position} data-letter className="miv-shine-face inline-block">{letter}</span>)}
+            {[...word].map((letter, position) => <span key={position} data-letter className="miv-shine-face inline-block whitespace-pre">{letter}</span>)}
             <span className="miv-shine-band absolute left-0 top-0" style={{ animationDelay: `${3 + index * 0.16}s` }}>{word}</span>
           </span>
         </span>
@@ -140,7 +140,7 @@ export default function HubHero({ registerSlug, next, content, scenes, events }:
             {/* Holds the space the name occupies behind this column. */}
             <div aria-hidden="true" className={`invisible ${nameClass}`}>{nameWords.map((word) => <span key={word} className="block">{word}</span>)}</div>
             <div data-copy className="flex flex-col items-start">
-              <h1 className="m-0 mt-2 !font-[family-name:var(--font-quote)] text-[clamp(23px,7.2vw,42px)] font-normal italic leading-[1.05] lg:mt-3 lg:text-[clamp(38px,3.6vw,60px)]"><span className="sr-only">{nameWords.join(' ')}: </span>{content.title}</h1>
+              <h1 className="m-0 mt-2 !font-[family-name:var(--font-quote)] text-[clamp(20px,5.6vw,30px)] font-normal italic leading-[1.1] lg:mt-3 lg:text-[clamp(26px,2.3vw,38px)]"><span className="sr-only">{nameWords.join(' ')}: </span>{content.title}</h1>
               {content.subtitle && <p className="m-0 mt-3 hidden max-w-[470px] text-[17px] leading-normal text-[#c9d8e8] lg:block [@media(max-height:820px)]:!hidden">{content.subtitle}</p>}
               {next && <Countdown event={next} />}
               <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-3 lg:mt-6">

@@ -40,7 +40,7 @@ export default function HubLanding() {
       <ShopSection content={content.shop} />
       <PartnerSection content={content.partner} />
       </div>
-      <HubFooter />
+      <HubFooter registerSlug={registerSlug} />
     </main>
   );
 }

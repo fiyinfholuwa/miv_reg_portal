@@ -204,7 +204,7 @@ export function EventsIndexPage() {
           </section>
         )}
       </div>
-      <HubFooter />
+      <HubFooter registerSlug={nextEventSlug(events)} />
     </main>
   );
 }
