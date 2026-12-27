@@ -7,7 +7,7 @@
 :root {
   --font-inter: 'DM Sans';
   --font-display: 'Barlow Condensed';
-  /* shadcn/ui tokens, used by components/ui */
+  /* shadcn/ui theme, used by components/ui and tailwind.config.js */
   --popover: 0 0% 100%;
   --popover-foreground: 212 77% 12%;
   --foreground: 212 77% 12%;
@@ -15,6 +15,18 @@
   --accent: 208 66% 94%;
   --accent-foreground: 212 77% 12%;
   --border: 212 21% 88%;
+  --background: 0 0% 100%;
+  --card: 0 0% 100%;
+  --card-foreground: 212 77% 12%;
+  --primary: 209 92% 15%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 210 27% 95%;
+  --secondary-foreground: 212 77% 12%;
+  --muted: 210 27% 95%;
+  --destructive: 4 60% 40%;
+  --destructive-foreground: 0 0% 100%;
+  --input: 212 19% 80%;
+  --ring: 208 73% 37%;
 }
 
 * { box-sizing: border-box; }
